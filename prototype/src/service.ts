@@ -66,9 +66,14 @@ export function createService(deps: ServiceDeps) {
     // campaign, alerted, counted, put in the feed or used as an example of a type. Omitted = shared
     // (the member page always sends the value; API clients such as the simulator, the CLI and the
     // evaluation have always been grouped).
-    const shared = clean.share_with_tcs !== false;
+    // Call Guard (channel 'call'): only an explicit `true` shares; omitted = private. The private check after
+    // each caller turn runs the rules only (no model, no embeddings, no investigator) so it answers fast;
+    // the one shared report at the end of the call runs the full pipeline as for messages.
+    const isCall = clean.channel === 'call';
+    const shared = isCall ? clean.share_with_tcs === true : clean.share_with_tcs !== false;
+    const callRulesOnly: EngineOptions = isCall && !shared ? { useLlm: false, investigator: false } : {};
 
-    const { parsed, verdict } = await analyze(clean, { types: types(), similarCampaigns: similarFromStore(store.data), ...(deps.engine ?? {}) });
+    const { parsed, verdict } = await analyze(clean, { types: types(), similarCampaigns: similarFromStore(store.data), ...(deps.engine ?? {}), ...callRulesOnly });
     const report: Report = {
       // Random, unguessable ids: GET /api/reports/:id stays open for the member's own report.
       id: shared ? `rep-${randomBytes(12).toString('hex')}` : `private-${randomUUID()}`,

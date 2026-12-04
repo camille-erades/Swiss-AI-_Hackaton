@@ -5,6 +5,7 @@ import type { ParsedMessage } from '../types.ts';
 import type { Hit } from './signals.ts';
 import { countEmoji, normalizeForMatch } from './text.ts';
 import { swissPatternChecks } from './patterns-swiss.ts';
+import { callPatternChecks } from './patterns-call.ts';
 
 type Rx = RegExp[];
 
@@ -246,6 +247,9 @@ export function contentChecks(p: ParsedMessage, opts: ContentOptions): Hit[] {
 
   // No-link scam patterns (family "new number", premium call-back, gift cards, remote access, ...): patterns-swiss.ts
   for (const h of swissPatternChecks(full, posText)) if (!hits.some((x) => x.signal === h.signal)) hits.push(h);
+
+  // Phone-call signals (Call Guard): channel 'call' only, so text and e-mail checks never change.
+  if (p.channel === 'call') for (const h of callPatternChecks(full, posText)) if (!hits.some((x) => x.signal === h.signal)) hits.push(h);
 
   // Benign wording
   if (NEVER_ASK.test(full) || (opts.linksOfficialOrNone && OWN_APP.test(full))) add('points_to_official_app');

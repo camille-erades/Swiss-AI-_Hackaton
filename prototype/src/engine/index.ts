@@ -29,6 +29,7 @@ import { SIGNALS, softTextOf, textOf, weightOf } from './signals.ts';
 import type { Hit } from './signals.ts';
 import { hasZeroWidth, normalizeForMatch } from './text.ts';
 import { maskParsed } from '../privacy/mask.ts';
+import { CALL_DROPPED_OFFICIAL } from './patterns-call.ts';
 import { askFromEnv, investigate, investigatorEnabled } from './investigator/index.ts';
 import type { AskFn, SimilarCampaignFn } from './investigator/index.ts';
 
@@ -145,6 +146,13 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   const masked = maskParsed(parsed);
   const db = loadBrands();
   const sender = senderChecks(parsed, db);
+  const isCall = parsed.channel === 'call';
+  // Call Guard: a caller ID can be faked, so for calls official-sender evidence is dropped before scoring.
+  // A call is therefore never "legit"; the best state is "no warning signs so far".
+  if (isCall) {
+    sender.hits = sender.hits.filter((h) => !CALL_DROPPED_OFFICIAL.has(h.signal));
+    sender.facts.officialSender = undefined;
+  }
   hits.push(...sender.hits);
   hits.push(...linkChecks(parsed, db, sender.facts));
 
@@ -224,7 +232,7 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   if (match) distinct.unshift({ signal: 'known_type_match', detail: `${match.type.name}; ${match.detail}` });
 
   const score = round(distinct.reduce((a, h) => a + weightOf(h), 0));
-  const hasBenign = distinct.some((h) => BENIGN_EVIDENCE.has(h.signal));
+  const hasBenign = !isCall && distinct.some((h) => BENIGN_EVIDENCE.has(h.signal));
   const { verdict, confidence } = decide(score, hasBenign, Boolean(match), {
     uncertainReading: distinct.some((h) => h.signal === 'ocr_uncertain_reading'),
     hasRequest: blocksLegit(distinct, parsed, unofficialLinks.length),

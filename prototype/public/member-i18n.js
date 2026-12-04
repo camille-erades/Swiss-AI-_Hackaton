@@ -862,6 +862,62 @@ globalThis.MEMBER_I18N = (() => {
       'Jemand gibt sich als Polizei oder Sicherheitsabteilung einer Bank aus und verlangt, dass Sie Geld oder Wertsachen überweisen, abheben oder übergeben{q}. Echte Polizei und Banken tun das nie.',
       'Quelqu’un se faisant passer pour la police ou le service de sécurité d’une banque vous demande de virer, retirer ou remettre de l’argent ou des objets de valeur{q}. La vraie police et les banques ne font jamais cela.',
       'Qualcuno che si spaccia per la polizia o per il servizio di sicurezza di una banca le chiede di trasferire, prelevare o consegnare denaro o oggetti di valore{q}. La vera polizia e le banche non lo fanno mai.'),
+    // --- phone calls (Call Guard) ---
+    call_authority_claim: r(
+      'The caller says they are from the police, a prosecutor or a security department. Anyone can claim that on the phone.',
+      'Der Anrufer gibt sich als Polizei, Staatsanwaltschaft oder Sicherheitsabteilung aus. Das kann am Telefon jeder behaupten.',
+      'L’appelant dit être de la police, du ministère public ou d’un service de sécurité. Au téléphone, n’importe qui peut le prétendre.',
+      'Chi chiama dice di essere della polizia, della procura o di un servizio di sicurezza. Al telefono chiunque può affermarlo.'),
+    call_secrecy: r(
+      'The caller asks you to tell no one, not even your bank or family. Real police never ask for secrecy.',
+      'Der Anrufer verlangt, dass Sie niemandem etwas sagen, auch nicht Ihrer Bank oder Familie. Die echte Polizei verlangt nie Geheimhaltung.',
+      'L’appelant vous demande de n’en parler à personne, pas même à votre banque ou à votre famille. La vraie police n’exige jamais le secret.',
+      'Chi chiama le chiede di non dirlo a nessuno, nemmeno alla sua banca o alla famiglia. La vera polizia non chiede mai il segreto.'),
+    call_stay_on_line: r(
+      'The caller insists that you must not hang up. You may always hang up and call back yourself.',
+      'Der Anrufer besteht darauf, dass Sie nicht auflegen. Sie dürfen immer auflegen und selbst zurückrufen.',
+      'L’appelant insiste pour que vous ne raccrochiez pas. Vous pouvez toujours raccrocher et rappeler vous-même.',
+      'Chi chiama insiste perché lei non riattacchi. Può sempre riattaccare e richiamare lei stesso.'),
+    call_caller_id_proof: r(
+      'The caller points to the number on your display as proof. A displayed number can be faked.',
+      'Der Anrufer nennt die Nummer auf Ihrem Display als Beweis. Eine angezeigte Nummer kann gefälscht sein.',
+      'L’appelant présente le numéro affiché sur votre écran comme preuve. Un numéro affiché peut être falsifié.',
+      'Chi chiama indica il numero sul suo display come prova. Un numero visualizzato può essere falsificato.'),
+    call_bank_distrust: r(
+      'The caller tells you not to trust your bank or its staff.',
+      'Der Anrufer sagt, Sie sollen Ihrer Bank oder deren Personal nicht trauen.',
+      'L’appelant vous dit de ne pas faire confiance à votre banque ou à son personnel.',
+      'Chi chiama le dice di non fidarsi della sua banca o del suo personale.'),
+    call_switch_channel: r(
+      'The caller wants to move the conversation to a messaging app.',
+      'Der Anrufer will das Gespräch in eine Messaging-App verlegen.',
+      'L’appelant veut poursuivre la conversation dans une messagerie.',
+      'Chi chiama vuole spostare la conversazione su un’app di messaggistica.'),
+    call_cash_handover: r(
+      'The caller says someone will come to collect cash, jewellery or cards from you. Police and banks never collect money or valuables.',
+      'Der Anrufer sagt, jemand hole Bargeld, Schmuck oder Karten bei Ihnen ab. Polizei und Banken holen nie Geld oder Wertsachen ab.',
+      'L’appelant dit que quelqu’un passera chercher de l’argent liquide, des bijoux ou des cartes chez vous. La police et les banques ne viennent jamais chercher d’argent ni d’objets de valeur.',
+      'Chi chiama dice che qualcuno passerà a ritirare contanti, gioielli o carte da lei. Polizia e banche non ritirano mai denaro od oggetti di valore.'),
+    call_safe_account: r(
+      'The caller asks you to move money to a "safe account". No bank or authority does this.',
+      'Der Anrufer verlangt, dass Sie Geld auf ein «sicheres Konto» überweisen. Keine Bank und keine Behörde tut das.',
+      'L’appelant vous demande de virer de l’argent sur un « compte sécurisé ». Aucune banque ni autorité ne fait cela.',
+      'Chi chiama le chiede di trasferire denaro su un «conto sicuro». Nessuna banca o autorità lo fa.'),
+    call_code_readout: r(
+      'The caller asks you to read out a code, PIN or password. Never tell anyone such codes.',
+      'Der Anrufer verlangt, dass Sie einen Code, eine PIN oder ein Passwort vorlesen. Nennen Sie solche Codes nie jemandem.',
+      'L’appelant vous demande de lui lire un code, un NIP ou un mot de passe. Ne communiquez jamais ces codes à personne.',
+      'Chi chiama le chiede di leggergli un codice, un PIN o una password. Non dia mai questi codici a nessuno.'),
+    call_shock_story: r(
+      'The caller tells a shock story about a relative in an accident or in custody, or asks for bail.',
+      'Der Anrufer erzählt eine Schockgeschichte über einen Angehörigen nach einem Unfall oder in Haft, oder verlangt eine Kaution.',
+      'L’appelant raconte une histoire choc sur un proche accidenté ou en détention, ou demande une caution.',
+      'Chi chiama racconta una storia scioccante su un parente incidentato o in custodia, o chiede una cauzione.'),
+    call_emergency_caller_id: r(
+      'The caller ID shows an emergency number. Emergency services do not call from it: the number shown is faked.',
+      'Als Anrufernummer erscheint eine Notrufnummer. Notrufdienste rufen nie von dieser Nummer an: Die angezeigte Nummer ist gefälscht.',
+      'Le numéro affiché est un numéro d’urgence. Les services d’urgence n’appellent jamais depuis ce numéro : le numéro affiché est falsifié.',
+      'Il numero visualizzato è un numero d’emergenza. I servizi d’emergenza non chiamano da questo numero: il numero mostrato è falsificato.'),
     parcel_customs_fee: r(
       'Says a parcel is held until you pay customs or a fee. Check in the official carrier app or website, not via the message.',
       'Behauptet, ein Paket werde zurückgehalten, bis Sie Zoll oder eine Gebühr bezahlen. Prüfen Sie das in der offiziellen App oder auf der Website des Zustelldienstes, nicht über die Nachricht.',
