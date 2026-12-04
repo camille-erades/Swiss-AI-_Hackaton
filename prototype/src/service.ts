@@ -83,7 +83,8 @@ export function createService(deps: ServiceDeps) {
       },
       links: parsed.links,
       attachments: parsed.attachments,
-      screenshot: clean.screenshot ? { filename: clean.screenshot.filename, mime: clean.screenshot.mime, size_bytes: clean.screenshot.size_bytes } : undefined,
+      // Privacy: only type and size; the file name ("IMG_… Anna.png") is not kept.
+      screenshot: clean.screenshot ? { mime: clean.screenshot.mime, size_bytes: clean.screenshot.size_bytes } : undefined,
       share_with_tcs: shared,
       verdict,
       status: 'auto',
@@ -223,7 +224,8 @@ export function createService(deps: ServiceDeps) {
       id: store.nextId('feed'),
       created_at: now().toISOString(),
       kind: isScam ? 'certified_scam' : 'certified_safe',
-      title: body?.title ?? (isScam ? `Confirmed scam: ${t?.name ?? c.label}` : `Confirmed safe: ${c.label}`),
+      // Public feed: the type name or a neutral label, never the campaign label (which is member message text).
+      title: body?.title ?? (isScam ? `Confirmed scam: ${t?.name ?? 'a reported message'}` : 'Confirmed safe: a reported message is genuine'),
       warning_text: body?.warning_text ?? t?.warning_text ?? (isScam ? 'TCS confirmed this message is a scam. Do not click links or reply.' : 'TCS checked this message: it is genuine.'),
       type_id: c.type_id,
       campaign_id: c.id,

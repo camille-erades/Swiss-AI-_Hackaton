@@ -49,11 +49,26 @@ export function suggestName(campaign, insight) {
     if (parts.length >= 2) return capitalise(`${parts[0]}: ${parts.slice(1).join(' – ')}`).slice(0, 90);
     return capitalise(fp).slice(0, 90);
   }
-  const label = String(campaign?.label ?? '').replace(/\s+/g, ' ').trim();
-  if (!label) return 'New scam type';
-  const cut = label.length > 60 ? label.slice(0, 60).replace(/\s+\S*$/, '') + '…' : label;
-  return `New scam: ${cut}`;
+  // Without a fingerprint, name it after what the messages ask for. Never the campaign label: that is a
+  // member's message text, and the type name is shown to every member in the early-warning feed.
+  const top = campaign?.top_signals ?? [];
+  const what = top.map((s) => NAME_BY_SIGNAL[s]).find(Boolean);
+  return what ? `New scam ${what}` : 'New scam type';
 }
+
+const NAME_BY_SIGNAL = {
+  verification_code_request: 'asking for an SMS code',
+  payment_card_request: 'asking for card details',
+  credential_request: 'asking you to log in',
+  payment_request_link: 'asking for payment through a link',
+  small_fee_request: 'asking for a small fee',
+  personal_data_request: 'asking for personal data',
+  advance_fee_reply: 'promising money for a reply',
+  prize_unexpected: 'promising a prize',
+  refund_lure: 'promising a refund',
+  fine_threat: 'threatening a fine',
+  guaranteed_return: 'promising guaranteed returns',
+};
 
 export function draftWarning() {
   return `Scam warning: TCS has confirmed that messages like this are a scam. TCS never asks you to send back an SMS code, a password or card details by message. Do not reply and do not open any link. If in doubt, call TCS on the number printed on your membership card.`;

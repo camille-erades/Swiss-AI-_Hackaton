@@ -269,7 +269,7 @@ All types are in [`prototype/src/types.ts`](../prototype/src/types.ts). Field na
 | `sender` | `{name, address, handle_or_number, reply_to}` | the **message's** sender, never the reporting member |
 | `links` | `LinkRef[]` | `{text, href, host, href_safe, source?}`; `href` is hostile data, `href_safe` is host + `.invalid` |
 | `attachments` | `{name, mime?}[]` | names only, no content |
-| `screenshot?` | `{filename?, mime?, size_bytes?}` | metadata only; the image bytes are not stored |
+| `screenshot?` | `{mime?, size_bytes?}` | metadata only; the image bytes and the file name are not stored |
 | `share_with_tcs` | boolean | the member's switch. Only an explicit `false` makes a private check (not stored, see PS-2); omitted = shared |
 | `verdict` | `Verdict` | below |
 | `status` | `auto` \| `needs_review` \| `confirmed_scam` \| `confirmed_safe` | |
@@ -526,7 +526,8 @@ Until the adapter lands, verdicts rely on the local link checks (section 8.2).
 |---|---|---|
 | PS-1 | Reporter identity is never stored: a `reporter` field is dropped; the member's own name and number are never asked for. Of a raw e-mail, the engine reads the sender-side headers (From, Reply-To, Return-Path, authentication results), and the stored report keeps only the sender's name, address and Reply-To, the subject and the body; recipient headers (To, Cc, Delivered-To) are not stored. | Implemented |
 | PS-2 | Explicit **Share with TCS (anonymous)** switch. An unshared report gets a verdict for the member only: it is not stored, grouped, alerted, counted, put in the feed or learned as a type example | Implemented: see note below |
-| PS-3 | Screenshot bytes are processed in memory and **not stored**; only filename, type and size are kept. Readers never log image content or read text. | Implemented |
+| PS-3 | Screenshot bytes are processed in memory and **not stored**; only type and size are kept (not the file name). Readers never log image content or read text. | Implemented |
+| PS-3b | The public early-warning feed never carries member message text: titles use the analyst's type name or a neutral label ("Confirmed safe: a reported message is genuine"). The analyst console's offline name suggestion is built from the signals ("New scam asking for an SMS code"), never from the campaign label. Alerts carry a fixed reason text. | Implemented |
 | PS-4 | Links shown as non-clickable, defanged text on every screen; message content rendered with `textContent`, never HTML | Implemented |
 | PS-5 | The analyst sees examples with e-mail addresses, IBANs and phone numbers masked | Implemented (display only; the API returns the stored text) |
 | PS-6 | Links are never fetched by the app; a sandbox only server-side with private scans (section 9) | Implemented / Planned |
