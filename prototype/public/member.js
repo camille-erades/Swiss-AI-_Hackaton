@@ -488,6 +488,12 @@ function trackReport(r) {
   startPolling();
 }
 
+// A call reported from the Call Guard panel (call-guard.js) is followed like a shared message.
+window.addEventListener('tcs:report-shared', (e) => {
+  const r = e.detail;
+  if (r && typeof r.id === 'string' && r.verdict) trackReport(r);
+});
+
 /** After a reload: show confirmations that arrived meanwhile and keep polling the others. */
 async function restoreReports() {
   loadSaved();

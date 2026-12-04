@@ -41,8 +41,21 @@ function capitalise(s) {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 }
 
+/** True when most reports of the campaign are phone calls (TCS Call Guard). */
+export function isCallCampaign(campaign, insight) {
+  const calls = Number(insight?.channels?.call ?? 0);
+  const total = campaign?.report_ids?.length || Object.values(insight?.channels ?? {}).reduce((a, b) => a + Number(b || 0), 0);
+  return calls > 0 && calls * 2 > total;
+}
+
 /** Suggested type name: the AI fingerprint ("TCS | breakdown follow-up | send SMS code") or the campaign label. */
 export function suggestName(campaign, insight) {
+  // Calls: a plain English name from what the caller asks for (the model's fingerprint of a call is often in the
+  // caller's language and full of names), the same online and offline.
+  if (isCallCampaign(campaign, insight)) {
+    const what = (campaign?.top_signals ?? []).map((s) => NAME_BY_SIGNAL[s]).find(Boolean);
+    if (what) return `Phone scam ${what}`;
+  }
   const fp = insight?.fingerprints?.[0];
   if (fp) {
     const parts = fp.split('|').map((x) => x.trim()).filter(Boolean);
@@ -73,9 +86,14 @@ const NAME_BY_SIGNAL = {
   call_cash_handover: 'sending someone to collect cash or valuables',
   call_safe_account: 'asking for a transfer to a "safe account"',
   call_code_readout: 'asking to read out a code by phone',
+  money_transfer_request: 'asking for a money transfer',
+  call_shock_story: 'claiming a relative is in trouble',
 };
 
-export function draftWarning() {
+export function draftWarning(campaign, insight) {
+  if (isCallCampaign(campaign, insight)) {
+    return 'Phone scam warning: TCS has confirmed that calls like this are a scam. Police, banks and TCS never collect cash, jewellery or cards at your door, never ask you to move money to a "safe account" and never ask you to keep a call secret. The number on your screen can be faked. Hang up and call the police yourself on 117.';
+  }
   return `Scam warning: TCS has confirmed that messages like this are a scam. TCS never asks you to send back an SMS code, a password or card details by message. Do not reply and do not open any link. If in doubt, call TCS on the number printed on your membership card.`;
 }
 

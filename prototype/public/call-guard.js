@@ -378,8 +378,10 @@ async function report() {
   p.reportError = false;
   renderShare();
   try {
-    await postReport(checkBody(timeline, p.heardTurn, true));
+    const stored = await postReport(checkBody(timeline, p.heardTurn, true));
     p.reported = true;
+    // The member page follows its shared reports ("Confirmed by TCS" once the analyst decides): hand this one over.
+    try { window.dispatchEvent(new CustomEvent('tcs:report-shared', { detail: stored })); } catch { /* no member page */ }
   } catch {
     p.reportError = true;
   }

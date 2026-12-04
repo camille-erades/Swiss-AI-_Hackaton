@@ -10,7 +10,8 @@ import { createService } from '../src/service.ts';
 import { createDefaultCampaignEngine, callerNumberKey } from '../src/campaigns/index.ts';
 import type { Report, ReportInput, VerdictLabel } from '../src/types.ts';
 import { startTestServer, api } from './helpers.ts';
-import { channelLabel, callerNumberLines, claimedIdentitiesText, suggestName } from '../public/analyst-lib.js';
+import { channelLabel, callerNumberLines, claimedIdentitiesText, suggestName, draftWarning, isCallCampaign } from '../public/analyst-lib.js';
+import { campaignInsight, clearLanguage, guessLanguage } from '../src/analyst/routes.ts';
 
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const SEED = JSON.parse(readFileSync(join(PUBLIC, 'calls', 'seed-calls.json'), 'utf8')) as { reports: ReportInput[] };
@@ -224,6 +225,39 @@ test('console helpers: ☎ chip, "can be faked" line, claimed identities', () =>
   assert.deepEqual(callerNumberLines({ channels: { sms: 2 } }), []);
   assert.equal(claimedIdentitiesText(null), '');
   assert.equal(suggestName({ label: 'Guten Tag, hier ist die Staatsanwaltschaft', top_signals: ['fake_authority_money', 'urgency'] }, null), 'New scam posing as police to take money or valuables');
+});
+
+test('analyst form for a call campaign: phone-call warning and a plain English name, online and offline', () => {
+  const callCampaign = { label: 'Guten Tag, hier ist die Staatsanwaltschaft', report_ids: ['a', 'b', 'c'], top_signals: ['urgency', 'fake_authority_money', 'call_cash_handover'] };
+  const online = { channels: { call: 3 }, fingerprints: ['Staatsanwaltschaft Zürich | Bargeld und Schmuck | Beamter in Zivil'] };
+  assert.ok(isCallCampaign(callCampaign, online));
+  // The model's fingerprint of a call can be German and full of names: calls get a name from the signals.
+  assert.equal(suggestName(callCampaign, online), 'Phone scam posing as police to take money or valuables');
+  assert.equal(suggestName(callCampaign, { channels: { call: 3 } }), 'Phone scam posing as police to take money or valuables');
+  const w = draftWarning(callCampaign, online);
+  assert.match(w, /calls like this/);
+  assert.match(w, /never collect cash/);
+  assert.match(w, /117/);
+  assert.doesNotMatch(w, /SMS code|open any link/);
+  // Text campaigns keep the message warning and the fingerprint name.
+  const smsCampaign = { label: 'x', report_ids: ['a', 'b', 'c'], top_signals: ['verification_code_request'] };
+  const smsIns = { channels: { sms: 2, call: 1 }, fingerprints: ['TCS | breakdown follow-up | send SMS code'] };
+  assert.equal(isCallCampaign(smsCampaign, smsIns), false);
+  assert.match(draftWarning(smsCampaign, smsIns), /SMS code/);
+  assert.match(draftWarning(), /SMS code/);
+  assert.equal(suggestName(smsCampaign, smsIns), 'TCS: breakdown follow-up – send SMS code');
+});
+
+test('campaign insight: an English call with Swiss names counts as EN even if the model says "de"', () => {
+  const en = "Hello Mrs Huber, this is police officer Keller from the Kantonspolizei Zürich. We have arrested a gang, and your name was on their list. Don't tell anyone about this, not even your bank. A colleague in plain clothes will come by today to pick up your cash and your jewellery.";
+  assert.equal(clearLanguage(en), 'en');
+  assert.equal(clearLanguage('Bitte senden Sie uns den Code.'), null, 'short texts keep the model label');
+  assert.equal(guessLanguage('Please send us the 6-digit code you received by SMS to close your case.'), 'en');
+  const mk = (id: string, text: string) => ({ id, subject: '', text, channel: 'call', sender: { name: 'x', handle_or_number: NUMBER }, verdict: { verdict: 'scam' } });
+  const c = { id: 'cmp-x', reports: [mk('r1', SEED.reports[0].text), mk('r2', SEED.reports[1].text), mk('r3', en)] };
+  const modelSaysDe = { get: () => ({ language: 'de', fingerprint: 'Kantonspolizei Zürich | Geldabholung' }) };
+  const ins = campaignInsight(c as never, modelSaysDe as never);
+  assert.deepEqual(ins.languages, { de: 1, fr: 1, en: 1 });
 });
 
 test('demo control: the seed button is opt-in and disabled with the other demo controls', () => {

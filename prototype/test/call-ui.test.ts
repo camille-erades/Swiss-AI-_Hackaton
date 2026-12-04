@@ -114,3 +114,12 @@ test('the practice timeline follows the timeline contract', () => {
     assert.doesNotMatch(JSON.parse(read(`calls/${f}`)).caller?.number ?? '', /^\+?\s*(117|112|118|144)$/);
   }
 });
+
+test('a reported call is followed by the member page ("Confirmed by TCS" once the analyst decides)', () => {
+  const guard = read('call-guard.js');
+  const member = read('member.js');
+  assert.match(guard, /dispatchEvent\(new CustomEvent\('tcs:report-shared', \{ detail: stored \}\)\)/);
+  assert.match(member, /addEventListener\('tcs:report-shared'[\s\S]{0,160}trackReport\(r\)/);
+  // The pickers name no fixed length: stage cuts may run up to 48 s.
+  assert.doesNotMatch(read('call-i18n.js') + read('member.html'), /\(3\d s\)/);
+});
