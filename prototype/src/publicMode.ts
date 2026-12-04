@@ -1,10 +1,13 @@
 // Protections for hosting the prototype publicly. All OFF unless set in the environment, so a
 // local run behaves exactly as before.
 //
-//   ANALYST_PASSWORD=<secret>   the analyst console (/analyst.html), the demo control page and the
+//   ANALYST_PASSWORD=<secret>   the analyst console (/analyst.html), the demo control and dev pages, the
 //                               analyst / operator writes (POST /api/types, POST /api/campaigns/:id/certify,
-//                               POST /api/simulate, POST /api/demo/reset) need HTTP Basic auth with this
-//                               password (any user name). Member pages and endpoints stay open.
+//                               POST /api/simulate, POST /api/demo/reset) and the read routes that list
+//                               members' messages (GET /api/reports, /api/alerts, /api/campaigns[/…],
+//                               /api/types, /api/simulate/status) need HTTP Basic auth with this password
+//                               (any user name). Member pages and endpoints stay open: POST /api/reports,
+//                               GET /api/reports/:id (random id), /api/feed, /api/stats, /api/health.
 //                               The password is never logged or returned.
 //   RATE_LIMIT_PER_MIN=<n>      at most n POST /api/reports per client IP per minute (429 after that).
 //   RATE_LIMIT_PROXY_HOPS=<n>   how many trusted proxies sit in front of the app (default 1). The
@@ -22,7 +25,19 @@ export interface Blocked {
   html?: boolean;
 }
 
-const ANALYST_PAGES = new Set(['/analyst.html', '/demo-control.html']);
+const ANALYST_PAGES = new Set(['/analyst.html', '/demo-control.html', '/dev.html']);
+/**
+ * Read routes that list or show members' shared messages (text, senders, type examples). With a
+ * password set they need it too. GET /api/reports/:id stays open: the member page polls its own
+ * report, and shared report ids are random (not guessable).
+ */
+const ANALYST_READS: RegExp[] = [
+  /^\/api\/reports\/?$/,
+  /^\/api\/alerts\/?$/,
+  /^\/api\/campaigns(\/.*)?$/,
+  /^\/api\/types\/?$/,
+  /^\/api\/simulate\/status\/?$/,
+];
 const ANALYST_WRITES: RegExp[] = [
   /^\/api\/types$/,
   /^\/api\/campaigns\/[^/]+\/certify$/,
@@ -117,7 +132,8 @@ export function createPublicGuard(env: NodeJS.ProcessEnv = process.env): PublicG
       if (password) {
         const page = (method === 'GET' || method === 'HEAD') && ANALYST_PAGES.has(pathname);
         const write = method === 'POST' && ANALYST_WRITES.some((re) => re.test(pathname));
-        if ((page || write) && !basicAuthMatches(req.headers.authorization, password)) {
+        const read = (method === 'GET' || method === 'HEAD') && ANALYST_READS.some((re) => re.test(pathname));
+        if ((page || write || read) &&!basicAuthMatches(req.headers.authorization, password)) {
           if (page) {
             return { status: 401, html: true, body: LOGIN_PAGE, headers: { 'www-authenticate': `Basic realm="${REALM}", charset="UTF-8"` } };
           }

@@ -4,7 +4,7 @@ import type { Alert, Campaign, Counters, FeedItem, Report, ReportInput, ScamType
 import type { Store } from './store.ts';
 import type { CampaignEngine } from './campaigns/index.ts';
 import { createDefaultCampaignEngine } from './campaigns/index.ts';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { analyze } from './engine/index.ts';
 import type { EngineOptions } from './engine/index.ts';
 
@@ -69,7 +69,8 @@ export function createService(deps: ServiceDeps) {
 
     const { parsed, verdict } = await analyze(clean, { types: types(), ...(deps.engine ?? {}) });
     const report: Report = {
-      id: shared ? store.nextId('rep') : `private-${randomUUID()}`,
+      // Random, unguessable ids: GET /api/reports/:id stays open for the member's own report.
+      id: shared ? `rep-${randomBytes(12).toString('hex')}` : `private-${randomUUID()}`,
       created_at: now().toISOString(),
       channel: parsed.channel,
       subject: parsed.subject,
@@ -133,6 +134,17 @@ export function createService(deps: ServiceDeps) {
     const r = store.data.reports[id];
     if (!r) throw new HttpError(404, 'report not found');
     return r;
+  }
+
+  /**
+   * GET /api/reports/:id (open, the member page polls its own report): the report plus how many shared
+   * reports are in its campaign ("4 other members reported this too"), so the member page never needs
+   * the analyst-only campaign routes.
+   */
+  function memberReport(id: string): Report & { campaign_report_count: number } {
+    const r = getReport(id);
+    const c = r.verdict.campaign_id ? store.data.campaigns[r.verdict.campaign_id] : undefined;
+    return { ...r, campaign_report_count: c ? c.report_ids.length : 1 };
   }
 
   function listAlerts(status?: string): Array<Alert & { campaign?: Campaign; report?: Report }> {
@@ -224,7 +236,13 @@ export function createService(deps: ServiceDeps) {
   }
 
   function feed() {
-    return { items: store.data.feed.slice(0, 50), counters: counters() };
+    // report_count: shared reports in the item's campaign ("reported by n members"), so the open member
+    // page does not need the analyst-only campaign routes.
+    const items = store.data.feed.slice(0, 50).map((it) => {
+      const c = it.campaign_id ? store.data.campaigns[it.campaign_id] : undefined;
+      return { ...it, report_count: c ? c.report_ids.length : 0 };
+    });
+    return { items, counters: counters() };
   }
 
   function listCampaigns(): Campaign[] {
@@ -246,7 +264,7 @@ export function createService(deps: ServiceDeps) {
     store.reset();
   }
 
-  return { submitReport, getReport, listAlerts, addType, certifyCampaign, feed, counters, listCampaigns, getCampaign, listReports, types, reset };
+  return { submitReport, getReport, memberReport, listAlerts, addType, certifyCampaign, feed, counters, listCampaigns, getCampaign, listReports, types, reset };
 }
 
 export type Service = ReturnType<typeof createService>;
