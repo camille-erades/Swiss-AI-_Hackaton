@@ -2,7 +2,7 @@
 // All message data is rendered with textContent (never innerHTML) and links are shown defanged, never as <a>.
 import {
   LANGS, LANG_NAMES, defang, redactParts, suggestName, draftWarning, preselectSignals, buildTypeBody,
-  keywordsByLanguage, topReasons, fmtTime, verdictLabel,
+  keywordsByLanguage, topReasons, fmtTime, verdictLabel, channelLabel, callerNumberLines, claimedIdentitiesText,
 } from './analyst-lib.js';
 
 const POLL_MS = 2000;
@@ -122,7 +122,14 @@ function langChips(insight) {
 
 function channelChips(insight) {
   if (!insight) return [];
-  return Object.entries(insight.channels ?? {}).map(([ch, n]) => h('span', { class: 'chip' }, `${ch}${n > 1 ? ' ×' + n : ''}`));
+  return Object.entries(insight.channels ?? {}).map(([ch, n]) =>
+    h('span', { class: ch === 'call' ? 'chip call' : 'chip', title: ch === 'call' ? `${n} phone call(s) reported through TCS Call Guard` : undefined }, `${channelLabel(ch)}${n > 1 ? ' ×' + n : ''}`));
+}
+
+/** "Displayed number … · reported 3× · can be faked" lines (phone calls only). */
+function callerLines(insight) {
+  return callerNumberLines(insight).map((l) =>
+    h('div', { class: 'callnum', title: 'Caller ID can be faked: the number groups the calls and warns members; it is never blocked automatically.' }, '☎ ', l.text));
 }
 
 let alertsSig = '';
@@ -156,6 +163,7 @@ function renderAlerts() {
         h('div', { class: 'lbl' }, c?.label ?? a.campaign_id),
         h('div', { class: 'why' }, a.reason_en),
         h('div', { class: 'meta' }, ...langChips(ins), ...channelChips(ins)),
+        ...callerLines(ins),
         h('div', { class: 'why' }, `First ${fmtTime(c?.first_seen)} · last ${fmtTime(c?.last_seen)}`),
       ),
     );
@@ -210,16 +218,23 @@ async function loadCampaign(force) {
 
 function msgCard(r, lang) {
   const parts = redactParts(r.text).map((p) => (p.redacted ? h('span', { class: 'redacted' }, p.text) : p.text));
+  const call = r.channel === 'call';
   const sender = r.sender?.handle_or_number || r.sender?.address || r.sender?.name || 'unknown sender';
+  // Calls: the displayed number (can be faked) and the identity the caller claimed; the text is the caller's
+  // words only (the member's side of the call is never sent), masked like every report.
+  const from = call
+    ? `☎ ${r.sender?.handle_or_number || 'number withheld'}${r.sender?.name ? ` · claims to be ${r.sender.name}` : ''}`
+    : `from ${sender}`;
   return h(
     'div',
-    { class: 'msg' },
+    { class: call ? 'msg call' : 'msg' },
     h('div', { class: 'mh' },
       h('span', { class: `v v-${r.verdict.verdict}` }, `${verdictLabel(r.verdict.verdict)} ${Math.round(r.verdict.confidence * 100)} %`),
       lang ? h('span', { class: 'chip lang' }, lang) : null,
-      h('span', { class: 'chip' }, r.channel),
-      h('span', { class: 'from' }, `from ${sender}`),
+      h('span', { class: call ? 'chip call' : 'chip' }, channelLabel(r.channel)),
+      h('span', { class: 'from', title: call ? 'Displayed caller number: it can be faked.' : undefined }, from),
     ),
+    call ? h('div', { class: 'small muted' }, "Caller's words, masked (the member's words are never shared)") : null,
     r.subject ? h('div', { class: 'subj' }, r.subject) : null,
     h('div', { class: 'body' }, ...parts),
     r.links?.length ? h('div', { class: 'links', title: 'Links are shown as text only and never opened.' }, '⚠ ', r.links.map((l) => defang(l.href_safe || l.host)).join('  ·  ')) : null,
@@ -266,6 +281,12 @@ function renderCampaign() {
       h('div', { class: 'fact' }, h('span', {}, 'Channels'), h('div', { class: 'meta' }, ...(channelChips(ins).length ? channelChips(ins) : ['–']))),
       h('div', { class: 'fact' }, h('span', {}, 'First / last seen'), h('b', {}, `${fmtTime(c.first_seen)} – ${fmtTime(c.last_seen)}`)),
     ),
+    callerNumberLines(ins).length
+      ? h('div', { class: 'callers' },
+        ...callerLines(ins),
+        claimedIdentitiesText(ins) ? h('div', { class: 'claimed' }, 'Claimed identities: ', h('b', {}, claimedIdentitiesText(ins))) : null,
+        h('div', { class: 'small muted' }, 'Caller ID can be faked: the number groups the calls and warns members, it is never blocked automatically.'))
+      : null,
     h('div', {},
       h('div', { class: 'vbar', title: 'Automatic verdicts' },
         h('div', { class: 'scam', style: `width:${(vc.scam / total) * 100}%` }),

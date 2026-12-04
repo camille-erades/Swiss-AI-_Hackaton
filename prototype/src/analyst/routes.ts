@@ -5,7 +5,8 @@
 //                                    plus engine-only ids from engine/signals.ts)
 //   GET /api/campaigns/:id/insight   what the analyst needs to describe a campaign: languages and channels of its
 //                                    reports, the LLM's English fingerprints (online only), frequent words per
-//                                    language (keyword suggestions). Nothing is written.
+//                                    language (keyword suggestions); for phone calls the displayed numbers
+//                                    (`caller_numbers`, number → count) and `claimed_identities`. Nothing is written.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +16,7 @@ import { SIGNALS } from '../engine/signals.ts';
 import { cleanText, normalizeForMatch, tokens } from '../engine/text.ts';
 import { defaultSemanticIndex, semanticKey } from '../engine/llmSemantic.ts';
 import type { SemanticIndex } from '../engine/llmSemantic.ts';
+import { callerNumberKey, isCallReport } from '../campaigns/index.ts';
 
 export type RouteHandler = (req: IncomingMessage, params: string[], url: URL) => Promise<[number, unknown]>;
 export type Route = [string, RegExp, RouteHandler];
@@ -124,10 +126,28 @@ export function campaignInsight(c: Campaign & { reports: Report[] }, semantic: S
     const texts = c.reports.filter((_, i) => reports[i].language === lang && c.reports[i].verdict.verdict !== 'legit').map((r) => `${r.subject}\n${r.text}`);
     if (texts.length) keywords_by_language[lang] = frequentWords(texts);
   }
+  // Phone calls (TCS Call Guard): displayed numbers and claimed identities, so the console can say
+  // "Displayed number … · reported 3× · can be faked". One entry per number (spellings folded by
+  // callerNumberKey; the first spelling seen is shown). Withheld numbers are counted as "withheld".
+  const caller_numbers: Record<string, number> = {};
+  const claimed_identities: Record<string, number> = {};
+  const shownAs = new Map<string, string>();
+  for (const r of c.reports) {
+    if (!isCallReport(r)) continue;
+    const raw = (r.sender?.handle_or_number ?? '').trim();
+    const key = callerNumberKey(raw) || raw.replace(/\D/g, '') || 'withheld';
+    if (!shownAs.has(key)) shownAs.set(key, raw || 'withheld');
+    const shown = shownAs.get(key)!;
+    caller_numbers[shown] = (caller_numbers[shown] ?? 0) + 1;
+    const claimed = (r.sender?.name ?? '').trim();
+    if (claimed) claimed_identities[claimed] = (claimed_identities[claimed] ?? 0) + 1;
+  }
   return {
     campaign_id: c.id,
     languages: count(reports.map((r) => r.language)),
     channels: count(reports.map((r) => r.channel)),
+    caller_numbers,
+    claimed_identities,
     fingerprints: [...new Set(reports.map((r) => r.fingerprint).filter((x): x is string => Boolean(x)))].slice(0, 5),
     scam_types: [...new Set(reports.map((r) => r.scam_type).filter((x): x is string => Boolean(x)))].slice(0, 5),
     keywords_by_language,
