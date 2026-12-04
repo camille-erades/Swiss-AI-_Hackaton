@@ -24,6 +24,7 @@ import { SemanticIndex } from '../src/engine/llmSemantic.ts';
 import { createDefaultCampaignEngine } from '../src/campaigns/index.ts';
 import type { StreamLoop } from './loop.ts';
 import { onlineSetup, warmUp } from './online.ts';
+import { handMaintainedBlocks } from './handMaintained.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LABELS: VerdictLabel[] = ['scam', 'legit', 'uncertain'];
@@ -251,6 +252,9 @@ async function main() {
   md.push('> **Caveat — held-out contamination (2026-12-04):** the offline verification-code rule (`src/engine/content.ts`, `asksForCode`) was strengthened after a live demo of a held-out family missed German wording ("Bestätigungscode … hier zurück"). The new patterns were written from first principles for DE/FR/IT/EN and tested on new hand-written examples (`test/codeRequest.test.ts`), not on dataset text, but the change was triggered by a held-out miss, so the `heldout_unseen` score of `breakdown-verification-code` (offline 3/8 → 7/8 scam) is no longer a clean measurement. The other three held-out families are unaffected.', '');
   md.push('## Summary: offline vs online', '');
   summaryTable(md, both);
+  const resultsFile = join(HERE, 'RESULTS.md');
+  const kept = existsSync(resultsFile) ? handMaintainedBlocks(readFileSync(resultsFile, 'utf8')) : '';
+  if (kept) md.push(kept, '');
   md.push('## The analyst loop (campaigns → alert → new type → recognised)', '');
   md.push('Each split is replayed as one mixed stream in time order through the full app (engine + default campaign grouping + alerts), starting with an empty type store. The stream mixes German, French, Italian and English variants of each family. A simulated analyst handles every alert: if most of the alerted campaign is scam, they add a type from it (name only; examples and signals come from the campaign, no hand-written keywords), otherwise they certify it safe. "Needed a human" counts every report that was "can\'t tell" or sat in a campaign with an open alert. Grouping and type-matching thresholds were tuned on `train` only.', '');
   loopTable(md, both);

@@ -20,9 +20,11 @@ Links hidden in QR images are not passed to the engine (OCR / QR decoding is not
 | heldout_unseen | offline | 32 | 75.0 % | 75.0 % | 100.0 % | n/a | n/a | n/a (n=0) |
 | heldout_unseen | online | 32 | 87.5 % | 87.5 % | 100.0 % | n/a | n/a | n/a (n=0) |
 
+<!-- hand-maintained:start (kept by eval/run.ts when it regenerates this file) -->
 ## Apertus (Swiss open LLM) on a Hugging Face ZeroGPU Space
 
-Added by hand on 2026-12-04 (`eval/run.ts` regenerates the rest of this file; re-add this section after a full regeneration).
+Maintained by hand (results of 2026-12-04). `eval/run.ts` keeps this block when it regenerates the rest of the file
+(`eval/handMaintained.ts`); update the numbers here after a new Apertus run.
 Run: `node --env-file=<HF token> --env-file=<apertus settings> eval/run.ts --online --splits dev,heldout_unseen` with
 `LLM_PROTOCOL=gradio` against our own Space [`addiscentis/apertus-api`](https://huggingface.co/spaces/addiscentis/apertus-api)
 (source: [`apertus-space/`](../apertus-space/)), model **`swiss-ai/Apertus-8B-Instruct-2509`** in bf16, greedy decoding, same prompt
@@ -58,7 +60,19 @@ Reading: as the wording check, Apertus 8B matches the existing online model on t
 messages called scam, the rest "can't tell") and on dev (99 %: one of the 10 ambiguous messages got a verdict instead of
 "can't tell"). The analyst loop is weaker because this route has no multilingual embeddings: DE/FR/IT/EN variants of one
 wave form separate campaigns (fewer multi-language campaigns, fewer later variants recognised, more "another family's type").
-Adding an embedding endpoint (`EMBED_BASE_URL` + `EMBED_API_KEY_ENV` + `EMBED_MODEL`) next to Apertus should restore the grouping.
+Adding an embedding endpoint (`EMBED_BASE_URL` + `EMBED_API_KEY_ENV` + `EMBED_MODEL`) next to Apertus restores the grouping.
+
+**Hybrid check (live demo scenario, 2026-12-04):** Apertus 8B for the wording check plus a multilingual embedding model
+for grouping, three runs of `scripts/demo.ts --scenario unseen-sms-code` (5 variants, DE/FR/IT/EN, 2 genuine messages).
+Every run gave the same result:
+- All 6 attack messages were flagged scam (76–84 %) and both genuine messages were legit (88 %, 89 %).
+- The 6 attack messages formed 3 campaigns, and **one burst alert** fired on a campaign of 4 reports in DE ×2, FR and IT.
+- After the analyst added the type, the next French variant was recognised (99 %).
+- Counter: 9 reports · 7 automatic · 2 needed a human.
+
+The same run with Apertus alone gave 5 campaigns and no alert. Per message: 3–5 s with a warm Space, 10–20 s at busy
+moments on the shared ZeroGPU pool, about 12 s for the first call after idle.
+<!-- hand-maintained:end -->
 
 ## The analyst loop (campaigns → alert → new type → recognised)
 
