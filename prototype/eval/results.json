@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T16:35:24.521Z",
+  "generated_at": "2026-12-04T16:37:29.913Z",
   "engine_version": "0.2.0",
   "mode": "offline rules, no LLM, no network; links hidden in QR images not passed to the engine",
   "thresholds": {
