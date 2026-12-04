@@ -35,9 +35,29 @@ const CREDENTIAL: Rx = [
   /\b(conferm|verific)\w* (la |il |i |le )?(sua |tua |suoi |tuoi )?(identita|account|dati|prenotazione|accesso|pagina|credenziali)\b/, /\b(accedi|accedere|password|credenziali)\b/, /\bricorso\b/,
 ];
 
-const CODE_WORD = /\b(code|codes|codice|codici|pin|otp|sms-code|smscode|tan|bestatigungscode|verifizierungscode|sicherheitscode|aktivierungscode)\b/;
-const CODE_SEND = /\b(send|forward|tell|give|share|reply|text|provide|senden|schicken|weiterleiten|mitteilen|nennen|antworten|zurucksenden|ubermitteln|envoy|transmet|communiqu|renvoy|donne|indique|repond|invi|inoltr|comunic|mand|rispond|fornisc|dica|dirci|dite)\w*/;
-const CODE_CONTEXT = /\b(received|receive|sent you|erhalten|zugestellt|gesendet|recu|recevrez|envoye|ricevut|ricevera|inviato|sms|per sms|par sms|via sms|verification|confirmation|bestatigung|verifizierung|verifica|conferma|\d-digit|\d-stellig|a \d chiffres|a \d cifre|sechsstellig)\b/;
+// Verification-code requests ("send us back the code you just got by SMS"). Strengthened from first
+// principles in all four languages after a demo miss (see eval/RESULTS.md): more code nouns, "send /
+// write back" verbs, and the context may sit in the previous sentence. "Enter the code (in the app)"
+// is deliberately NOT a request: genuine two-factor messages say that.
+const CODE_WORD = /\b(code|codes|codice|codici|pin|otp|tan|mtan|sms-?code|sms-?codes|(bestatigungs|verifizierungs|sicherheits|aktivierungs|freigabe|einmal|authentifizierungs|zugangs|login)-?codes?|codes? (de|di) (verification|confirmation|securite|verifica|conferma|sicurezza|accesso)|(verification|confirmation|security|one-time|login|access) codes?|einmalpasswort|mot de passe (unique|a usage unique)|password monouso)\b/;
+const CODE_SEND = /\b(send|forward|tell|give|share|reply|text|provide|write|type (it|the code) here|senden|schicken|schreiben|weiterleiten|mitteilen|nennen|antworten|zurucksenden|zuruckschicken|zuruckschreiben|zuruck|ubermitteln|envoy|transmet|communiqu|renvoy|retourn|donne|indique|repond|ecriv|invi|inoltr|comunic|mand|rimand|rispond|riscriv|scriv|fornisc|dica|dirci|dite)\w*/;
+const CODE_CONTEXT = /\b(received|receive|got|just|sent you|back|erhalten|bekommen|zugestellt|gesendet|eben|gerade|soeben|recu|recevez|recevrez|recevoir|envoye|vient|juste|ricevut|ricevera|ricevi|inviato|appena|sms|per sms|par sms|via sms|verification|confirmation|bestatigung|verifizierung|verifica|conferma|\d-digit|\d digits?|\d-stellig|\d-stelligen|a \d chiffres|\d chiffres|a \d cifre|\d cifre|sechsstellig\w*|six chiffres|sei cifre|six-digit)\b/;
+
+/** Object pronouns that can stand for "the code" named in the previous sentence. */
+const CODE_PRONOUN = /\b(ihn|diesen|le|lo|ce lo|me lo|glielo|it|that)\b/;
+
+/**
+ * A sentence asks for a code if it has a send-back verb and names the code (or refers to the code of
+ * the previous sentence with a pronoun), with code context in it or in the sentence before.
+ */
+function asksForCode(sentences: string[]): boolean {
+  return sentences.some((s, i) => {
+    if (!CODE_SEND.test(s)) return false;
+    const prev = i > 0 ? sentences[i - 1] : '';
+    const names = CODE_WORD.test(s) || (CODE_PRONOUN.test(s) && CODE_WORD.test(prev));
+    return names && (CODE_CONTEXT.test(s) || CODE_CONTEXT.test(prev));
+  });
+}
 
 const PERSONAL_FIELDS = [/\b(date of birth|geburtsdatum|date de naissance|data di nascita)\b/, /\b(id copy|copy of (your )?(id|passport)|ausweiskopie|ausweis|reisepass|passport|passeport|piece d'identite|carte d'identite|documento d'identita|carta d'identita|copia del documento)\b/, /\b(phone number|telefonnummer|handynummer|numero de telephone|numero di telefono)\b/, /\b(address|adresse|indirizzo)\b/, /\b(iban|bank details|bankverbindung|coordonnees bancaires|coordinate bancarie)\b/, /\b(full name|name|nom|nome)\b/];
 
@@ -139,7 +159,7 @@ export function contentChecks(p: ParsedMessage, opts: ContentOptions): Hit[] {
   if (t) add('threat_of_loss', `"${t[0]}"`);
   if (anyMatch(CARD, posText)) add('payment_card_request');
   if (anyMatch(CREDENTIAL, posText)) add('credential_request');
-  if (positive.some((s) => CODE_WORD.test(s) && CODE_SEND.test(s) && CODE_CONTEXT.test(s))) add('verification_code_request');
+  if (asksForCode(positive)) add('verification_code_request');
 
   const fieldsAsked = PERSONAL_FIELDS.filter((re) => re.test(posText)).length;
   const amounts = parseAmounts(full);

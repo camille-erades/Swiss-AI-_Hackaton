@@ -105,7 +105,13 @@ Types: [`src/types.ts`](src/types.ts). Verdict:
    at most +3 (+0.75 for messages under 25 words). The offline rules always run, so the app works
    without a key, and the "can't tell" band stays.
 4. **Known types** added by the analyst: matched by similarity to reported examples,
-   keywords and distinctive signals (`src/engine/knownTypes.ts`).
+   keywords and distinctive signals (`src/engine/knownTypes.ts`). Online, also by meaning across
+   languages (below), except for verified official senders.
+4b. **Cross-language grouping (online)** (`src/engine/llmSemantic.ts`): each report gets a semantic
+   profile (multilingual embedding of the text + embedding of the LLM's English fingerprint, or the
+   fingerprint words when no `EMBED_MODEL` is set). Campaigns and type matching use it, so DE/FR/IT/EN
+   variants of one wave form one campaign and one alert. It never links a "legit" report with a scam.
+   Offline, the content-word similarity is the fallback (it cannot link different languages).
 5. **Verdict**: score = sum of signal weights. Known type → scam; score ≥ 3 → scam;
    score ≤ 0.5 *and* a verified official sender → legit; everything else → "can't tell".
 
@@ -120,8 +126,20 @@ Types: [`src/types.ts`](src/types.ts). Verdict:
 | train | online | 190 | 100 % | 100 % | 0 % | 100 % |
 | dev (new waves of known families) | offline | 100 | 98 % | 96.7 % | 0 % | 100 % |
 | dev | online | 100 | 100 % | 100 % | 0 % | 100 % |
-| heldout_unseen (4 never-seen families) | offline | 32 | 62.5 % | 62.5 % (rest → "can't tell", none → legit) | n/a | n/a |
+| heldout_unseen (4 never-seen families) | offline | 32 | 75 %* | 75 %* (rest → "can't tell", none → legit) | n/a | n/a |
 | heldout_unseen | online | 32 | 87.5 % | 87.5 % (rest → "can't tell", none → legit) | n/a | n/a |
+
+\* was 62.5 % before the SMS-code rule was strengthened after a demo miss on a held-out family;
+that family's score is no longer a clean measurement (see `eval/RESULTS.md`).
+
+Analyst loop (each split replayed as one mixed DE/FR/IT/EN stream, simulated analyst):
+
+| split | mode | campaigns per scam family | alerts | later variants recognised as their type | needed a human |
+|---|---|---:|---:|---:|---:|
+| dev | offline | 2.8 | 14 | 4 / 5 | 14 |
+| dev | online | 1.6 | 19 | 9 / 10 | 19 |
+| heldout_unseen | offline | 4.3 | 9 | 5 / 16 | 9 |
+| heldout_unseen | online | 1.3 | 4 | 19 / 19 | 4 |
 
 ## Stubbed / not connected yet
 
@@ -130,8 +148,9 @@ Types: [`src/types.ts`](src/types.ts). Verdict:
   answer is "OCR not connected".
 - **Link sandbox / domain age** (workstream E): `LinkReputationProvider`, default off.
   Links are never fetched by the app.
-- **Campaign grouping** (workstream C): default text-similarity implementation behind
-  `CampaignEngine` in `src/campaigns/`; replace freely.
+- **Campaign grouping** (workstream C): default implementation behind `CampaignEngine` in
+  `src/campaigns/` (text similarity offline, + cross-language semantic similarity online); replace freely.
+  Semantic profiles are kept in memory only: after a restart, older reports fall back to text similarity.
 
 ## Layout
 

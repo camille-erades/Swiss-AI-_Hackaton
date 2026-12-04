@@ -20,6 +20,8 @@ import { LlmCreditError } from '../src/engine/llm.ts';
 import { loadMessages, toInput } from './dataset.ts';
 import type { DatasetMessage } from './dataset.ts';
 import { simulateStream } from './loop.ts';
+import { SemanticIndex } from '../src/engine/llmSemantic.ts';
+import { createDefaultCampaignEngine } from '../src/campaigns/index.ts';
 import type { StreamLoop } from './loop.ts';
 import { onlineSetup, warmUp } from './online.ts';
 
@@ -125,7 +127,12 @@ async function evaluate(mode: 'offline' | 'online', messages: DatasetMessage[], 
   const perSplit: Record<string, Metrics> = {};
   for (const s of splits) perSplit[s] = metrics(rows.filter((r) => r.split === s));
   const loops: StreamLoop[] = [];
-  for (const s of splits) loops.push(await simulateStream(s, messages.filter((m) => m.split === s), { engine }));
+  for (const s of splits) {
+    // Fresh semantic index per stream; offline never uses one.
+    const semantic = mode === 'online' ? new SemanticIndex() : undefined;
+    const campaigns = createDefaultCampaignEngine({ semantic: semantic ?? null });
+    loops.push(await simulateStream(s, messages.filter((m) => m.split === s), { engine: { ...engine, semantic }, campaigns, debugWrongTypes: errorsSplit === 'train' && s === 'train' }));
+  }
   return { mode, splits: perSplit, families: familyTable(rows), analyst_loop: loops, llm_failures: mode === 'online' ? llmFailures : undefined };
 }
 
@@ -143,14 +150,14 @@ function summaryTable(md: string[], results: ModeResult[]) {
 }
 
 function loopTable(md: string[], results: ModeResult[]) {
-  md.push('| split | mode | messages | alerts | types added | certified safe | campaigns | multi-language campaigns | campaigns per scam family | campaign purity | genuine/ambiguous wrongly matched to a type | automatic / needed a human |');
-  md.push('|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+  md.push('| split | mode | messages | alerts | types added | certified safe | campaigns | multi-language campaigns | campaigns per scam family | campaign purity | later variants recognised as their type | scam variants given another family\'s type | genuine/ambiguous wrongly matched to a type | automatic / needed a human |');
+  md.push('|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
   for (const s of SPLITS) {
     for (const r of results) {
       const l = r.analyst_loop.find((x) => x.split === s);
       if (!l) continue;
       const g = l.grouping;
-      md.push(`| ${s} | ${r.mode} | ${l.messages} | ${l.alerts} | ${l.types_added} | ${l.certified_safe} | ${l.campaigns} | ${g?.multilingual_campaigns ?? 'n/a'} | ${g?.campaigns_per_scam_family ?? 'n/a'} | ${g ? f1(g.purity) : 'n/a'} | ${l.false_type_matches} / ${l.non_scam_messages} | ${l.counters.automatic} / ${l.counters.needed_human} |`);
+      md.push(`| ${s} | ${r.mode} | ${l.messages} | ${l.alerts} | ${l.types_added} | ${l.certified_safe} | ${l.campaigns} | ${g?.multilingual_campaigns ?? 'n/a'} | ${g?.campaigns_per_scam_family ?? 'n/a'} | ${g ? f1(g.purity) : 'n/a'} | ${l.families.reduce((a, f) => a + f.recognised_after_type, 0)} / ${l.families.reduce((a, f) => a + f.after_type, 0)} | ${l.families.reduce((a, f) => a + f.wrong_type, 0)} | ${l.false_type_matches} / ${l.non_scam_messages} | ${l.counters.automatic} / ${l.counters.needed_human} |`);
     }
   }
   md.push('');
@@ -183,7 +190,7 @@ async function main() {
     try {
       const w = await warmUp(setup, subset);
       if (w.failed) console.error(`  ${w.failed} LLM calls failed in warm-up (will fall back to offline rules or retry)`);
-      const r = await evaluate('online', messages, splits, { wording: setup.wording }, errorsSplit);
+      const r = await evaluate('online', messages, splits, { wording: setup.wording, embedder: setup.embedder, semantic: new SemanticIndex() }, errorsSplit);
       setup.cache.flush();
       onlineRes = { ...r, generated_at: new Date().toISOString(), usage: setup.usage, model: 'open-weight LLM (online)' };
     } catch (err) {
@@ -205,6 +212,14 @@ async function main() {
     const md: string[] = [];
     summaryTable(md, onlineRes && online ? [offline, onlineRes] : [offline]);
     loopTable(md, onlineRes && online ? [offline, onlineRes] : [offline]);
+    for (const r of onlineRes && online ? [offline, onlineRes] : [offline]) {
+      for (const l of r.analyst_loop) {
+        const wrong = l.families.reduce((a, f) => a + f.wrong_type, 0);
+        const rec = l.families.reduce((a, f) => a + f.recognised_after_type, 0);
+        const after = l.families.reduce((a, f) => a + f.after_type, 0);
+        md.push(`${l.split} ${r.mode}: later variants recognised ${rec}/${after}, wrong type ${wrong}`);
+      }
+    }
     console.log(md.join('\n'));
     return;
   }
@@ -233,11 +248,16 @@ async function main() {
   );
   md.push('', 'Rules, prompt and thresholds were tuned on `train` only. `dev` = new waves of known families; `heldout_unseen` = 4 scam families never seen while building the rules or the prompt.');
   md.push('Links hidden in QR images are not passed to the engine (OCR / QR decoding is not part of this eval). Regenerate with `npm run eval` (offline; keeps the last online results) or with `--online`.', '');
+  md.push('> **Caveat — held-out contamination (2026-12-04):** the offline verification-code rule (`src/engine/content.ts`, `asksForCode`) was strengthened after a live demo of a held-out family missed German wording ("Bestätigungscode … hier zurück"). The new patterns were written from first principles for DE/FR/IT/EN and tested on new hand-written examples (`test/codeRequest.test.ts`), not on dataset text, but the change was triggered by a held-out miss, so the `heldout_unseen` score of `breakdown-verification-code` (offline 3/8 → 7/8 scam) is no longer a clean measurement. The other three held-out families are unaffected.', '');
   md.push('## Summary: offline vs online', '');
   summaryTable(md, both);
   md.push('## The analyst loop (campaigns → alert → new type → recognised)', '');
   md.push('Each split is replayed as one mixed stream in time order through the full app (engine + default campaign grouping + alerts), starting with an empty type store. The stream mixes German, French, Italian and English variants of each family. A simulated analyst handles every alert: if most of the alerted campaign is scam, they add a type from it (name only; examples and signals come from the campaign, no hand-written keywords), otherwise they certify it safe. "Needed a human" counts every report that was "can\'t tell" or sat in a campaign with an open alert. Grouping and type-matching thresholds were tuned on `train` only.', '');
   loopTable(md, both);
+  md.push(
+    'Online, campaigns use the semantic similarity of `src/engine/llmSemantic.ts` (mean of the cosines of the multilingual text embedding and of the embedding of the LLM\'s English fingerprint; thresholds tuned on train pairs only), so DE/FR/IT/EN variants of one wave share a campaign and reach the burst alert sooner: fewer campaigns per family, more types added early, and many more later variants recognised automatically. Known limitation: neighbouring families that mean almost the same thing (fake TCS renewal vs fake ETI cover, fake Meta verification vs fake bank lock) end up in one campaign, so the type created from it also catches the neighbour ("another family\'s type"). The offline mode shows the same pairs, but less often.',
+    '',
+  );
   for (const s of SPLITS) {
     md.push(`## ${s}: confusion matrix`, '');
     for (const r of both) {

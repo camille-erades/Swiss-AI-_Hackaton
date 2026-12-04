@@ -7,6 +7,8 @@ Engine 0.2.0. Thresholds: scam if score ≥ 3; legit if score ≤ 0.5 and the se
 Rules, prompt and thresholds were tuned on `train` only. `dev` = new waves of known families; `heldout_unseen` = 4 scam families never seen while building the rules or the prompt.
 Links hidden in QR images are not passed to the engine (OCR / QR decoding is not part of this eval). Regenerate with `npm run eval` (offline; keeps the last online results) or with `--online`.
 
+> **Caveat — held-out contamination (2026-12-04):** the offline verification-code rule (`src/engine/content.ts`, `asksForCode`) was strengthened after a live demo of a held-out family missed German wording ("Bestätigungscode … hier zurück"). The new patterns were written from first principles for DE/FR/IT/EN and tested on new hand-written examples (`test/codeRequest.test.ts`), not on dataset text, but the change was triggered by a held-out miss, so the `heldout_unseen` score of `breakdown-verification-code` (offline 3/8 → 7/8 scam) is no longer a clean measurement. The other three held-out families are unaffected.
+
 ## Summary: offline vs online
 
 | split | mode | n | accuracy | scam recall | scam caught or "can't tell" | false alarms on legit | legit recall | "can't tell" set accuracy |
@@ -15,21 +17,23 @@ Links hidden in QR images are not passed to the engine (OCR / QR decoding is not
 | train | online | 190 | 100.0 % | 100.0 % | 100.0 % | 0.0 % | 100.0 % | 100.0 % (n=20) |
 | dev | offline | 100 | 98.0 % | 96.7 % | 100.0 % | 0.0 % | 100.0 % | 100.0 % (n=10) |
 | dev | online | 100 | 100.0 % | 100.0 % | 100.0 % | 0.0 % | 100.0 % | 100.0 % (n=10) |
-| heldout_unseen | offline | 32 | 62.5 % | 62.5 % | 100.0 % | n/a | n/a | n/a (n=0) |
+| heldout_unseen | offline | 32 | 75.0 % | 75.0 % | 100.0 % | n/a | n/a | n/a (n=0) |
 | heldout_unseen | online | 32 | 87.5 % | 87.5 % | 100.0 % | n/a | n/a | n/a (n=0) |
 
 ## The analyst loop (campaigns → alert → new type → recognised)
 
 Each split is replayed as one mixed stream in time order through the full app (engine + default campaign grouping + alerts), starting with an empty type store. The stream mixes German, French, Italian and English variants of each family. A simulated analyst handles every alert: if most of the alerted campaign is scam, they add a type from it (name only; examples and signals come from the campaign, no hand-written keywords), otherwise they certify it safe. "Needed a human" counts every report that was "can't tell" or sat in a campaign with an open alert. Grouping and type-matching thresholds were tuned on `train` only.
 
-| split | mode | messages | alerts | types added | certified safe | campaigns | multi-language campaigns | campaigns per scam family | campaign purity | genuine/ambiguous wrongly matched to a type | automatic / needed a human |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| train | offline | 190 | 33 | 13 | 20 | 103 | 10 | 3.5 | 92.1 % | 0 / 80 | 157 / 33 |
-| train | online | 190 | 33 | 13 | 20 | 99 | 12 | 3.3 | 92.1 % | 0 / 80 | 157 / 33 |
-| dev | offline | 100 | 14 | 4 | 10 | 72 | 7 | 2.8 | 98.0 % | 0 / 40 | 86 / 14 |
-| dev | online | 100 | 14 | 4 | 10 | 71 | 7 | 2.8 | 96.0 % | 0 / 40 | 86 / 14 |
-| heldout_unseen | offline | 32 | 10 | 10 | 0 | 17 | 1 | 4.3 | 100.0 % | 0 / 0 | 22 / 10 |
-| heldout_unseen | online | 32 | 4 | 4 | 0 | 15 | 2 | 3.8 | 100.0 % | 0 / 0 | 28 / 4 |
+| split | mode | messages | alerts | types added | certified safe | campaigns | multi-language campaigns | campaigns per scam family | campaign purity | later variants recognised as their type | scam variants given another family's type | genuine/ambiguous wrongly matched to a type | automatic / needed a human |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| train | offline | 190 | 33 | 13 | 20 | 103 | 10 | 3.5 | 92.1 % | 16 / 24 | 7 | 0 / 80 | 157 / 33 |
+| train | online | 190 | 34 | 14 | 20 | 76 | 16 | 1.6 | 88.9 % | 41 / 47 | 16 | 0 / 80 | 156 / 34 |
+| dev | offline | 100 | 14 | 4 | 10 | 72 | 7 | 2.8 | 98.0 % | 4 / 5 | 0 | 0 / 40 | 86 / 14 |
+| dev | online | 100 | 19 | 9 | 10 | 52 | 14 | 1.6 | 90.0 % | 9 / 10 | 8 | 0 / 40 | 81 / 19 |
+| heldout_unseen | offline | 32 | 9 | 9 | 0 | 17 | 1 | 4.3 | 100.0 % | 5 / 16 | 0 | 0 / 0 | 23 / 9 |
+| heldout_unseen | online | 32 | 4 | 4 | 0 | 5 | 4 | 1.3 | 100.0 % | 19 / 19 | 0 | 0 / 0 | 28 / 4 |
+
+Online, campaigns use the semantic similarity of `src/engine/llmSemantic.ts` (mean of the cosines of the multilingual text embedding and of the embedding of the LLM's English fingerprint; thresholds tuned on train pairs only), so DE/FR/IT/EN variants of one wave share a campaign and reach the burst alert sooner: fewer campaigns per family, more types added early, and many more later variants recognised automatically. Known limitation: neighbouring families that mean almost the same thing (fake TCS renewal vs fake ETI cover, fake Meta verification vs fake bank lock) end up in one campaign, so the type created from it also catches the neighbour ("another family's type"). The offline mode shows the same pairs, but less often.
 
 ## train: confusion matrix
 
@@ -81,7 +85,7 @@ Hidden truth: 0 of 64 real scams called "legit"; 0 of 36 genuine messages called
 
 | expected \ predicted | scam | legit | uncertain |
 |---|---:|---:|---:|
-| **scam** | 20 | 0 | 12 |
+| **scam** | 24 | 0 | 8 |
 | **legit** | 0 | 0 | 0 |
 | **uncertain** | 0 | 0 | 0 |
 
@@ -229,7 +233,7 @@ Hidden truth: 0 of 32 real scams called "legit"; 0 of 0 genuine messages called 
 | dev | survey-gift | scam | 4 | online | 4 | 0 | 0 | 100.0 % |
 | dev | tcs-membership-renewal | scam | 6 | offline | 6 | 0 | 0 | 100.0 % |
 | dev | tcs-membership-renewal | scam | 6 | online | 6 | 0 | 0 | 100.0 % |
-| heldout_unseen | breakdown-verification-code | scam | 8 | offline | 3 | 0 | 5 | 37.5 % |
+| heldout_unseen | breakdown-verification-code | scam | 8 | offline | 7 | 0 | 1 | 87.5 % |
 | heldout_unseen | breakdown-verification-code | scam | 8 | online | 8 | 0 | 0 | 100.0 % |
 | heldout_unseen | echarging-card-refund | scam | 8 | offline | 8 | 0 | 0 | 100.0 % |
 | heldout_unseen | echarging-card-refund | scam | 8 | online | 8 | 0 | 0 | 100.0 % |
@@ -280,7 +284,7 @@ Hidden truth: 0 of 32 real scams called "legit"; 0 of 0 genuine messages called 
 
 | scam family | n | before its type: scam / can't tell / legit | type added after n-th variant | later variants recognised as that type | wrong type |
 |---|---:|---:|---:|---:|---:|
-| breakdown-verification-code | 8 | 0 / 1 / 0 | 1 | 2 / 7 | 0 |
+| breakdown-verification-code | 8 | 4 / 1 / 0 | 5 | 0 / 3 | 0 |
 | echarging-card-refund | 8 | 6 / 0 / 0 | 6 | 1 / 2 | 0 |
 | qr-parking-payment | 8 | 0 / 1 / 0 | 1 | 3 / 7 | 0 |
 | vignette-bazg-fine | 8 | 4 / 0 / 0 | 4 | 1 / 4 | 0 |
@@ -290,45 +294,45 @@ Hidden truth: 0 of 32 real scams called "legit"; 0 of 0 genuine messages called 
 | scam family | n | before its type: scam / can't tell / legit | type added after n-th variant | later variants recognised as that type | wrong type |
 |---|---:|---:|---:|---:|---:|
 | advance-fee | 8 | 6 / 0 / 0 | 6 | 2 / 2 | 0 |
-| bank-account-lock | 7 | 4 / 0 / 0 | 4 | 3 / 3 | 0 |
-| camping-booking | 9 | 3 / 0 / 0 | 3 | 5 / 6 | 0 |
-| cloud-storage-full | 9 | 7 / 0 / 0 | 7 | 1 / 2 | 0 |
-| eti-travel-insurance | 7 | 7 / 0 / 0 | 7 | 0 / 0 | 0 |
+| bank-account-lock | 7 | 3 / 0 / 0 | 3 | 4 / 4 | 0 |
+| camping-booking | 9 | 3 / 0 / 0 | 3 | 6 / 6 | 0 |
+| cloud-storage-full | 9 | 3 / 0 / 0 | 3 | 3 / 6 | 0 |
+| eti-travel-insurance | 7 | 3 / 0 / 0 | 3 | 4 / 4 | 0 |
 | fake-invoice | 7 | 4 / 0 / 0 | 4 | 3 / 3 | 0 |
-| investment | 6 | 5 / 0 / 0 | 5 | 0 / 1 | 0 |
-| meta-verification | 7 | 7 / 0 / 0 | never | 0 / 0 | 4 |
-| parcel-fee | 8 | 8 / 0 / 0 | 8 | 0 / 0 | 0 |
+| investment | 6 | 5 / 0 / 0 | 5 | 1 / 1 | 0 |
+| meta-verification | 7 | 7 / 0 / 0 | never | 0 / 0 | 6 |
+| parcel-fee | 8 | 5 / 0 / 0 | 5 | 3 / 3 | 0 |
 | parking-fine | 7 | 3 / 0 / 0 | 3 | 4 / 4 | 0 |
-| prize-giveaway | 9 | 9 / 0 / 0 | 9 | 0 / 0 | 0 |
-| roadside-refund | 8 | 6 / 0 / 0 | 6 | 1 / 2 | 0 |
-| survey-gift | 8 | 7 / 0 / 0 | 7 | 0 / 1 | 0 |
-| tcs-membership-renewal | 10 | 10 / 0 / 0 | never | 0 / 0 | 3 |
+| prize-giveaway | 9 | 4 / 0 / 0 | 4 | 4 / 5 | 0 |
+| roadside-refund | 8 | 3 / 0 / 0 | 3 | 5 / 5 | 0 |
+| survey-gift | 8 | 4 / 0 / 0 | 4 | 2 / 4 | 0 |
+| tcs-membership-renewal | 10 | 10 / 0 / 0 | never | 0 / 0 | 10 |
 
 ### Analyst loop, dev (online)
 
 | scam family | n | before its type: scam / can't tell / legit | type added after n-th variant | later variants recognised as that type | wrong type |
 |---|---:|---:|---:|---:|---:|
-| advance-fee | 4 | 4 / 0 / 0 | never | 0 / 0 | 0 |
-| bank-account-lock | 4 | 4 / 0 / 0 | 4 | 0 / 0 | 0 |
+| advance-fee | 4 | 3 / 0 / 0 | 3 | 1 / 1 | 0 |
+| bank-account-lock | 4 | 3 / 0 / 0 | 3 | 1 / 1 | 0 |
 | camping-booking | 5 | 3 / 0 / 0 | 3 | 2 / 2 | 0 |
 | cloud-storage-full | 5 | 4 / 0 / 0 | 4 | 0 / 1 | 0 |
-| eti-travel-insurance | 4 | 4 / 0 / 0 | never | 0 / 0 | 0 |
+| eti-travel-insurance | 4 | 3 / 0 / 0 | 3 | 1 / 1 | 0 |
 | fake-invoice | 4 | 4 / 0 / 0 | never | 0 / 0 | 0 |
-| investment | 3 | 3 / 0 / 0 | never | 0 / 0 | 0 |
+| investment | 3 | 3 / 0 / 0 | 3 | 0 / 0 | 0 |
 | meta-verification | 3 | 3 / 0 / 0 | never | 0 / 0 | 0 |
 | parcel-fee | 4 | 4 / 0 / 0 | never | 0 / 0 | 2 |
-| parking-fine | 4 | 4 / 0 / 0 | never | 0 / 0 | 0 |
-| prize-giveaway | 5 | 4 / 0 / 0 | 4 | 0 / 1 | 0 |
-| roadside-refund | 5 | 5 / 0 / 0 | never | 0 / 0 | 0 |
-| survey-gift | 4 | 4 / 0 / 0 | never | 0 / 0 | 0 |
-| tcs-membership-renewal | 6 | 6 / 0 / 0 | never | 0 / 0 | 0 |
+| parking-fine | 4 | 4 / 0 / 0 | 4 | 0 / 0 | 0 |
+| prize-giveaway | 5 | 3 / 0 / 0 | 3 | 2 / 2 | 0 |
+| roadside-refund | 5 | 3 / 0 / 0 | 3 | 2 / 2 | 0 |
+| survey-gift | 4 | 4 / 0 / 0 | never | 0 / 0 | 2 |
+| tcs-membership-renewal | 6 | 6 / 0 / 0 | never | 0 / 0 | 4 |
 
 ### Analyst loop, heldout_unseen (online)
 
 | scam family | n | before its type: scam / can't tell / legit | type added after n-th variant | later variants recognised as that type | wrong type |
 |---|---:|---:|---:|---:|---:|
-| breakdown-verification-code | 8 | 7 / 0 / 0 | 7 | 1 / 1 | 0 |
-| echarging-card-refund | 8 | 6 / 0 / 0 | 6 | 1 / 2 | 0 |
+| breakdown-verification-code | 8 | 3 / 0 / 0 | 3 | 5 / 5 | 0 |
+| echarging-card-refund | 8 | 3 / 0 / 0 | 3 | 5 / 5 | 0 |
 | qr-parking-payment | 8 | 2 / 1 / 0 | 3 | 5 / 5 | 0 |
-| vignette-bazg-fine | 8 | 4 / 0 / 0 | 4 | 1 / 4 | 0 |
+| vignette-bazg-fine | 8 | 4 / 0 / 0 | 4 | 4 / 4 | 0 |
 

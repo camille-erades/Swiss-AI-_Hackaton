@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import type { WordingAnalyzer } from '../src/engine/llm.ts';
 import { analyzerFromEnv, llmCreditExhausted, LlmCreditError } from '../src/engine/llm.ts';
 import { parseInput } from '../src/engine/parse.ts';
+import { embedderFromEnv } from '../src/engine/llmSemantic.ts';
+import type { Embedder } from '../src/engine/llmSemantic.ts';
 import { fileCache } from './cache.ts';
 import type { FileCache } from './cache.ts';
 import { toInput } from './dataset.ts';
@@ -11,6 +13,8 @@ import type { DatasetMessage } from './dataset.ts';
 
 export interface OnlineSetup {
   wording: WordingAnalyzer;
+  /** Embeddings (optional, env EMBED_MODEL). */
+  embedder?: Embedder;
   cache: FileCache;
   usage: { calls: number; prompt_tokens: number; completion_tokens: number };
 }
@@ -27,7 +31,14 @@ export function onlineSetup(evalDir: string): OnlineSetup | undefined {
     },
   });
   if (!wording) return undefined;
-  return { wording, cache, usage };
+  const embedder = embedderFromEnv(process.env, {
+    cache,
+    onUsage: (u) => {
+      usage.calls++;
+      usage.prompt_tokens += u.prompt_tokens;
+    },
+  });
+  return { wording, embedder, cache, usage };
 }
 
 /** Fill the cache with a few parallel calls. Stops on HTTP 402 (no credit). */

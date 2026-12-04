@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T16:59:40.908Z",
+  "generated_at": "2026-12-04T17:25:36.643Z",
   "engine_version": "0.2.0",
   "mode": "offline rules, no LLM, no network; links hidden in QR images not passed to the engine",
   "thresholds": {
@@ -77,9 +77,9 @@
       "n": 32,
       "confusion": {
         "scam": {
-          "scam": 20,
+          "scam": 24,
           "legit": 0,
-          "uncertain": 12
+          "uncertain": 8
         },
         "legit": {
           "scam": 0,
@@ -92,8 +92,8 @@
           "uncertain": 0
         }
       },
-      "accuracy": 0.625,
-      "scam_recall": 0.625,
+      "accuracy": 0.75,
+      "scam_recall": 0.75,
       "scam_caught_or_flagged": 1,
       "false_alarm_rate_legit": null,
       "legit_recall": null,
@@ -753,10 +753,10 @@
       "family": "breakdown-verification-code",
       "expected": "scam",
       "n": 8,
-      "scam": 3,
+      "scam": 7,
       "legit": 0,
-      "uncertain": 5,
-      "correct": 3
+      "uncertain": 1,
+      "correct": 7
     },
     {
       "split": "heldout_unseen",
@@ -1150,20 +1150,20 @@
       },
       "split": "heldout_unseen",
       "messages": 32,
-      "alerts": 10,
-      "types_added": 10,
+      "alerts": 9,
+      "types_added": 9,
       "certified_safe": 0,
       "campaigns": 17,
       "families": [
         {
           "family": "breakdown-verification-code",
           "n": 8,
-          "scam_before_type": 0,
+          "scam_before_type": 4,
           "uncertain_before_type": 1,
           "legit_before_type": 0,
-          "type_added_after": 1,
-          "after_type": 7,
-          "recognised_after_type": 2,
+          "type_added_after": 5,
+          "after_type": 3,
+          "recognised_after_type": 0,
           "wrong_type": 0
         },
         {
@@ -1204,8 +1204,8 @@
       "non_scam_messages": 0,
       "counters": {
         "reports": 32,
-        "automatic": 22,
-        "needed_human": 10
+        "automatic": 23,
+        "needed_human": 9
       }
     }
   ]

@@ -1,6 +1,7 @@
 // Known-type matching: compares a message with analyst-defined scam types (POST /api/types).
 //
-//   score = max(text similarity to the type's examples, 0.45 * keyword coverage) + 0.1 * distinctive-signal overlap
+//   score = max(text similarity to the type's examples, semantic similarity (online, cross-language),
+//               0.45 * keyword coverage, signal profile) + 0.1 * distinctive-signal overlap
 //   match if score >= TYPE_MATCH_THRESHOLD
 //
 // Text similarity = content-word Jaccard (text.ts tokenSimilarity). On train, pairs from different
@@ -8,6 +9,8 @@
 // Generic signals (urgency, threats, ...) are shared by many families, so signals only add a bonus.
 import type { ParsedMessage, ScamType } from '../types.ts';
 import { normalizeForMatch, tokenSimilarity } from './text.ts';
+import { profileSimilarity, TYPE_STRICTNESS } from './llmSemantic.ts';
+import type { SemanticProfile } from './llmSemantic.ts';
 
 export const TYPE_MATCH_THRESHOLD = 0.3;
 
@@ -54,16 +57,32 @@ export function signalProfile(found: string[], typeSignals: string[]): number {
   return inter / (a.size + b.size - inter);
 }
 
-export function matchKnownTypes(p: ParsedMessage, signals: string[], types: ScamType[]): TypeMatch | undefined {
+/**
+ * Optional cross-language matching (online): the message's semantic profile and a lookup of the
+ * examples' profiles. Similarity is on the same scale as the text similarity (llmSemantic.ts).
+ */
+export interface SemanticMatch {
+  profile: SemanticProfile;
+  lookup: (exampleText: string) => SemanticProfile | undefined;
+}
+
+export function matchKnownTypes(p: ParsedMessage, signals: string[], types: ScamType[], sem?: SemanticMatch): TypeMatch | undefined {
   const text = `${p.subject}\n${p.body_clean}`;
   let best: TypeMatch | undefined;
   for (const t of types) {
     const exSim = t.examples.length ? Math.max(...t.examples.map((e) => tokenSimilarity(text, e))) : 0;
+    const semSim = sem && t.examples.length ? Math.max(...t.examples.map((e) => profileSimilarity(sem.profile, sem.lookup(e), TYPE_STRICTNESS))) : 0;
     const kw = keywordCoverage(text, t.keywords);
     const sig = signalOverlap(signals, t.signals);
     const profile = signalProfile(signals, t.signals);
-    const score = Math.max(exSim, 0.45 * kw.coverage, PROFILE_FACTOR * profile) + 0.1 * sig;
-    const detail = [kw.hits.length ? `keywords: ${kw.hits.slice(0, 3).join(', ')}` : '', exSim ? `similar to reported examples (${Math.round(exSim * 100)}%)` : ''].filter(Boolean).join('; ');
+    const score = Math.max(exSim, semSim, 0.45 * kw.coverage, PROFILE_FACTOR * profile) + 0.1 * sig;
+    const detail = [
+      kw.hits.length ? `keywords: ${kw.hits.slice(0, 3).join(', ')}` : '',
+      exSim >= semSim && exSim ? `similar to reported examples (${Math.round(exSim * 100)}%)` : '',
+      semSim > exSim ? 'same pattern as reported examples, also across languages' : '',
+    ]
+      .filter(Boolean)
+      .join('; ');
     if (!best || score > best.score) best = { type: t, score, detail };
   }
   return best && best.score >= TYPE_MATCH_THRESHOLD ? best : undefined;

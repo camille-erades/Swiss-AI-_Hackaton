@@ -786,16 +786,16 @@
   "analyst_loop": [
     {
       "grouping": {
-        "multilingual_campaigns": 12,
-        "campaigns_per_scam_family": 3.3,
-        "purity": 0.921
+        "multilingual_campaigns": 16,
+        "campaigns_per_scam_family": 1.6,
+        "purity": 0.889
       },
       "split": "train",
       "messages": 190,
-      "alerts": 33,
-      "types_added": 13,
+      "alerts": 34,
+      "types_added": 14,
       "certified_safe": 20,
-      "campaigns": 99,
+      "campaigns": 76,
       "families": [
         {
           "family": "advance-fee",
@@ -811,12 +811,12 @@
         {
           "family": "bank-account-lock",
           "n": 7,
-          "scam_before_type": 4,
+          "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 4,
-          "after_type": 3,
-          "recognised_after_type": 3,
+          "type_added_after": 3,
+          "after_type": 4,
+          "recognised_after_type": 4,
           "wrong_type": 0
         },
         {
@@ -827,29 +827,29 @@
           "legit_before_type": 0,
           "type_added_after": 3,
           "after_type": 6,
-          "recognised_after_type": 5,
+          "recognised_after_type": 6,
           "wrong_type": 0
         },
         {
           "family": "cloud-storage-full",
           "n": 9,
-          "scam_before_type": 7,
+          "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 7,
-          "after_type": 2,
-          "recognised_after_type": 1,
+          "type_added_after": 3,
+          "after_type": 6,
+          "recognised_after_type": 3,
           "wrong_type": 0
         },
         {
           "family": "eti-travel-insurance",
           "n": 7,
-          "scam_before_type": 7,
+          "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 7,
-          "after_type": 0,
-          "recognised_after_type": 0,
+          "type_added_after": 3,
+          "after_type": 4,
+          "recognised_after_type": 4,
           "wrong_type": 0
         },
         {
@@ -871,7 +871,7 @@
           "legit_before_type": 0,
           "type_added_after": 5,
           "after_type": 1,
-          "recognised_after_type": 0,
+          "recognised_after_type": 1,
           "wrong_type": 0
         },
         {
@@ -883,17 +883,17 @@
           "type_added_after": null,
           "after_type": 0,
           "recognised_after_type": 0,
-          "wrong_type": 4
+          "wrong_type": 6
         },
         {
           "family": "parcel-fee",
           "n": 8,
-          "scam_before_type": 8,
+          "scam_before_type": 5,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 8,
-          "after_type": 0,
-          "recognised_after_type": 0,
+          "type_added_after": 5,
+          "after_type": 3,
+          "recognised_after_type": 3,
           "wrong_type": 0
         },
         {
@@ -910,34 +910,34 @@
         {
           "family": "prize-giveaway",
           "n": 9,
-          "scam_before_type": 9,
+          "scam_before_type": 4,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 9,
-          "after_type": 0,
-          "recognised_after_type": 0,
+          "type_added_after": 4,
+          "after_type": 5,
+          "recognised_after_type": 4,
           "wrong_type": 0
         },
         {
           "family": "roadside-refund",
           "n": 8,
-          "scam_before_type": 6,
+          "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 6,
-          "after_type": 2,
-          "recognised_after_type": 1,
+          "type_added_after": 3,
+          "after_type": 5,
+          "recognised_after_type": 5,
           "wrong_type": 0
         },
         {
           "family": "survey-gift",
           "n": 8,
-          "scam_before_type": 7,
+          "scam_before_type": 4,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 7,
-          "after_type": 1,
-          "recognised_after_type": 0,
+          "type_added_after": 4,
+          "after_type": 4,
+          "recognised_after_type": 2,
           "wrong_type": 0
         },
         {
@@ -949,50 +949,50 @@
           "type_added_after": null,
           "after_type": 0,
           "recognised_after_type": 0,
-          "wrong_type": 3
+          "wrong_type": 10
         }
       ],
       "false_type_matches": 0,
       "non_scam_messages": 80,
       "counters": {
         "reports": 190,
-        "automatic": 157,
-        "needed_human": 33
+        "automatic": 156,
+        "needed_human": 34
       }
     },
     {
       "grouping": {
-        "multilingual_campaigns": 7,
-        "campaigns_per_scam_family": 2.8,
-        "purity": 0.96
+        "multilingual_campaigns": 14,
+        "campaigns_per_scam_family": 1.6,
+        "purity": 0.9
       },
       "split": "dev",
       "messages": 100,
-      "alerts": 14,
-      "types_added": 4,
+      "alerts": 19,
+      "types_added": 9,
       "certified_safe": 10,
-      "campaigns": 71,
+      "campaigns": 52,
       "families": [
         {
           "family": "advance-fee",
           "n": 4,
-          "scam_before_type": 4,
+          "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": null,
-          "after_type": 0,
-          "recognised_after_type": 0,
+          "type_added_after": 3,
+          "after_type": 1,
+          "recognised_after_type": 1,
           "wrong_type": 0
         },
         {
           "family": "bank-account-lock",
           "n": 4,
-          "scam_before_type": 4,
+          "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 4,
-          "after_type": 0,
-          "recognised_after_type": 0,
+          "type_added_after": 3,
+          "after_type": 1,
+          "recognised_after_type": 1,
           "wrong_type": 0
         },
         {
@@ -1020,12 +1020,12 @@
         {
           "family": "eti-travel-insurance",
           "n": 4,
-          "scam_before_type": 4,
+          "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": null,
-          "after_type": 0,
-          "recognised_after_type": 0,
+          "type_added_after": 3,
+          "after_type": 1,
+          "recognised_after_type": 1,
           "wrong_type": 0
         },
         {
@@ -1045,7 +1045,7 @@
           "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": null,
+          "type_added_after": 3,
           "after_type": 0,
           "recognised_after_type": 0,
           "wrong_type": 0
@@ -1078,7 +1078,7 @@
           "scam_before_type": 4,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": null,
+          "type_added_after": 4,
           "after_type": 0,
           "recognised_after_type": 0,
           "wrong_type": 0
@@ -1086,23 +1086,23 @@
         {
           "family": "prize-giveaway",
           "n": 5,
-          "scam_before_type": 4,
+          "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 4,
-          "after_type": 1,
-          "recognised_after_type": 0,
+          "type_added_after": 3,
+          "after_type": 2,
+          "recognised_after_type": 2,
           "wrong_type": 0
         },
         {
           "family": "roadside-refund",
           "n": 5,
-          "scam_before_type": 5,
+          "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": null,
-          "after_type": 0,
-          "recognised_after_type": 0,
+          "type_added_after": 3,
+          "after_type": 2,
+          "recognised_after_type": 2,
           "wrong_type": 0
         },
         {
@@ -1114,7 +1114,7 @@
           "type_added_after": null,
           "after_type": 0,
           "recognised_after_type": 0,
-          "wrong_type": 0
+          "wrong_type": 2
         },
         {
           "family": "tcs-membership-renewal",
@@ -1125,21 +1125,21 @@
           "type_added_after": null,
           "after_type": 0,
           "recognised_after_type": 0,
-          "wrong_type": 0
+          "wrong_type": 4
         }
       ],
       "false_type_matches": 0,
       "non_scam_messages": 40,
       "counters": {
         "reports": 100,
-        "automatic": 86,
-        "needed_human": 14
+        "automatic": 81,
+        "needed_human": 19
       }
     },
     {
       "grouping": {
-        "multilingual_campaigns": 2,
-        "campaigns_per_scam_family": 3.8,
+        "multilingual_campaigns": 4,
+        "campaigns_per_scam_family": 1.3,
         "purity": 1
       },
       "split": "heldout_unseen",
@@ -1147,28 +1147,28 @@
       "alerts": 4,
       "types_added": 4,
       "certified_safe": 0,
-      "campaigns": 15,
+      "campaigns": 5,
       "families": [
         {
           "family": "breakdown-verification-code",
           "n": 8,
-          "scam_before_type": 7,
+          "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 7,
-          "after_type": 1,
-          "recognised_after_type": 1,
+          "type_added_after": 3,
+          "after_type": 5,
+          "recognised_after_type": 5,
           "wrong_type": 0
         },
         {
           "family": "echarging-card-refund",
           "n": 8,
-          "scam_before_type": 6,
+          "scam_before_type": 3,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 6,
-          "after_type": 2,
-          "recognised_after_type": 1,
+          "type_added_after": 3,
+          "after_type": 5,
+          "recognised_after_type": 5,
           "wrong_type": 0
         },
         {
@@ -1190,7 +1190,7 @@
           "legit_before_type": 0,
           "type_added_after": 4,
           "after_type": 4,
-          "recognised_after_type": 1,
+          "recognised_after_type": 4,
           "wrong_type": 0
         }
       ],
@@ -1204,11 +1204,11 @@
     }
   ],
   "llm_failures": 0,
-  "generated_at": "2026-12-04T16:59:40.908Z",
+  "generated_at": "2026-12-04T17:25:36.643Z",
   "usage": {
-    "calls": 131,
-    "prompt_tokens": 102943,
-    "completion_tokens": 13626
+    "calls": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0
   },
   "model": "open-weight LLM (online)"
 }
