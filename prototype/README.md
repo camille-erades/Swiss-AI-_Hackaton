@@ -42,6 +42,18 @@ the provider or model). If the endpoint fails or times out, that report falls ba
 offline rules (`wording_engine: "offline-rules (LLM failed: …)"`); after an HTTP 402 (no
 credit) the app stops calling the LLM until restart. Answers are cached in memory.
 
+**Optional screenshot reading (OCR).** Add `VISION_MODEL=<a vision model id on the
+same endpoint>` to the env file. The base URL and key are reused from `LLM_*`.
+Optionally set `OCR_LOCAL=on` on a Mac to add the offline on-device reader, which
+double-checks the vision model. With only `OCR_LOCAL=on`, that reader works on its
+own with no network. `GET /api/health` reports `ocr: "off" | "vision-model" |
+"on-device" | "vision-model+on-device"`.
+Read text, links and sender go through the normal engine. Reasons say "read from
+the screenshot" with a reading confidence, and they warn when two readers disagree
+or a QR code is visible. QR codes are never decoded and links are never fetched.
+Without OCR a screenshot gets the honest answer "can't tell, paste the text".
+Evaluation: [`eval/OCR-RESULTS.md`](eval/OCR-RESULTS.md).
+
 - `npm test` — unit + API tests (`node:test`, no network)
 - `npm run eval` — offline evaluation on the synthetic set → `eval/RESULTS.md`
   (keeps the last online numbers). Online: `node --env-file=<secrets> --env-file=<llm.env> eval/run.ts --online`
@@ -113,8 +125,9 @@ Types: [`src/types.ts`](src/types.ts). Verdict:
 
 ## Stubbed / not connected yet
 
-- **OCR**: screenshots are accepted (multipart, JSON base64 or raw `image/*`) and answer
-  "OCR not connected yet" (`OcrProvider` in `src/engine/providers.ts`).
+- **OCR**: screenshots are accepted (multipart, JSON base64 or raw `image/*`). They are
+  read when `VISION_MODEL` and/or `OCR_LOCAL` is set (`src/engine/ocr.ts`). Otherwise the
+  answer is "OCR not connected".
 - **Link sandbox / domain age** (workstream E): `LinkReputationProvider`, default off.
   Links are never fetched by the app.
 - **Campaign grouping** (workstream C): default text-similarity implementation behind
