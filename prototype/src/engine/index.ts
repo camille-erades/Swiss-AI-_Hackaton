@@ -28,6 +28,7 @@ import type { LinkReputationProvider, OcrProvider } from './providers.ts';
 import { SIGNALS, softTextOf, textOf, weightOf } from './signals.ts';
 import type { Hit } from './signals.ts';
 import { hasZeroWidth, normalizeForMatch } from './text.ts';
+import { maskParsed } from '../privacy/mask.ts';
 
 export const ENGINE_VERSION = '0.2.0';
 export const SCAM_THRESHOLD = 3;
@@ -130,6 +131,10 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   hits.push(...shot.hits);
 
   const parsed = parseInput(effective);
+  // Privacy (privacy/mask.ts): the member's personal data (names, IBAN, phone, address, plate, member
+  // number, birth date) is masked here, once. Only `masked` goes to the AI check, the embeddings and the
+  // caller (which stores it); the local rules below read `parsed` in memory and keep nothing.
+  const masked = maskParsed(parsed);
   const db = loadBrands();
   const sender = senderChecks(parsed, db);
   hits.push(...sender.hits);
@@ -161,7 +166,7 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   const wording = ctx.useLlm === false ? undefined : (ctx.wording ?? analyzerFromEnv());
   if (wording && parsed.body_clean.trim()) {
     try {
-      wordingResult = await wording.analyze(parsed);
+      wordingResult = await wording.analyze(masked);
       wordingEngine = `${wordingResult.engine}+offline-rules`;
       hits.push(...llmHits(hits, wordingResult, { short: wordCount < 25 }));
     } catch (err) {
@@ -175,8 +180,8 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   const embedder = ctx.useLlm === false ? undefined : (ctx.embedder ?? embedderFromEnv());
   let profile: SemanticProfile | undefined;
   if (wordingResult || embedder) {
-    profile = await buildProfile(embedder, `${parsed.subject}\n${parsed.body}`.trim(), wordingResult);
-    if (profile) semIndex.set(semanticKey(parsed.subject, parsed.body), profile);
+    profile = await buildProfile(embedder, `${masked.subject}\n${masked.body}`.trim(), wordingResult);
+    if (profile) semIndex.set(semanticKey(masked.subject, masked.body), profile);
     // Type examples without a profile yet (e.g. added by hand): embed them once (cached).
     if (profile?.embedding && embedder) {
       const missing = ctx.types.flatMap((t) => t.examples).filter((e) => !semIndex.get(semanticKeyOfText(e))?.embedding).slice(0, 50);
@@ -251,7 +256,8 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
     v.type_name = match.type.name;
     v.warning_text = match.type.warning_text;
   }
-  return { parsed, verdict: v, hits: distinct, wording: wordingResult, profile };
+  // `parsed` returned to callers is the masked copy: that is what gets stored and shown.
+  return { parsed: masked, verdict: v, hits: distinct, wording: wordingResult, profile };
 }
 
 export { SIGNALS };
