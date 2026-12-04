@@ -78,7 +78,9 @@ Every held-out scam was either caught or marked "can't tell". One held-out famil
 
 Screenshot reading (15 synthetic screenshots, [prototype/eval/OCR-RESULTS.md](prototype/eval/OCR-RESULTS.md)): the message text is read almost perfectly (median character error 0.0 %), all visible links are found, and no scam screenshot was called legitimate. The verdict matches the expected one on 11 of 15 (13 of 15 when the same message is pasted as text).
 
-All test data is synthetic, inspired by statistics of real TCS samples. Real samples are never stored in this repository.
+On the 50 real phishing e-mails TCS provided (offline rules only, run on an isolated runner, counts only — [details](prototype/eval/RESULTS.md#real-tcs-samples-counts-only)): 27 flagged as scam, 23 "can't tell" (sent to an analyst), 0 missed.
+
+All other test data is synthetic, inspired by statistics of real TCS samples. Real samples are never stored in this repository.
 
 ## Repo map
 
@@ -97,7 +99,7 @@ All test data is synthetic, inspired by statistics of real TCS samples. Real sam
 - This is a prototype built during the hackathon, not a production system.
 - Link sandbox: interface only. No sandbox is connected in the prototype; in production TCS runs its own or licenses one.
 - LLM: Apertus (`swiss-ai/Apertus-8B-Instruct-2509`) running in our own Hugging Face ZeroGPU Space ([prototype/apertus-space/](prototype/apertus-space/)). On the laptop demo it runs hybrid with a multilingual embedding model for cross-language grouping; the hosted demo uses Apertus without cross-language grouping. Without any model, the offline rules answer on their own.
-- All results are on synthetic messages; they test the pipeline, not real-world accuracy.
+- Almost all results are on synthetic messages; they test the pipeline, not real-world accuracy. The one real-data check (50 real phishing e-mails, counts only) has no genuine messages, so it measures detection, not false alarms.
 
 ## Notes from the TCS expert session
 

@@ -74,6 +74,39 @@ The same run with Apertus alone gave 5 campaigns and no alert. Per message: 3–
 moments on the shared ZeroGPU pool, about 12 s for the first call after idle.
 <!-- hand-maintained:end -->
 
+<!-- hand-maintained:start (kept by eval/run.ts when it regenerates this file) -->
+## Real TCS samples (counts only)
+
+Maintained by hand (run of 2026-12-04, engine at commit `0f0b958`, offline rules only, no LLM, no network).
+The 50 real phishing e-mails that TCS received and shared with the hackathon were run through the engine on a
+disposable GitHub Actions runner in a private sandbox repository; the samples never left that runner. Each e-mail was
+given to the engine exactly as a member would paste it ("Paste email": the raw message with headers). Only counts came
+back; no subject, sender, link, name or text of any sample is in this repository. The 5 member screenshots in the same
+set are not included (screenshot reading needs the vision model, which this offline run does not use).
+
+| Verdict | E-mails | Confidence |
+|---|---:|---|
+| Scam | 27 (54 %) | 13 high (≥ 0.8), 14 medium (0.6–0.8) |
+| Can't tell (goes to a TCS analyst) | 23 (46 %) | 22 low, 1 medium |
+| Legitimate (missed) | 0 | |
+| Total | 50 | |
+
+No real phishing e-mail was called legitimate. The earlier manual analysis judged 3–4 of the 50 to be grey or genuine
+marketing; they are among the "can't tell" items (the analysis has no per-item label, so they are not counted separately).
+
+By coarse theme (scam / can't tell): cloud storage full 7/0 · advance fee, donation, loan 7/1 · invoice, payment due 4/3 ·
+bank, card, account 3/2 · prize, gift, survey 1/5 · investment, crypto 1/2 · social media page 2/0 · document share 1/1 ·
+parcel 0/2 · toll, fine 1/0 · subscription 0/1 · reply bait 0/1 · adult, pharma 0/1 · B2B marketing 0/1 · unclear 0/3.
+
+Most frequent signals on the scam verdicts: failed sender authentication (16), urgency (11), link on free hosting (9),
+payment card request (9), reply-to mismatch (9), sender domain unrelated to the message (9).
+
+What the rules miss: all 23 "can't tell" e-mails ask for nothing sensitive in the text itself, and 21 of them claim no
+known brand, so no brand-impersonation or data-request rule fires. Typical cases: prize/survey mails that are only a
+link behind a tracking redirect, reply-bait and advance-fee mails without links, and delivery mails whose only red
+flags are failed authentication and an unrelated link domain. These are the cases the LLM wording check is meant for.
+<!-- hand-maintained:end -->
+
 ## The analyst loop (campaigns → alert → new type → recognised)
 
 Each split is replayed as one mixed stream in time order through the full app (engine + default campaign grouping + alerts), starting with an empty type store. The stream mixes German, French, Italian and English variants of each family. A simulated analyst handles every alert: if most of the alerted campaign is scam, they add a type from it (name only; examples and signals come from the campaign, no hand-written keywords), otherwise they certify it safe. "Needed a human" counts every report that was "can't tell" or sat in a campaign with an open alert. Grouping and type-matching thresholds were tuned on `train` only.
