@@ -79,7 +79,7 @@ Every held-out scam was either caught or marked "can't tell". One held-out famil
 
 Screenshot reading (15 synthetic screenshots, [prototype/eval/OCR-RESULTS.md](prototype/eval/OCR-RESULTS.md)): the message text is read almost perfectly (median character error 0.0 %), all visible links are found, and no scam screenshot was called legitimate. The verdict matches the expected one on 11 of 15 (13 of 15 when the same message is pasted as text).
 
-On the 50 real phishing e-mails TCS provided (offline rules only, run on an isolated runner, counts only — [details](prototype/eval/RESULTS.md#real-tcs-samples-counts-only)): 27 flagged as scam, 23 "can't tell" (sent to an analyst), 0 missed.
+On the 50 real phishing e-mails TCS provided (offline rules only, run on an isolated runner, counts only — [details](prototype/eval/RESULTS.md#real-tcs-samples-counts-only)): 32 flagged as scam, 18 "can't tell" (sent to an analyst), 0 missed.
 
 All other test data is synthetic, inspired by statistics of real TCS samples. Real samples are never stored in this repository.
 
