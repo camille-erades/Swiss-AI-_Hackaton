@@ -104,6 +104,22 @@ test('investigator model calls are capped at MAX_MODEL_CALLS even when the plann
   assert.equal(inv.steps[0].tool, 'link_check', 'the model picked the first step');
 });
 
+test('sender, link and wording checks always fit in the step cap, even when the planner starts with a lookup', async () => {
+  const parsed = parseInput(SMS_CODE);
+  const similar = () => [];
+  const types = [{ id: 't1', name: 'Fake renewal', keywords: ['renewal'], signals: ['payment_card_request'], examples: [], warning_text: '' }] as never;
+  for (const pick of ['known_type_lookup', 'similar_campaign_lookup']) {
+    const ask: AskFn = async () => JSON.stringify({ tool: pick });
+    const inv = await investigate({ parsed, hits: [{ signal: 'verification_code_request' }], types, similar, ask, wording: { hits: [] } });
+    const tools = inv.steps.map((s) => s.tool);
+    assert.equal(tools[0], pick);
+    for (const core of ['sender_check', 'link_check', 'ask_wording_model']) assert.ok(tools.includes(core as never), `${pick}: ${tools.join(', ')}`);
+  }
+  // Offline fixed order with lookups that have data: still all three core checks.
+  const off = await investigate({ parsed, hits: [], types, similar });
+  assert.deepEqual(off.steps.map((s) => s.tool), ['known_type_lookup', 'sender_check', 'link_check', 'ask_wording_model']);
+});
+
 test('the investigator does not wait for the model again when the wording check just failed', async () => {
   let asked = 0;
   const r = await analyze(SMS_CODE, {

@@ -46,6 +46,9 @@ export interface InvestigateInput {
  */
 export const MAX_MODEL_CALLS = 1;
 
+/** Checks that run on every investigation (unless it stops early on decisive evidence). */
+export const CORE_TOOLS: ToolName[] = ['sender_check', 'link_check', 'ask_wording_model'];
+
 type Strength = ToolFinding['strength'];
 
 /** Deterministic fixed order (offline, and fallback for an invalid planner reply). Tools without data go last. */
@@ -102,8 +105,12 @@ export async function investigate(i: InvestigateInput): Promise<Investigation> {
   let planner: Investigation['planner'] = 'fixed-order';
   const tooShort = i.hits.some((h) => h.signal === 'insufficient_context');
   while (done.length < max) {
-    const remaining = fixedOrder(i).filter((t) => !done.some((d) => d.tool === t));
-    if (!remaining.length) break;
+    const left = fixedOrder(i).filter((t) => !done.some((d) => d.tool === t));
+    if (!left.length) break;
+    // The core checks (sender, links, wording) always fit in the step cap: once the steps left are only
+    // enough for them, the lookups (which may have no data yet) are no longer offered.
+    const coreLeft = left.filter((t) => CORE_TOOLS.includes(t));
+    const remaining = coreLeft.length && max - done.length <= coreLeft.length ? coreLeft : left;
     let next: ToolName | 'stop' | undefined;
     if (ask && plannerCalls < plannerBudget) {
       plannerCalls++;
