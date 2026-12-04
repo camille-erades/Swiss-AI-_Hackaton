@@ -19,6 +19,15 @@ test('member screen is served with its CSS and JS', async () => {
     // Message content is only ever written with textContent; links are defanged, never made clickable.
     assert.doesNotMatch(code, /innerHTML|insertAdjacentHTML|document\.write/);
     assert.doesNotMatch(code, /createElement\(['"]a['"]\)/);
+    // The pill says "Connected" (not "Online", which read as "AI on" in offline mode).
+    assert.match(code, /Connected · AI check:/);
+    assert.doesNotMatch(code, /`Online ·/);
+    // My report ids survive a reload; storage access is always guarded.
+    assert.match(code, /restoreReports\(\)/);
+    for (const m of code.matchAll(/localStorage\.(getItem|setItem)/g)) {
+      const before = code.slice(Math.max(0, (m.index ?? 0) - 200), m.index);
+      assert.match(before, /try \{/, 'localStorage access must be inside try/catch');
+    }
 
     const css = await fetch(srv.base + '/member.css');
     assert.equal(css.status, 200);
