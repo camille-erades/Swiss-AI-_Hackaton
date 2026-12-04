@@ -24,7 +24,7 @@ const STAGE_CALLER_TEXT = [
 ].join('\n');
 
 function liveCall(number = NUMBER): ReportInput {
-  return { channel: 'call' as ReportInput['channel'], text: STAGE_CALLER_TEXT, sender: { name: 'Kantonspolizei Zürich', handle_or_number: number }, share_with_tcs: true };
+  return { channel: 'call', text: STAGE_CALLER_TEXT, sender: { name: 'Kantonspolizei Zürich', handle_or_number: number }, share_with_tcs: true };
 }
 
 function offlineService() {

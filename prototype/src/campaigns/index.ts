@@ -89,9 +89,9 @@ const EMERGENCY_NUMBERS = new Set(['112', '117', '118', '143', '144', '145', '14
 /** Shortest number (in digits) that can identify one caller line. */
 const MIN_NUMBER_DIGITS = 7;
 
-/** True for a phone-call report (TCS Call Guard). `channel` is compared as a string: 'call' joins `Channel`. */
+/** True for a phone-call report (TCS Call Guard). */
 export function isCallReport(r: Pick<Report, 'channel'>): boolean {
-  return (r.channel as string) === 'call';
+  return r.channel === 'call';
 }
 
 /**
