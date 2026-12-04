@@ -60,7 +60,10 @@ export function step(state, verdict, nowMs) {
   for (const r of newReasons) seen.add(r.signal);
 
   let whisperClass = null;
-  if (raised && level >= 2 && prev.whispers < MAX_WHISPERS && nowMs - prev.lastWhisperMs >= WHISPER_GAP_MS) {
+  // Spacing (8 s) and the cap (3) hold back level-2 whispers only: reaching the alarm (level 3) always whispers,
+  // even a few seconds after the level-2 card (stage cut: level 2 at 14 s, level 3 at 19.5 s).
+  const spaced = prev.whispers < MAX_WHISPERS && nowMs - prev.lastWhisperMs >= WHISPER_GAP_MS;
+  if (raised && (level === 3 || (level === 2 && spaced))) {
     if (level === 2) whisperClass = 'pressure';
     else {
       const signals = Array.isArray(verdict?.signals) ? verdict.signals : [];

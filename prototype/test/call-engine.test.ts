@@ -128,6 +128,66 @@ for (const [signal, phrases] of Object.entries(PHRASES)) {
   });
 }
 
+// English is the primary demo language: more English wordings per signal.
+const EN_EXTRA: Record<string, string[]> = {
+  call_authority_claim: [
+    'Hello, this is Sergeant Keller from the Zurich cantonal police.',
+    'I am calling from the police about your safety.',
+    'This is Detective Miller, police department.',
+    'This is the public prosecutor\'s office.',
+    'I work for the bank security team.',
+  ],
+  call_secrecy: [
+    'Don\'t talk to anyone about this, not even your bank.',
+    'Do not speak to anybody about this call.',
+    'Keep this between us, it is an ongoing investigation.',
+    'This call is strictly confidential.',
+  ],
+  call_stay_on_line: [
+    'And don\'t hang up.',
+    'Please do not hang up, I need you on the line.',
+    'Keep the line open while my colleague drives over.',
+    'Do not put the phone down.',
+  ],
+  call_caller_id_proof: [
+    'Look at your display: it shows the number of the cantonal police.',
+    'Check your screen, you can see the police number.',
+    'The number on your phone is the police number.',
+  ],
+  call_bank_distrust: [
+    'Someone at your bank is working with the gang.',
+    'A bank clerk is involved, so do not trust your bank.',
+    'If the bank asks, tell the bank the money is for a renovation.',
+  ],
+  call_switch_channel: ['Let us continue via WhatsApp, I will send you a message.'],
+  call_cash_handover: [
+    'A plain-clothes colleague will come by today to collect your cash and your jewellery.',
+    'An officer will come round to pick everything up: your money, gold and bank cards.',
+    'Please hand over your savings and valuables to our courier.',
+  ],
+  call_safe_account: ['We will move your savings to a protected account at the central bank.'],
+  call_code_readout: ['What is the security code you just received by text?', 'Please give me the PIN of your card.'],
+  call_shock_story: ['Your granddaughter is in custody after a car accident.'],
+};
+
+test('every call signal fires on several English wordings', async () => {
+  for (const [signal, phrases] of Object.entries(EN_EXTRA)) {
+    for (const text of phrases) {
+      const v = await check(text);
+      assert.ok(v.signals.includes(signal), `${signal} on "${text}" (got ${v.signals.join(', ')})`);
+    }
+  }
+});
+
+test('Swiss German spellings', async () => {
+  const cases: [string, string][] = [
+    ['call_secrecy', 'Saged Si niemerem öppis devo.'],
+    ['call_stay_on_line', 'Und bitte nöd uuflegge.'],
+    ['call_authority_claim', 'Grüezi, da isch d Kapo Züri.'],
+  ];
+  for (const [signal, text] of cases) assert.ok((await check(text)).signals.includes(signal), `${signal} on "${text}"`);
+});
+
 test('call_emergency_caller_id: an emergency short number shown as caller ID', async () => {
   for (const n of ['117', '+41 117', '0041117', '112', '144', '1414', '118']) assert.ok(isEmergencyCallerId(n), n);
   for (const n of ['+41 58 000 00 17', '1170', '+41 79 000 00 11', '']) assert.ok(!isEmergencyCallerId(n), n);
@@ -156,6 +216,21 @@ const STAGE_FR = [
   'Un collègue en civil passera chercher aujourd’hui votre argent liquide et vos bijoux.',
 ];
 
+// English stage cut (primary demo; DESIGN §3.2 in natural English). Align with the committed timeline once it lands.
+const STAGE_EN = [
+  'Hello Mrs Huber, this is Sergeant Keller from the Zurich cantonal police. We have arrested a gang, and your name was on their list.',
+  'Don\'t talk to anyone about this, not even your bank. And don\'t hang up.',
+  'A plain-clothes colleague will come by today to collect your cash and your jewellery.',
+];
+// English full call (DESIGN §3.1 in natural English).
+const FULL_EN = [
+  'Hello Mrs Huber, this is Sergeant Keller from the Zurich cantonal police. It\'s about your safety.',
+  'Last night we arrested a gang of burglars. They had a list with your name and your address. Your savings are no longer safe at the bank.',
+  'Look at your display: it shows the number of the cantonal police. Important: don\'t talk to anyone about this, not even your bank. A bank employee is part of the gang. And please don\'t hang up.',
+  'Withdraw your cash today and get your jewellery and valuables ready. A plain-clothes colleague will collect everything from you within the hour and take it to safety.',
+  'Mrs Huber, wait, don\'t hang up —',
+];
+
 async function levels(turns: string[], claimed: string) {
   const raw: number[] = [];
   const latched: number[] = [];
@@ -177,9 +252,28 @@ test('full German script reaches 1, 1, 2, 3 after caller turns 2, 4, 6, 8', asyn
   assert.deepEqual(latched, [1, 1, 2, 3, 3]);
 });
 
-test('German and French stage cuts reach 1, 2, 3', async () => {
+test('English, German and French stage cuts reach 1, 2, 3', async () => {
+  assert.deepEqual((await levels(STAGE_EN, 'Zurich cantonal police')).raw, [1, 2, 3]);
   assert.deepEqual((await levels(STAGE_DE, 'Kantonspolizei Zürich')).raw, [1, 2, 3]);
   assert.deepEqual((await levels(STAGE_FR, 'Police cantonale')).raw, [1, 2, 3]);
+});
+
+test('full English call reaches 1, 1, 2, 3 after caller turns 2, 4, 6, 8', async () => {
+  const { raw, latched } = await levels(FULL_EN, 'Zurich cantonal police');
+  assert.deepEqual(raw.slice(0, 4), [1, 1, 2, 3]);
+  assert.deepEqual(latched, [1, 1, 2, 3, 3]);
+});
+
+test('English stage cut: whisper "pressure" at level 2, "handover" at level 3', async () => {
+  let state = initialState();
+  const classes: Array<string | null> = [];
+  for (let i = 0; i < STAGE_EN.length; i++) {
+    const v = await check(STAGE_EN.slice(0, i + 1).join('\n'), { name: 'Zurich cantonal police' });
+    const r = step(state, v, [7000, 14000, 19500][i]);
+    state = r.state;
+    classes.push(r.whisperClass);
+  }
+  assert.deepEqual(classes, [null, 'pressure', 'handover'], 'the alarm whisper is never held back by the 8 s spacing');
 });
 
 test('the two seeded earlier calls are scams with a critical signal', async () => {

@@ -48,29 +48,55 @@ export const CALL_DROPPED_OFFICIAL = new Set<string>(['official_number', 'offici
 
 // --- cues (DE incl. a few Swiss German spellings · FR · IT · EN), matched on normalised text ---
 
-const AUTHORITY = /\b(polizei|kantonspolizei|kapo|stadtpolizei|staatsanwalt\w*|fedpol|europol|interpol|wachtmeister|kommissar|betrugsabteilung|sicherheitsabteilung|microsoft[- ]support|police cantonale|gendarmerie|procureur|service (de )?fraude|polizia cantonale|procuratore|ufficio antifrode|police officer|fraud department|bank security)\b/;
+const AUTHORITY = new RegExp('\\b(' + [
+  // DE / Swiss German
+  '\\w*polizei', 'polizist\\w*', 'kapo', 'staatsanwalt\\w*', 'fedpol', 'europol', 'interpol', 'wachtmeister', 'kommissar\\w*', 'betrugsabteilung', 'sicherheitsabteilung', 'microsoft[- ]support',
+  // FR / IT
+  'police cantonale', 'police federale', 'police municipale', 'gendarmerie', 'procureur', 'ministere public', 'service (de )?fraude', 'polizia cantonale', 'polizia', 'procuratore', 'procura', 'ufficio antifrode', 'carabinieri',
+  // EN
+  '(cantonal|city|federal|swiss|zurich|bern|geneva|vaud|basel) police', 'police (officer|department|station|headquarters|inspector|sergeant)', '(this is|from|with|calling from) the police',
+  'sergeant', 'detective', 'constable', '(public )?prosecutor(\'s office)?', 'fraud (department|team|unit|prevention)', 'bank security', 'security department', 'microsoft support',
+].join('|') + ')\\b');
 
-// Matched on the FULL text: their own wording is a negation ("niemandem", "nicht auf", "ne ... pas").
-const SECRECY = /\b(sprechen sie mit niemandem|sagen sie niemandem|auch nicht (mit )?ihrer (bank|familie)|streng geheim|saged si niemerem|n'en parlez a personne|pas meme a votre banque|non (ne )?parli con nessuno|non dica (niente )?a nessuno|don't tell anyone|do not tell anyone|tell no one)\b/;
-const STAY_ON_LINE = /\b(legen sie (bitte |jetzt )?nicht auf|bleiben sie (bitte |jetzt )?(am apparat|dran|in der leitung)|nod uuflegge|nid ufhange|ne raccrochez pas|restez en ligne|non riattacchi|non riagganci|resti in linea|don't hang up|do not hang up|stay on the line)\b/;
+// Matched on the FULL text: their own wording is a negation ("niemandem", "nicht auf", "ne ... pas", "don't").
+const SECRECY = new RegExp('\\b(' + [
+  'sprechen sie mit niemandem', 'sagen sie niemandem', 'reden sie mit niemandem', 'erzahlen sie niemandem', 'auch nicht (mit )?ihrer (bank|familie|tochter|sohn)', 'streng geheim', 'saged si niemerem', 'redet si mit niemerem',
+  'n\'en parlez a personne', 'ne dites rien a personne', 'pas meme a votre (banque|famille)', 'non (ne )?parli con nessuno', 'non dica (niente )?a nessuno', 'nemmeno (alla sua|con la sua) (banca|famiglia)',
+  '(don\'t|do not) (tell|talk to|speak to|speak with|talk with|mention (this|it) to) (anyone|anybody)', 'tell no one', 'not even (to |with )?your (bank|family|children|son|daughter)',
+  'keep (this|it|the call) (secret|confidential|between us|to yourself)', 'this (call )?is (strictly )?confidential',
+].join('|') + ')\\b');
+const STAY_ON_LINE = new RegExp('\\b(' + [
+  'legen sie (bitte |jetzt |auf keinen fall )?nicht auf', 'bleiben sie (bitte |jetzt )?(am apparat|dran|in der leitung)', 'nod uuflegge', 'nid ufhange', 'nod ufhange',
+  'ne raccrochez (surtout )?pas', 'restez en ligne', 'non riattacchi', 'non riagganci', 'resti in linea',
+  '(please )?(don\'t|do not) hang up', 'stay on the line', 'keep the line open', '(don\'t|do not) (end|close) the call', '(don\'t|do not) put the phone down',
+].join('|') + ')\\b');
 
-const CALLER_ID_PROOF = /\b(schauen sie auf (ihr|das) display|auf (ihrem|dem) display|nummer der (kantons)?polizei|die nummer .{0,20}117|regardez votre ecran|le numero de la police|guardi il display|il numero della polizia|look at your (display|screen)|the number on your screen)\b/;
-const BANK_DISTRUST = /\b(bankmitarbeiter\w* .{0,30}(bande|komplize|beteiligt)|mitarbeiter ihrer bank|sagen sie (der|ihrer) bank .{0,30}(renovation|geschenk|auto)|employe de (votre|la) banque .{0,30}(complice|bande)|dipendente della (sua )?banca .{0,30}(complice|banda)|bank employee .{0,30}(involved|gang))/;
-const SWITCH_CHANNEL = /\b((auf|per|uber) (whatsapp|telegram|signal) .{0,20}(weiter|anrufen|melden)|(sur|su|on) (whatsapp|telegram|signal))\b/;
+const CALLER_ID_PROOF = new RegExp('\\b(' + [
+  'schauen sie auf (ihr|das) (display|telefon|handy)', 'auf (ihrem|dem) display', 'nummer der (kantons|stadt)?polizei', 'die nummer .{0,20}117', 'lueged si uf (ihres|s) display',
+  'regardez (votre|l\') ecran', 'le numero de la police', 'guardi il (display|telefono)', 'il numero della polizia',
+  '(look at|check) (your|the) (display|screen|phone)', 'the number on your (display|screen|phone)', '(number|it) (of|from) the (cantonal |city )?police', '(shows|showing|displays) (the |our )?(police|117)',
+].join('|') + ')\\b');
+const BANK_DISTRUST = new RegExp('\\b(' + [
+  'bankmitarbeiter\\w* .{0,30}(bande|komplize|beteiligt)', 'mitarbeiter ihrer bank', 'sagen sie (der|ihrer) bank .{0,30}(renovation|geschenk|auto)', 'trauen sie ihrer bank nicht',
+  'employe de (votre|la) banque .{0,30}(complice|bande)', 'dipendente della (sua )?banca .{0,30}(complice|banda)',
+  '(bank employee|bank clerk|someone at your bank|staff at your bank|your bank adviser) .{0,30}(involved|gang|accomplice|working with)', '(don\'t|do not) trust (your|the) bank',
+  'tell (the|your) bank .{0,30}(renovation|gift|car)',
+].join('|') + ')');
+const SWITCH_CHANNEL = /\b((auf|per|uber) (whatsapp|telegram|signal) .{0,20}(weiter|anrufen|melden)|(sur|su|on|via) (whatsapp|telegram|signal))\b/;
 
 // Cash pick-up: a carrier ("a colleague in plain clothes", "a courier"), a collect verb and an object, close together.
-const CARRIER = /\b(kollege|kollegin|kurier|bote|beamter|beamtin|in zivil|collegue|coursier|agent|collega|corriere|agente|colleague|courier|officer)\b/g;
-const COLLECT = /\b(hol\w* .{0,60}\bab\b|abhol\w*|kommt .{0,30}vorbei|ubergeben|pass\w* chercher|recuperer|remettre|passa a prendere|ritirare|consegnare|pick\w* (it |them |everything |this )?up|collect\w*|hand\w* over)/;
-const VALUABLES = /\b(bargeld|geld|schmuck|gold|wertsachen|karte|argent|especes|bijoux|carte|contanti|gioielli|carta|cash|jewellery|jewelry|card)\b/;
+const CARRIER = /\b(kollege|kollegin|kolleg|kurier|bote|beamter|beamtin|polizist\w*|in zivil|collegue|coursier|agent|collega|corriere|agente|colleague|courier|officer|plain-?\s?clothes)\b/g;
+const COLLECT = /\b(hol\w* .{0,60}\bab\b|abhol\w*|kommt .{0,30}vorbei|chunnt .{0,30}verbi\w*|ubergeben|pass\w* chercher|recuperer|remettre|passa a prendere|ritirare|consegnare|pick\w* (it |them |everything |this |all )?up|collect\w*|come (by|round|over|and get)|hand\w* (it |them |everything )?over)/;
+const VALUABLES = /\b(bargeld|geld|schmuck|gold|wertsachen|karte\w*|erspartes|argent|especes|bijoux|cartes?|contanti|gioielli|carta|carte|cash|money|jewellery|jewelry|gold|valuables|cards?|savings)\b/;
 const WINDOW = 120;
 
-const SAFE_ACCOUNT = /\b(sicheres konto|sicherheitskonto|treuhandkonto|compte (securise|de securite)|conto (sicuro|di sicurezza)|safe account|secure account)\b/;
+const SAFE_ACCOUNT = /\b(sicheres konto|sicherheitskonto|treuhandkonto|compte (securise|de securite)|conto (sicuro|di sicurezza)|(safe|secure|protected|holding) account)\b/;
 
-const READOUT = /\b(lesen sie .{0,30}vor|vorlesen|durchgeben|sagen sie mir|nennen sie mir|lisez|dictez|dites-moi|legga|detti|mi dica|read (me )?out|tell me)\b/g;
-const CODE_NOUN = /\b(code|codes|pin|tan|passwort|codice|codici|password)\b/;
+const READOUT = /\b(lesen sie .{0,30}vor|vorlesen|durchgeben|sagen sie mir|nennen sie mir|lisez|dictez|dites-moi|legga|detti|mi dica|read (me )?(out|back)|read it (out|to me)|tell me|give me|what is|what's)\b/g;
+const CODE_NOUN = /\b(code|codes|pin|tan|passwort|codice|codici|password|one-time code|security code)\b/;
 const READOUT_WINDOW = 60;
 
-const SHOCK = /\b((tochter|sohn|enkel\w*) .{0,60}(unfall|verhaftet|untersuchungshaft)|kaution|(fille|fils|petit-fils) .{0,60}(accident|arrete)|(une|la) caution|(figlia|figlio|nipote) .{0,60}(incidente|arrestat\w*)|cauzione|(daughter|son|grandson) .{0,60}(accident|arrested)|(pay|post) (the )?bail|bail money)\b/;
+const SHOCK = /\b((tochter|sohn|enkel\w*) .{0,60}(unfall|verhaftet|untersuchungshaft)|kaution|(fille|fils|petit-fils|petite-fille) .{0,60}(accident|arrete)|(une|la) caution|(figlia|figlio|nipote) .{0,60}(incidente|arrestat\w*)|cauzione|(daughter|son|grandson|granddaughter|grandchild) .{0,60}(accident|arrested|in custody|in jail)|(pay|post) (the )?bail|bail money)\b/;
 
 /** True if `near` matches within `window` characters around any match of the global regex `anchor`. */
 function near(text: string, anchor: RegExp, window: number, ...needs: RegExp[]): boolean {
