@@ -18,7 +18,8 @@ import { linkChecks } from './links.ts';
 import { contentChecks } from './content.ts';
 import { matchKnownTypes } from './knownTypes.ts';
 import { analyzerFromEnv } from './llm.ts';
-import type { WordingAnalyzer } from './llm.ts';
+import type { WordingAnalyzer, WordingResult } from './llm.ts';
+import { llmHits, LLM_WEIGHT_FACTOR } from './llmCombine.ts';
 import { noLinkReputation, noOcr } from './providers.ts';
 import type { LinkReputationProvider, OcrProvider } from './providers.ts';
 import { SIGNALS, textOf, weightOf } from './signals.ts';
@@ -28,8 +29,8 @@ import { hasZeroWidth } from './text.ts';
 export const ENGINE_VERSION = '0.2.0';
 export const SCAM_THRESHOLD = 3;
 export const LEGIT_THRESHOLD = 0.5;
-/** LLM-only signals count a bit less than rule signals. */
-export const LLM_WEIGHT_FACTOR = 0.75;
+/** LLM-only signals count a bit less than rule signals (see llmCombine.ts for all LLM thresholds). */
+export { LLM_WEIGHT_FACTOR };
 
 export interface EngineOptions {
   /** Set false to force the offline wording rules (eval, tests). Default: use LLM if configured. */
@@ -51,6 +52,8 @@ export interface AnalyzeResult {
   parsed: ParsedMessage;
   verdict: Verdict;
   hits: Hit[];
+  /** The LLM's answer when the wording check ran (fingerprint, scam type, language, opinion). */
+  wording?: WordingResult;
 }
 
 const BENIGN_EVIDENCE = new Set(['official_sender_domain', 'official_number', 'official_handle']);
@@ -106,17 +109,18 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   const ruleHits = contentChecks(parsed, { linksOfficialOrNone, hasUnofficialLink: !linksOfficialOrNone, now });
   hits.push(...ruleHits);
 
-  // LLM wording check (optional). Rule hits always stay; the LLM can add signals.
+  // LLM wording check (optional). Rule hits always stay; the LLM can add signals (llmCombine.ts).
   let wordingEngine = 'offline-rules';
+  let wordingResult: WordingResult | undefined;
+  const wordCount = parsed.body_clean.replace(/https?:\/\/\S+/g, ' ').split(/\s+/).filter((w) => /\p{L}{2,}/u.test(w)).length;
+  // "Too little content" is decided on the rule signals only (the LLM tends to over-read tiny texts).
+  const tooLittle = wordCount < 25 && !hits.some((h) => REQUEST_SIGNALS.has(h.signal));
   const wording = ctx.useLlm === false ? undefined : (ctx.wording ?? analyzerFromEnv());
   if (wording && parsed.body_clean.trim()) {
     try {
-      const res = await wording.analyze(parsed);
-      wordingEngine = `${res.engine}+offline-rules`;
-      for (const h of res.hits) {
-        if (!hits.some((x) => x.signal === h.signal)) hits.push({ ...h, weight: weightOf(h) * LLM_WEIGHT_FACTOR, detail: h.detail ?? 'language model' });
-      }
-      if (res.opinion === 'scam') hits.push({ signal: 'llm_suspicious_wording', detail: res.rationale });
+      wordingResult = await wording.analyze(parsed);
+      wordingEngine = `${wordingResult.engine}+offline-rules`;
+      hits.push(...llmHits(hits, wordingResult, { short: wordCount < 25 }));
     } catch (err) {
       wordingEngine = `offline-rules (LLM failed: ${(err as Error).message})`;
     }
@@ -127,9 +131,7 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   if (parsed.links.length) hits.push(...(await rep.check(parsed.links).catch(() => [])));
 
   // Context signals
-  const ids = new Set(hits.map((h) => h.signal));
-  const wordCount = parsed.body_clean.replace(/https?:\/\/\S+/g, ' ').split(/\s+/).filter((w) => /\p{L}{2,}/u.test(w)).length;
-  if (wordCount < 25 && ![...ids].some((s) => REQUEST_SIGNALS.has(s))) hits.push({ signal: 'insufficient_context' });
+  if (tooLittle) hits.push({ signal: 'insufficient_context' });
   if (!sender.facts.claimedBrand) hits.push({ signal: 'no_brand_claim' });
   if (!sender.facts.officialSender && !sender.facts.claimedBrand) hits.push({ signal: 'unknown_sender' });
 
@@ -173,7 +175,7 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
     v.type_name = match.type.name;
     v.warning_text = match.type.warning_text;
   }
-  return { parsed, verdict: v, hits: distinct };
+  return { parsed, verdict: v, hits: distinct, wording: wordingResult };
 }
 
 export { SIGNALS };

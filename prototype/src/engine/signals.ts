@@ -77,6 +77,7 @@ export const SIGNALS: Record<string, SignalDef> = {
   pretext_recent_service: { weight: 0.5, text: () => 'Refers to a recent service event to gain your trust.' },
   language_mismatch: { weight: 0.5, text: () => 'The language does not fit the sender.' },
   llm_suspicious_wording: { weight: 1, text: (d) => `The wording looks like a scam to the language model${q(d)}.` },
+  llm_benign_wording: { weight: -0.5, text: () => 'The language model finds the wording normal for a genuine service message.' },
   // --- benign ---
   official_sender_domain: { weight: -3, text: (d) => `Sent from an official domain of the organisation, and the authenticity checks pass${q(d)}.` },
   auth_aligned: { weight: 0, text: () => 'SPF, DKIM and DMARC all pass.' },

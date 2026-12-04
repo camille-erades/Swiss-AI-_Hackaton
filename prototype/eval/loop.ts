@@ -9,6 +9,8 @@ import { Store } from '../src/store.ts';
 import { createService } from '../src/service.ts';
 import { toInput } from './dataset.ts';
 import type { DatasetMessage } from './dataset.ts';
+import type { EngineOptions } from '../src/engine/index.ts';
+import type { CampaignEngine } from '../src/campaigns/index.ts';
 
 export interface FamilyLoop {
   family: string;
@@ -35,6 +37,15 @@ export interface StreamLoop {
   false_type_matches: number;
   non_scam_messages: number;
   counters: { reports: number; automatic: number; needed_human: number };
+  /** Cross-language grouping quality (scam families only). */
+  grouping: {
+    /** Campaigns holding reports in more than one language. */
+    multilingual_campaigns: number;
+    /** Mean number of campaigns a scam family is spread over (1 = perfect). */
+    campaigns_per_scam_family: number;
+    /** Share of reports whose campaign's majority family is their own family. */
+    purity: number;
+  };
 }
 
 function majority(values: string[]): string {
@@ -43,10 +54,10 @@ function majority(values: string[]): string {
   return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
 }
 
-export async function simulateStream(split: string, messages: DatasetMessage[]): Promise<StreamLoop> {
+export async function simulateStream(split: string, messages: DatasetMessage[], deps: { engine?: EngineOptions; campaigns?: CampaignEngine } = {}): Promise<StreamLoop> {
   const msgs = [...messages].sort((a, b) => a.received_at.localeCompare(b.received_at));
   const store = new Store();
-  const svc = createService({ store, engine: { useLlm: false } });
+  const svc = createService({ store, engine: deps.engine ?? { useLlm: false }, campaigns: deps.campaigns });
   const famOfReport = new Map<string, DatasetMessage>();
   const famOfType = new Map<string, string>();
   const typedFamilies = new Set<string>();
@@ -102,7 +113,31 @@ export async function simulateStream(split: string, messages: DatasetMessage[]):
       }
     }
   }
+  // Grouping quality
+  let multilingual = 0;
+  let pure = 0;
+  let total = 0;
+  const campaignsOfFamily = new Map<string, Set<string>>();
+  for (const c of Object.values(store.data.campaigns)) {
+    const members = c.report_ids.map((id) => famOfReport.get(id)).filter((x): x is DatasetMessage => Boolean(x));
+    if (new Set(members.map((x) => x.language)).size > 1) multilingual++;
+    const maj = majority(members.map((x) => x.family));
+    for (const x of members) {
+      total++;
+      if (x.family === maj) pure++;
+      if (x.expected.verdict === 'scam') {
+        if (!campaignsOfFamily.has(x.family)) campaignsOfFamily.set(x.family, new Set());
+        campaignsOfFamily.get(x.family)!.add(c.id);
+      }
+    }
+  }
+  const spread = [...campaignsOfFamily.values()].map((s) => s.size);
   return {
+    grouping: {
+      multilingual_campaigns: multilingual,
+      campaigns_per_scam_family: spread.length ? Math.round((spread.reduce((a, b) => a + b, 0) / spread.length) * 10) / 10 : 0,
+      purity: total ? Math.round((pure / total) * 1000) / 1000 : 0,
+    },
     split,
     messages: msgs.length,
     alerts,

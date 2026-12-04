@@ -3,3 +3,6 @@ var/
 .env
 .env.*
 !.env.example
+
+# Online eval cache (LLM / embedding answers)
+eval/.cache/

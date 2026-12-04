@@ -1,22 +1,32 @@
-// Offline evaluation of the detection engine on the synthetic dataset (no LLM, no network).
+// Evaluation of the detection engine on the synthetic dataset.
 //
-//   node eval/run.ts                         → prints tables, writes eval/results.json + eval/RESULTS.md
+//   node eval/run.ts                         → offline (rules only, no network); writes eval/results.json + eval/RESULTS.md
 //   node eval/run.ts --errors train          → also lists misclassified TRAIN messages (for tuning)
+//   node --env-file=<secrets outside repo> --env-file=<llm settings outside repo> eval/run.ts --online
+//                                            → also runs the engine with the LLM wording check; answers are cached
+//                                              in eval/.cache/ (gitignored), writes eval/results-online.json
+//   ... --online --splits train              → online on train only (tuning; nothing written)
 //
-// Rules are tuned on `train` only. `dev` and `heldout_unseen` are reported, never inspected:
-// --errors refuses any split other than train.
-import { writeFileSync } from 'node:fs';
+// Rules, prompt and thresholds are tuned on `train` only. `dev` and `heldout_unseen` are reported, never
+// inspected: --errors refuses any split other than train. Reports never name the provider or model.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { VerdictLabel } from '../src/types.ts';
 import { analyze, SCAM_THRESHOLD, LEGIT_THRESHOLD, ENGINE_VERSION } from '../src/engine/index.ts';
+import type { EngineOptions } from '../src/engine/index.ts';
+import { LLM_WEIGHT_FACTOR, LLM_OPINION_MIN_CONF, LLM_MAX_ADD } from '../src/engine/llmCombine.ts';
+import { LlmCreditError } from '../src/engine/llm.ts';
 import { loadMessages, toInput } from './dataset.ts';
 import type { DatasetMessage } from './dataset.ts';
 import { simulateStream } from './loop.ts';
+import type { StreamLoop } from './loop.ts';
+import { onlineSetup, warmUp } from './online.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LABELS: VerdictLabel[] = ['scam', 'legit', 'uncertain'];
 const SPLITS = ['train', 'dev', 'heldout_unseen'] as const;
+const ONLINE_FILE = join(HERE, 'results-online.json');
 
 interface Row {
   id: string;
@@ -60,6 +70,7 @@ function metrics(rows: Row[]) {
     },
   };
 }
+type Metrics = ReturnType<typeof metrics>;
 
 function familyTable(rows: Row[]) {
   const fams = new Map<string, Row[]>();
@@ -77,11 +88,72 @@ function familyTable(rows: Row[]) {
     })
     .sort((a, b) => SPLITS.indexOf(a.split as (typeof SPLITS)[number]) - SPLITS.indexOf(b.split as (typeof SPLITS)[number]) || a.family.localeCompare(b.family));
 }
+type FamilyRow = ReturnType<typeof familyTable>[number];
 
 function mdConfusion(cm: Record<string, Record<string, number>>): string {
   const lines = ['| expected \\ predicted | scam | legit | uncertain |', '|---|---:|---:|---:|'];
   for (const e of LABELS) lines.push(`| **${e}** | ${cm[e].scam} | ${cm[e].legit} | ${cm[e].uncertain} |`);
   return lines.join('\n');
+}
+
+const f1 = (v: number | null | undefined) => (v === null || v === undefined ? 'n/a' : `${(100 * v).toFixed(1)} %`);
+
+interface ModeResult {
+  mode: 'offline' | 'online';
+  splits: Record<string, Metrics>;
+  families: FamilyRow[];
+  analyst_loop: StreamLoop[];
+  llm_failures?: number;
+}
+
+async function evaluate(mode: 'offline' | 'online', messages: DatasetMessage[], splits: readonly string[], engine: EngineOptions, errorsSplit?: string): Promise<ModeResult> {
+  const rows: Row[] = [];
+  let llmFailures = 0;
+  for (const m of messages) {
+    if (!splits.includes(m.split)) continue;
+    const { verdict } = await analyze(toInput(m), { types: [], ...engine });
+    if (mode === 'online' && verdict.wording_engine.startsWith('offline-rules (LLM failed')) llmFailures++;
+    rows.push({ id: m.id, split: m.split, family: m.family, expected: m.expected.verdict, label: m.label, predicted: verdict.verdict, score: verdict.score, signals: verdict.signals });
+    if (errorsSplit === 'train' && m.split === 'train' && verdict.verdict !== m.expected.verdict) {
+      const exp = new Set(m.expected.signals);
+      const got = new Set(verdict.signals);
+      console.log(`[${mode}] ${m.id} ${m.family} exp=${m.expected.verdict} got=${verdict.verdict} score=${verdict.score}`);
+      console.log(`   missing: ${[...exp].filter((s) => !got.has(s)).join(', ')}`);
+      console.log(`   extra:   ${[...got].filter((s) => !exp.has(s)).join(', ')}`);
+    }
+  }
+  const perSplit: Record<string, Metrics> = {};
+  for (const s of splits) perSplit[s] = metrics(rows.filter((r) => r.split === s));
+  const loops: StreamLoop[] = [];
+  for (const s of splits) loops.push(await simulateStream(s, messages.filter((m) => m.split === s), { engine }));
+  return { mode, splits: perSplit, families: familyTable(rows), analyst_loop: loops, llm_failures: mode === 'online' ? llmFailures : undefined };
+}
+
+function summaryTable(md: string[], results: ModeResult[]) {
+  md.push('| split | mode | n | accuracy | scam recall | scam caught or "can\'t tell" | false alarms on legit | legit recall | "can\'t tell" set accuracy |');
+  md.push('|---|---|---:|---:|---:|---:|---:|---:|---:|');
+  for (const s of SPLITS) {
+    for (const r of results) {
+      const m = r.splits[s];
+      if (!m) continue;
+      md.push(`| ${s} | ${r.mode} | ${m.n} | ${f1(m.accuracy)} | ${f1(m.scam_recall)} | ${f1(m.scam_caught_or_flagged)} | ${f1(m.false_alarm_rate_legit)} | ${f1(m.legit_recall)} | ${f1(m.uncertain_accuracy)} (n=${m.uncertain_n}) |`);
+    }
+  }
+  md.push('');
+}
+
+function loopTable(md: string[], results: ModeResult[]) {
+  md.push('| split | mode | messages | alerts | types added | certified safe | campaigns | multi-language campaigns | campaigns per scam family | campaign purity | genuine/ambiguous wrongly matched to a type | automatic / needed a human |');
+  md.push('|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+  for (const s of SPLITS) {
+    for (const r of results) {
+      const l = r.analyst_loop.find((x) => x.split === s);
+      if (!l) continue;
+      const g = l.grouping;
+      md.push(`| ${s} | ${r.mode} | ${l.messages} | ${l.alerts} | ${l.types_added} | ${l.certified_safe} | ${l.campaigns} | ${g?.multilingual_campaigns ?? 'n/a'} | ${g?.campaigns_per_scam_family ?? 'n/a'} | ${g ? f1(g.purity) : 'n/a'} | ${l.false_type_matches} / ${l.non_scam_messages} | ${l.counters.automatic} / ${l.counters.needed_human} |`);
+    }
+  }
+  md.push('');
 }
 
 async function main() {
@@ -92,72 +164,107 @@ async function main() {
     console.error('Refusing: misclassified messages may only be listed for the train split (no peeking at dev / heldout).');
     process.exit(2);
   }
+  const online = args.includes('--online');
+  const splIdx = args.indexOf('--splits');
+  const splits: readonly string[] = splIdx >= 0 ? args[splIdx + 1].split(',') : SPLITS;
+  const partial = splits.length !== SPLITS.length;
 
   const messages: DatasetMessage[] = loadMessages();
-  const rows: Row[] = [];
-  for (const m of messages) {
-    const { verdict } = await analyze(toInput(m), { types: [], useLlm: false });
-    rows.push({ id: m.id, split: m.split, family: m.family, expected: m.expected.verdict, label: m.label, predicted: verdict.verdict, score: verdict.score, signals: verdict.signals });
-    if (errorsSplit === 'train' && m.split === 'train' && verdict.verdict !== m.expected.verdict) {
-      const exp = new Set(m.expected.signals);
-      const got = new Set(verdict.signals);
-      console.log(`${m.id} ${m.family} exp=${m.expected.verdict} got=${verdict.verdict} score=${verdict.score}`);
-      console.log(`   missing: ${[...exp].filter((s) => !got.has(s)).join(', ')}`);
-      console.log(`   extra:   ${[...got].filter((s) => !exp.has(s)).join(', ')}`);
+  const offline = await evaluate('offline', messages, splits, { useLlm: false }, errorsSplit);
+
+  let onlineRes: (ModeResult & { generated_at: string; usage?: unknown; model: string }) | undefined;
+  if (online) {
+    const setup = onlineSetup(HERE);
+    if (!setup) {
+      console.error('--online: no LLM configured (LLM_BASE_URL, LLM_MODEL and a key via LLM_API_KEY / LLM_API_KEY_ENV).');
+      process.exit(2);
     }
+    const subset = messages.filter((m) => splits.includes(m.split));
+    try {
+      const w = await warmUp(setup, subset);
+      if (w.failed) console.error(`  ${w.failed} LLM calls failed in warm-up (will fall back to offline rules or retry)`);
+      const r = await evaluate('online', messages, splits, { wording: setup.wording }, errorsSplit);
+      setup.cache.flush();
+      onlineRes = { ...r, generated_at: new Date().toISOString(), usage: setup.usage, model: 'open-weight LLM (online)' };
+    } catch (err) {
+      setup.cache.flush();
+      if (err instanceof LlmCreditError) {
+        console.error('Stopped: the LLM endpoint reports no credit (HTTP 402). Cached answers are kept; re-run later.');
+        process.exit(3);
+      }
+      throw err;
+    }
+    console.error(`  LLM usage this run (uncached calls): ${JSON.stringify(setup.usage)}`);
+    if (!partial) writeFileSync(ONLINE_FILE, `${JSON.stringify(onlineRes, null, 2)}\n`);
+  } else if (existsSync(ONLINE_FILE)) {
+    onlineRes = JSON.parse(readFileSync(ONLINE_FILE, 'utf8'));
   }
 
-  const perSplit: Record<string, ReturnType<typeof metrics>> = {};
-  for (const s of SPLITS) perSplit[s] = metrics(rows.filter((r) => r.split === s));
-  const families = familyTable(rows);
-  const loops = [];
-  for (const s of SPLITS) loops.push(await simulateStream(s, messages.filter((m) => m.split === s)));
+  if (partial) {
+    // Tuning run: print, write nothing.
+    const md: string[] = [];
+    summaryTable(md, onlineRes && online ? [offline, onlineRes] : [offline]);
+    loopTable(md, onlineRes && online ? [offline, onlineRes] : [offline]);
+    console.log(md.join('\n'));
+    return;
+  }
 
   const result = {
     generated_at: new Date().toISOString(),
     engine_version: ENGINE_VERSION,
     mode: 'offline rules, no LLM, no network; links hidden in QR images not passed to the engine',
     thresholds: { scam: SCAM_THRESHOLD, legit: LEGIT_THRESHOLD },
-    splits: perSplit,
-    families,
-    analyst_loop: loops,
+    splits: offline.splits,
+    families: offline.families,
+    analyst_loop: offline.analyst_loop,
   };
   writeFileSync(join(HERE, 'results.json'), `${JSON.stringify(result, null, 2)}\n`);
 
   // ---- console + markdown ----
+  const both = onlineRes ? [offline, onlineRes] : [offline];
   const md: string[] = [];
   md.push('# Engine evaluation (synthetic data)', '');
-  md.push(`Engine ${ENGINE_VERSION}, offline rules only (no LLM, no network). Thresholds: scam if score ≥ ${SCAM_THRESHOLD}; legit if score ≤ ${LEGIT_THRESHOLD} and the sender is verified official; otherwise "can't tell".`);
-  md.push('Rules were tuned on `train` only. `dev` = new waves of known families; `heldout_unseen` = 4 scam families never seen while building the rules.');
-  md.push('Links hidden in QR images are not passed to the engine (OCR / QR decoding is not connected). Regenerate with `npm run eval`.', '');
-  md.push('## Summary', '');
-  md.push('| split | n | accuracy | scam recall | scam caught or "can\'t tell" | false alarms on legit | legit recall | "can\'t tell" set accuracy |');
-  md.push('|---|---:|---:|---:|---:|---:|---:|---:|');
+  md.push(`Engine ${ENGINE_VERSION}. Thresholds: scam if score ≥ ${SCAM_THRESHOLD}; legit if score ≤ ${LEGIT_THRESHOLD} and the sender is verified official; otherwise "can't tell".`);
+  md.push('- **offline**: deterministic rules only, no network.');
+  md.push(
+    onlineRes
+      ? `- **online**: the same rules plus the LLM wording check with an ${onlineRes.model} (results from ${onlineRes.generated_at.slice(0, 10)}). LLM-only signals count ${LLM_WEIGHT_FACTOR}× their weight, the model's opinion counts only at confidence ≥ ${LLM_OPINION_MIN_CONF}, and the LLM adds at most +${LLM_MAX_ADD} to the score. Calls that fail fall back to the offline rules (${onlineRes.llm_failures ?? 0} fell back).`
+      : '- **online**: not run yet (`node --env-file=<secrets> --env-file=<llm settings> eval/run.ts --online`).',
+  );
+  md.push('', 'Rules, prompt and thresholds were tuned on `train` only. `dev` = new waves of known families; `heldout_unseen` = 4 scam families never seen while building the rules or the prompt.');
+  md.push('Links hidden in QR images are not passed to the engine (OCR / QR decoding is not part of this eval). Regenerate with `npm run eval` (offline; keeps the last online results) or with `--online`.', '');
+  md.push('## Summary: offline vs online', '');
+  summaryTable(md, both);
+  md.push('## The analyst loop (campaigns → alert → new type → recognised)', '');
+  md.push('Each split is replayed as one mixed stream in time order through the full app (engine + default campaign grouping + alerts), starting with an empty type store. The stream mixes German, French, Italian and English variants of each family. A simulated analyst handles every alert: if most of the alerted campaign is scam, they add a type from it (name only; examples and signals come from the campaign, no hand-written keywords), otherwise they certify it safe. "Needed a human" counts every report that was "can\'t tell" or sat in a campaign with an open alert. Grouping and type-matching thresholds were tuned on `train` only.', '');
+  loopTable(md, both);
   for (const s of SPLITS) {
-    const m = perSplit[s];
-    const f = (v: number | null) => (v === null ? 'n/a' : `${(100 * v).toFixed(1)} %`);
-    md.push(`| ${s} | ${m.n} | ${f(m.accuracy)} | ${f(m.scam_recall)} | ${f(m.scam_caught_or_flagged)} | ${f(m.false_alarm_rate_legit)} | ${f(m.legit_recall)} | ${f(m.uncertain_accuracy)} (n=${m.uncertain_n}) |`);
+    md.push(`## ${s}: confusion matrix`, '');
+    for (const r of both) {
+      const m = r.splits[s];
+      if (!m) continue;
+      md.push(`**${r.mode}**`, '', mdConfusion(m.confusion), '');
+      const ht = m.hidden_truth;
+      md.push(`Hidden truth: ${ht.scam_labelled_called_legit} of ${ht.scam_labelled} real scams called "legit"; ${ht.legit_labelled_called_scam} of ${ht.legit_labelled} genuine messages called "scam".`, '');
+    }
+  }
+  md.push('## Per family', '', '| split | family | expected | n | mode | → scam | → legit | → can\'t tell | correct |', '|---|---|---|---:|---|---:|---:|---:|---:|');
+  for (const f of offline.families) {
+    for (const r of both) {
+      const x = r.families.find((y) => y.split === f.split && y.family === f.family);
+      if (x) md.push(`| ${f.split} | ${f.family} | ${f.expected} | ${f.n} | ${r.mode} | ${x.scam} | ${x.legit} | ${x.uncertain} | ${pct(x.correct, x.n)} |`);
+    }
   }
   md.push('');
-  for (const s of SPLITS) {
-    md.push(`## ${s}: confusion matrix`, '', mdConfusion(perSplit[s].confusion), '');
-    const ht = perSplit[s].hidden_truth;
-    md.push(`Hidden truth: ${ht.scam_labelled_called_legit} of ${ht.scam_labelled} real scams called "legit"; ${ht.legit_labelled_called_scam} of ${ht.legit_labelled} genuine messages called "scam".`, '');
-  }
-  md.push('## Per family', '', '| split | family | expected | n | → scam | → legit | → can\'t tell | correct |', '|---|---|---|---:|---:|---:|---:|---:|');
-  for (const f of families) md.push(`| ${f.split} | ${f.family} | ${f.expected} | ${f.n} | ${f.scam} | ${f.legit} | ${f.uncertain} | ${pct(f.correct, f.n)} |`);
-  md.push('', '## The analyst loop (campaigns → alert → new type → recognised)', '');
-  md.push('Each split is replayed as one mixed stream in time order through the full app (engine + default campaign grouping + alerts), starting with an empty type store. A simulated analyst handles every alert: if most of the alerted campaign is scam, they add a type from it (name only; examples and signals come from the campaign, no hand-written keywords), otherwise they certify it safe. Grouping and type-matching thresholds were tuned on `train` only.', '');
-  md.push('| split | messages | alerts | types added | certified safe | campaigns | genuine/ambiguous wrongly matched to a type | automatic / needed a human |', '|---|---:|---:|---:|---:|---:|---:|---:|');
-  for (const l of loops) md.push(`| ${l.split} | ${l.messages} | ${l.alerts} | ${l.types_added} | ${l.certified_safe} | ${l.campaigns} | ${l.false_type_matches} / ${l.non_scam_messages} | ${l.counters.automatic} / ${l.counters.needed_human} |`);
-  md.push('');
-  for (const l of loops) {
-    md.push(`### ${l.split}`, '', '| scam family | n | before its type: scam / can\'t tell / legit | type added after n-th variant | later variants recognised as that type | wrong type |', '|---|---:|---:|---:|---:|---:|');
-    for (const f of l.families) md.push(`| ${f.family} | ${f.n} | ${f.scam_before_type} / ${f.uncertain_before_type} / ${f.legit_before_type} | ${f.type_added_after ?? 'never'} | ${f.recognised_after_type} / ${f.after_type} | ${f.wrong_type} |`);
-    md.push('');
+  for (const r of both) {
+    for (const l of r.analyst_loop) {
+      md.push(`### Analyst loop, ${l.split} (${r.mode})`, '', '| scam family | n | before its type: scam / can\'t tell / legit | type added after n-th variant | later variants recognised as that type | wrong type |', '|---|---:|---:|---:|---:|---:|');
+      for (const f of l.families) md.push(`| ${f.family} | ${f.n} | ${f.scam_before_type} / ${f.uncertain_before_type} / ${f.legit_before_type} | ${f.type_added_after ?? 'never'} | ${f.recognised_after_type} / ${f.after_type} | ${f.wrong_type} |`);
+      md.push('');
+    }
   }
   writeFileSync(join(HERE, 'RESULTS.md'), `${md.join('\n')}\n`);
-  console.log(md.join('\n'));
+  console.log(md.slice(0, 40).join('\n'));
 }
 
 main().catch((err) => {

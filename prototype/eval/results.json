@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T16:37:29.913Z",
+  "generated_at": "2026-12-04T16:59:40.908Z",
   "engine_version": "0.2.0",
   "mode": "offline rules, no LLM, no network; links hidden in QR images not passed to the engine",
   "thresholds": {
@@ -791,6 +791,11 @@
   ],
   "analyst_loop": [
     {
+      "grouping": {
+        "multilingual_campaigns": 10,
+        "campaigns_per_scam_family": 3.5,
+        "purity": 0.921
+      },
       "split": "train",
       "messages": 190,
       "alerts": 33,
@@ -962,6 +967,11 @@
       }
     },
     {
+      "grouping": {
+        "multilingual_campaigns": 7,
+        "campaigns_per_scam_family": 2.8,
+        "purity": 0.98
+      },
       "split": "dev",
       "messages": 100,
       "alerts": 14,
@@ -1133,6 +1143,11 @@
       }
     },
     {
+      "grouping": {
+        "multilingual_campaigns": 1,
+        "campaigns_per_scam_family": 4.3,
+        "purity": 1
+      },
       "split": "heldout_unseen",
       "messages": 32,
       "alerts": 10,
