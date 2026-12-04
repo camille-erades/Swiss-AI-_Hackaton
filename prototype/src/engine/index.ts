@@ -27,7 +27,7 @@ import { ocrFromEnv, readScreenshot } from './ocr.ts';
 import type { LinkReputationProvider, OcrProvider } from './providers.ts';
 import { SIGNALS, textOf, weightOf } from './signals.ts';
 import type { Hit } from './signals.ts';
-import { hasZeroWidth } from './text.ts';
+import { hasZeroWidth, normalizeForMatch } from './text.ts';
 
 export const ENGINE_VERSION = '0.2.0';
 export const SCAM_THRESHOLD = 3;
@@ -76,6 +76,33 @@ function round(n: number, d = 2): number {
 export interface DecideOptions {
   /** Two screenshot readers disagreed (ocr_uncertain_reading): a "legit" verdict drops to "can't tell"; scam stays. */
   uncertainReading?: boolean;
+  /**
+   * The message asks for something sensitive (a code, card or bank details, credentials, a fee or payment,
+   * personal data). Sender ids, display names and pasted mail headers can be spoofed, so such a message is
+   * never "legit": at best "can't tell".
+   */
+  hasRequest?: boolean;
+}
+
+/** Signals meaning "the message asks you for something sensitive" (rules or the LLM). */
+export const REQUEST_SIGNALS_NO_LEGIT = new Set([...REQUEST_SIGNALS, 'payment_request_link']);
+/**
+ * Log-in and card wording also appears in genuine notices that send you to the official app or site
+ * ("log in as usual through our app", "paid with the payment method you chose"). These two block "legit"
+ * only when the message gives another way to hand them over: no official link and no pointer to the app.
+ * Codes, fees, personal data and payment links always block "legit".
+ */
+const SOFT_REQUESTS = new Set(['credential_request', 'payment_card_request']);
+const POINTS_TO_APP = /\b(app|application|applicazione|e-banking)\b/;
+
+function blocksLegit(hits: Hit[], parsed: ParsedMessage, unofficialLinks: number): boolean {
+  const req = hits.filter((h) => REQUEST_SIGNALS_NO_LEGIT.has(h.signal));
+  if (!req.length) return false;
+  if (req.some((h) => !SOFT_REQUESTS.has(h.signal))) return true;
+  if (unofficialLinks > 0) return true;
+  const officialLinkOnly = parsed.links.length > 0;
+  const pointsToApp = POINTS_TO_APP.test(normalizeForMatch(`${parsed.subject}\n${parsed.body_clean}`));
+  return !(officialLinkOnly || pointsToApp);
 }
 
 export function decide(score: number, hasBenignEvidence: boolean, typeMatched: boolean, opts: DecideOptions = {}): { verdict: VerdictLabel; confidence: number } {
@@ -84,6 +111,8 @@ export function decide(score: number, hasBenignEvidence: boolean, typeMatched: b
   if (score <= LEGIT_THRESHOLD && hasBenignEvidence) {
     // We may have read the wrong text: never reassure on an uncertain reading (and never call it scam on that basis).
     if (opts.uncertainReading) return { verdict: 'uncertain', confidence: 0.45 };
+    // A request for a code, card, password, fee or personal data is never "legit", whoever the sender claims to be.
+    if (opts.hasRequest) return { verdict: 'uncertain', confidence: 0.5 };
     return { verdict: 'legit', confidence: round(Math.min(0.97, 0.6 + (LEGIT_THRESHOLD - score) * 0.1)) };
   }
   // uncertain: confidence = how sure we are that it really is unclear (low near the thresholds)
@@ -181,7 +210,10 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
 
   const score = round(distinct.reduce((a, h) => a + weightOf(h), 0));
   const hasBenign = distinct.some((h) => BENIGN_EVIDENCE.has(h.signal));
-  const { verdict, confidence } = decide(score, hasBenign, Boolean(match), { uncertainReading: distinct.some((h) => h.signal === 'ocr_uncertain_reading') });
+  const { verdict, confidence } = decide(score, hasBenign, Boolean(match), {
+    uncertainReading: distinct.some((h) => h.signal === 'ocr_uncertain_reading'),
+    hasRequest: blocksLegit(distinct, parsed, unofficialLinks.length),
+  });
 
   const reasons: Reason[] = distinct
     // Screenshot reasons (ocr_*) explain with weight 0; "read from screenshot" (ocr_read) goes last, others first.
