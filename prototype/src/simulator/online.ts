@@ -41,7 +41,7 @@ Return ONLY a JSON object, no prose:
  "sender_name": "<display name the scammer uses>",
  "sender": "<fictional phone number or fake e-mail address>",
  "messages": [{"language": "de"|"fr"|"it"|"en", "subject": "<e-mail subject or empty>", "text": "<message text, max 600 characters>"}],
- "analyst": {"type_name": "<short English name of this kind of scam (not a person's name), e.g. Fake TCS renewal paid by link>", "keywords": ["<6 to 12 short distinctive word groups taken from the messages, mixed languages; no links, no amounts, no dates>"], "warning_text": "<one or two sentences warning members, English>"}}`;
+ "analyst": {"type_name": "<short English name of this kind of scam : impersonated sender + trick, not a person's name>", "keywords": ["<6 to 12 short distinctive word groups taken from the messages, mixed languages; no links, no amounts, no dates>"], "warning_text": "<one or two sentences warning members, English>"}}`;
 }
 
 export interface GeneratedCampaign {
