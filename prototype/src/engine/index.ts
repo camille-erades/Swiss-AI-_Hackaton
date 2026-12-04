@@ -73,10 +73,19 @@ function round(n: number, d = 2): number {
   return Math.round(n * f) / f;
 }
 
-export function decide(score: number, hasBenignEvidence: boolean, typeMatched: boolean): { verdict: VerdictLabel; confidence: number } {
+export interface DecideOptions {
+  /** Two screenshot readers disagreed (ocr_uncertain_reading): a "legit" verdict drops to "can't tell"; scam stays. */
+  uncertainReading?: boolean;
+}
+
+export function decide(score: number, hasBenignEvidence: boolean, typeMatched: boolean, opts: DecideOptions = {}): { verdict: VerdictLabel; confidence: number } {
   if (typeMatched) return { verdict: 'scam', confidence: round(Math.min(0.99, 0.85 + Math.max(0, score) / 60)) };
   if (score >= SCAM_THRESHOLD) return { verdict: 'scam', confidence: round(Math.min(0.99, 0.6 + (score - SCAM_THRESHOLD) * 0.08)) };
-  if (score <= LEGIT_THRESHOLD && hasBenignEvidence) return { verdict: 'legit', confidence: round(Math.min(0.97, 0.6 + (LEGIT_THRESHOLD - score) * 0.1)) };
+  if (score <= LEGIT_THRESHOLD && hasBenignEvidence) {
+    // We may have read the wrong text: never reassure on an uncertain reading (and never call it scam on that basis).
+    if (opts.uncertainReading) return { verdict: 'uncertain', confidence: 0.45 };
+    return { verdict: 'legit', confidence: round(Math.min(0.97, 0.6 + (LEGIT_THRESHOLD - score) * 0.1)) };
+  }
   // uncertain: confidence = how sure we are that it really is unclear (low near the thresholds)
   const mid = (SCAM_THRESHOLD + LEGIT_THRESHOLD) / 2;
   const half = (SCAM_THRESHOLD - LEGIT_THRESHOLD) / 2;
@@ -172,7 +181,7 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
 
   const score = round(distinct.reduce((a, h) => a + weightOf(h), 0));
   const hasBenign = distinct.some((h) => BENIGN_EVIDENCE.has(h.signal));
-  const { verdict, confidence } = decide(score, hasBenign, Boolean(match));
+  const { verdict, confidence } = decide(score, hasBenign, Boolean(match), { uncertainReading: distinct.some((h) => h.signal === 'ocr_uncertain_reading') });
 
   const reasons: Reason[] = distinct
     // Screenshot reasons (ocr_*) explain with weight 0; "read from screenshot" (ocr_read) goes last, others first.
