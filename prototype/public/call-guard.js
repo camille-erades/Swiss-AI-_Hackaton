@@ -92,6 +92,9 @@ function buildPanel() {
   ui.transcript.setAttribute('aria-live', 'polite');
   ui.share = el('section', 'cg-share');
   ui.body.append(ui.ring, ui.note, ui.transcript, ui.share);
+  ui.body.addEventListener('scroll', () => {
+    if (cur) cur.pinned = ui.body.scrollHeight - ui.body.scrollTop - ui.body.clientHeight < 60;
+  });
 
   ui.dock = el('div', 'cg-dock');
   ui.whisper = el('section', 'cg-whisper');
@@ -462,7 +465,7 @@ function renderHeard() {
     return;
   }
   const ul = el('ul', 'cg-reasons');
-  for (const r of reasons) {
+  for (const r of [...reasons].reverse()) { // newest first: the latest reason is always in view
     const li = el('li', cur.freshReasons.has(r.signal) ? 'cg-new' : '', reasonText(r));
     ul.append(li);
   }
@@ -530,6 +533,8 @@ function renderControls() {
 
 /** Bubbles appear when a turn starts; caller and guard words are revealed in step with the audio. */
 function renderTranscript(tMs) {
+  // Stay on the newest words unless the member scrolled up to read.
+  const pinned = cur.pinned !== false;
   let added = false;
   for (const turn of timeline.turns || []) {
     if (turn.kind === 'ring' || !String(turn.text || '').trim() || tMs < turn.start_ms) continue;
@@ -546,7 +551,7 @@ function renderTranscript(tMs) {
     b.li.classList.toggle('cg-talking', !done);
     if (b.gloss) b.gloss.hidden = !done;
   }
-  if (added) ui.body.scrollTop = ui.body.scrollHeight;
+  if (added || pinned) ui.body.scrollTop = ui.body.scrollHeight;
 }
 
 function makeBubble(turn) {
