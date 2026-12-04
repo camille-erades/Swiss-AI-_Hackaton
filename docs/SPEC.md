@@ -606,9 +606,9 @@ Analyst loop (each split replayed as one mixed-language stream, simulated analys
 
 | Split | Mode | Campaigns per scam family | Alerts | Later variants recognised | Automatic / needed a human |
 |---|---|---:|---:|---:|---:|
-| dev | offline | 2.8 | 14 | 4 / 5 | 86 / 14 |
+| dev | offline | 2.6 | 5 | 3 / 4 | 93 / 7 |
 | dev | online | 1.6 | 19 | 9 / 10 | 81 / 19 |
-| heldout_unseen | offline | 4.3 | 9 | 5 / 16 | 23 / 9 |
+| heldout_unseen | offline | 4.3 | 6 | 3 / 10 | 24 / 8 |
 | heldout_unseen | online | 1.3 | 4 | 19 / 19 | 28 / 4 |
 
 Screenshots ([OCR-RESULTS.md](../prototype/eval/OCR-RESULTS.md)): median body character error 0.0 % (vision model) and 0.9 % (on-device), all visible links found, no scam screenshot called legit; verdict matches the expected one on 11 of 15 (13 of 15 when the same message is pasted as text).
@@ -740,15 +740,17 @@ After the announcement the caller hears nothing more from the guard. Everything 
 | 2 warning | orange card, vibration, reasons; whisper `pressure` | nothing |
 | 3 alarm | red card, chime, spoken whisper `handover` or `alarm`, button **End call** | nothing |
 
-**Whispers** are fixed, pre-recorded sentences per class and language, heard only on the member's own earpiece leg (not on speakerphone). Each starts with "only you can hear me". Nothing from the call (names, amounts, numbers, codes) is ever repeated by voice or on screen, model output is never spoken, and the guard never follows anything said in the call. At most 3 whispers per call, at least 8 s apart. The guard never says "scam" to the caller and never says "this call is safe" to the member: the best state is "no warning signs so far".
+**Whispers** are fixed, pre-recorded sentences per class and language, heard only on the member's own earpiece leg (not on speakerphone). They are short (about 3–4 s); the `pressure` whisper, usually the first, starts with "Only you can hear me". Texts: `prototype/data/calls/whispers.json`. Nothing from the call (names, amounts, numbers, codes) is ever repeated by voice or on screen, model output is never spoken, and the guard never follows anything said in the call. At most 3 whispers per call, at least 8 s apart. The guard never says "scam" to the caller and never says "this call is safe" to the member: the best state is "no warning signs so far".
 
 | Class | When | DE | EN |
 |---|---|---|---|
-| `pressure` | level rises to 2 | Nur Sie hören mich: Vorsicht. Die echte Polizei verlangt nie Geheimhaltung. Sie dürfen auflegen. | Only you can hear me: careful. Real police never ask for secrecy. You may hang up. |
-| `handover` | level rises to 3 with `fake_authority_money` or `call_cash_handover` | Nur Sie hören mich: Stopp, sehr wahrscheinlich Betrug. Die Polizei holt nie Geld ab. Legen Sie auf. | Only you can hear me: stop, this is very likely a scam. Police never collect money. Hang up. |
-| `alarm` | level rises to 3 otherwise | Nur Sie hören mich: Stopp, sehr wahrscheinlich Betrug. Geben Sie nichts heraus. Legen Sie auf. | Only you can hear me: stop, this is very likely a scam. Give nothing. Hang up. |
+| `pressure` | level rises to 2 | Nur Sie hören mich. Die echte Polizei verlangt nie Geheimhaltung. | Only you can hear me. Real police never ask for secrecy. |
+| `handover` | level rises to 3 with `fake_authority_money` or `call_cash_handover` | Stopp. Die Polizei holt nie Geld ab. Legen Sie auf. | Stop. Police never collect money. Hang up. |
+| `alarm` | level rises to 3 otherwise (e.g. a transfer or a code) | Stopp. Wahrscheinlich Betrug. Geben Sie nichts heraus. | Stop. This is likely a scam. Give nothing. |
 
-French and Italian whisper texts are in the page's call strings (`public/call-i18n.js`).
+French and Italian texts are in the same file; the whisper cards on the page use `public/call-i18n.js`.
+
+Why the warnings are private: in the demo call the caller hears the announcement and brushes it off as "just the phone company". A caller can talk over a public announcement; he cannot hear the whisper.
 
 After the call the member sees: "Well done. Do you want to report the call to TCS? Only the number and the caller's words are shared."
 
@@ -791,7 +793,9 @@ After the call the member sees: "Well done. Do you want to report the call to TC
 | `call_safe_account` | 3 | critical | "sicheres Konto", "safe account" |
 | `call_code_readout` | 2.5 | critical | "Lesen Sie mir den Code vor" |
 
-Existing signals also fire on calls, e.g. `fake_authority_money`, `remote_access_request`, `verification_code_request`, `gift_card_payment`, `urgency`, `known_type_match`.
+Existing signals also fire on calls, e.g. `fake_authority_money`, `remote_access_request`, `verification_code_request`, `gift_card_payment`, `money_transfer_request`, `urgency`, `known_type_match`.
+
+Critical for calls (`CALL_CRITICAL` in `src/engine/patterns-call.ts`, kept in sync with `public/call-guard-lib.js` by a test): `fake_authority_money`, `call_cash_handover`, `call_safe_account`, `call_code_readout`, `remote_access_request`, `gift_card_payment`, `verification_code_request`, `family_new_number_money`, `advance_fee` and, since 5 Dec, `money_transfer_request`, so a grandchild-shock call that asks for a transfer ("send me 9000 francs for the bail, don't tell anyone") reaches the alarm with the general `alarm` whisper. A money ask without a scam verdict ("could you send me 50 francs for the concert tickets?") stays a notice. Known gap: the French formal "Pouvez-vous me virer …" does not match the transfer cue. The set is read only for calls; text verdicts and the evaluation are unchanged.
 
 **Level (member page, `public/call-guard-lib.js`)**, computed after each caller turn from the cumulative check; it latches (never goes down during a call):
 
@@ -804,8 +808,10 @@ Dialect: speech recognisers usually output Standard German, which the rules read
 
 ### 17.6 The demo (simulated call)
 
-- **Member page:** an "Incoming call (demo)" card with **Answer with Call Guard**; `member.html?call=<id>` opens it ringing (on stage: `fake-police.en.stage`, English, the hackathon language). Choices: English, German and French stage cuts (about 30 s each) and the German full call (about 80 s). The panel shows the number, the claimed identity, the shield, the transcript (caller left, member right and greyed), a four-step risk meter (word and colour), "What we heard", the whisper card, and after the call the share preview with **Report to TCS** / **Don't report**. "Play without sound" runs the same timeline on a timer, whispers as cards.
-- **Scenario:** fake police, displayed number `+41 58 000 00 17` (a fictional range), claimed "Kantonspolizei Zürich" (French: "police cantonale vaudoise"); script sources in `prototype/data/calls/`, rendered audio and timelines in `prototype/public/calls/` (renderer `scripts/voice-call.ts`). Expected levels after the caller turns of the stage cut: 1 (police claim, gang story), 2 (secrecy, don't hang up), 3 (cash and jewellery pick-up).
+- **Member page:** an "Incoming call (demo)" card with **Answer with Call Guard**; `member.html?call=<id>` opens it ringing (on stage: `fake-police.en.stage`, English, the hackathon language). Choices: English, German and French stage cuts (at most 48 s each, enforced by `test/call-timeline.test.ts`) and the full calls (English about 90 s, German about 80 s). The panel shows the number, the claimed identity, the shield, the transcript (caller left, member right and greyed), a four-step risk meter (word and colour), "What we heard", the whisper card, and after the call the share preview with **Report to TCS** / **Don't report**. "Play without sound" runs the same timeline on a timer, whispers as cards.
+- **Scenario:** fake police, displayed number `+41 58 000 00 17` (a fictional range), claimed "Kantonspolizei Zürich" (French: "police cantonale vaudoise"); script sources in `prototype/data/calls/`, rendered audio and timelines in `prototype/public/calls/` (renderer `scripts/voice-call.ts`). Stage cut "the brush-off": the caller hears the announcement and waves it away ("Ignore that, it's just the phone company"), then the gang story with "someone at your bank is helping them", secrecy and "don't hang up", then the plain-clothes pick-up of cash and jewellery; the member ends the call ("That wasn't the phone company, Sergeant. That was my TCS Call Guard. My grandson set it up. I'll call 117 myself."), line cut, busy tone. English stage cut 47.9 s; German and French stage cuts the same story (47.9 s each); English full call 95 s; the German full call (82 s) keeps the earlier script. Expected levels after caller turns 2, 4, 6: 1 (police claim), 2 (secrecy + don't hang up, `pressure` whisper spoken), 3 (pick-up, `handover` whisper spoken); asserted by the `expect` arrays and a test that replays each script through the offline engine and `step()`. Wording rule for edits: before the pick-up turn the caller must not mention cash, valuables, withdrawals, transfers, couriers or a "safe account", or the meter skips a step.
 - **Timeline file** (`prototype/public/calls/<id>.timeline.json`): the contract between the audio and the page: `id`, `lang`, `audio`, `duration_ms`, `transcript_source: "script"`, `caller {number, claimed}`, `turns[]` (`speaker` system / guard / caller / member, `start_ms`, `end_ms`, `text`), `whisper_slots[]` (a whisper clip plays only inside a slot; outside it is a card) and `expect[]` (the levels a test asserts).
 - **Voices:** synthetic, produced once per turn with a text-to-speech service and mixed locally (phone-line filter on the caller). Whispers are separate clips played by the page, not baked into the call audio.
-- **Analyst side:** two call reports with the same displayed number join one campaign (wording similarity still links calls from other numbers). The campaign insight adds `caller_numbers` and `claimed_identities`; the console shows "☎ call", "Displayed number … · reported N× · can be faked". "Seed 2 earlier calls" in Demo control posts two earlier shared call reports, so the live report is the third and raises one burst alert.
+- **Analyst side:** two call reports with the same displayed number join one campaign (wording similarity still links calls from other numbers). The campaign insight adds `caller_numbers` and `claimed_identities`; the console shows "☎ call", "Displayed number … · reported N× · can be faked". "Seed 2 earlier calls" in Demo control posts two earlier shared call reports (`public/calls/seed-calls.json`), so the live report is the third and raises one burst alert; grouping by number needs no model, so this also works offline. The seed is a demo control: off on the public demo.
+- **Call campaigns in the analyst console** (since 5 Dec): for a campaign that is mostly calls, the "add new scam type" form suggests a plain English name from the signals, the same online and offline ("Phone scam posing as police to take money or valuables"), and drafts a **phone-call warning** for the early-warning feed (police, banks and TCS never collect cash, jewellery or cards at your door, never ask you to move money to a "safe account" or to keep a call secret; the number on your screen can be faked; hang up and call 117 yourself). Text campaigns keep the fingerprint name and the message warning. The campaign's languages prefer a clear word-count guess over the model's label, so an English call with Swiss names counts as EN.
+- **Confirmation for the reporting member:** after **Report to TCS**, the panel hands the stored report to the member page (`tcs:report-shared` event from `call-guard.js`, tracked by `member.js` like a shared message), so the member sees "Confirmed by TCS" once the analyst adds the type; the banner is on the member page behind the call panel.

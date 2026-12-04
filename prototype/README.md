@@ -159,9 +159,9 @@ Analyst loop (each split replayed as one mixed DE/FR/IT/EN stream, simulated ana
 
 | split | mode | campaigns per scam family | alerts | later variants recognised as their type | needed a human |
 |---|---|---:|---:|---:|---:|
-| dev | offline | 2.8 | 14 | 4 / 5 | 14 |
+| dev | offline | 2.6 | 5 | 3 / 4 | 7 |
 | dev | online | 1.6 | 19 | 9 / 10 | 19 |
-| heldout_unseen | offline | 4.3 | 9 | 5 / 16 | 9 |
+| heldout_unseen | offline | 4.3 | 6 | 3 / 10 | 8 |
 | heldout_unseen | online | 1.3 | 4 | 19 / 19 | 4 |
 
 ## Public hosting (optional protections)

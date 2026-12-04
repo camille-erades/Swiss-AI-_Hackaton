@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T17:25:36.643Z",
+  "generated_at": "2026-12-04T23:45:04.528Z",
   "engine_version": "0.2.0",
   "mode": "offline rules, no LLM, no network; links hidden in QR images not passed to the engine",
   "thresholds": {
@@ -792,16 +792,16 @@
   "analyst_loop": [
     {
       "grouping": {
-        "multilingual_campaigns": 10,
-        "campaigns_per_scam_family": 3.5,
-        "purity": 0.921
+        "multilingual_campaigns": 15,
+        "campaigns_per_scam_family": 3.2,
+        "purity": 0.926
       },
       "split": "train",
       "messages": 190,
-      "alerts": 33,
-      "types_added": 13,
-      "certified_safe": 20,
-      "campaigns": 103,
+      "alerts": 18,
+      "types_added": 16,
+      "certified_safe": 2,
+      "campaigns": 90,
       "families": [
         {
           "family": "advance-fee",
@@ -883,13 +883,13 @@
         {
           "family": "meta-verification",
           "n": 7,
-          "scam_before_type": 7,
+          "scam_before_type": 4,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": null,
-          "after_type": 0,
-          "recognised_after_type": 0,
-          "wrong_type": 4
+          "type_added_after": 4,
+          "after_type": 3,
+          "recognised_after_type": 2,
+          "wrong_type": 0
         },
         {
           "family": "parcel-fee",
@@ -938,12 +938,12 @@
         {
           "family": "survey-gift",
           "n": 8,
-          "scam_before_type": 7,
+          "scam_before_type": 5,
           "uncertain_before_type": 0,
           "legit_before_type": 0,
-          "type_added_after": 7,
-          "after_type": 1,
-          "recognised_after_type": 0,
+          "type_added_after": 5,
+          "after_type": 3,
+          "recognised_after_type": 1,
           "wrong_type": 0
         },
         {
@@ -962,22 +962,22 @@
       "non_scam_messages": 80,
       "counters": {
         "reports": 190,
-        "automatic": 157,
-        "needed_human": 33
+        "automatic": 170,
+        "needed_human": 20
       }
     },
     {
       "grouping": {
-        "multilingual_campaigns": 7,
-        "campaigns_per_scam_family": 2.8,
-        "purity": 0.98
+        "multilingual_campaigns": 11,
+        "campaigns_per_scam_family": 2.6,
+        "purity": 0.95
       },
       "split": "dev",
       "messages": 100,
-      "alerts": 14,
+      "alerts": 5,
       "types_added": 4,
-      "certified_safe": 10,
-      "campaigns": 72,
+      "certified_safe": 1,
+      "campaigns": 65,
       "families": [
         {
           "family": "advance-fee",
@@ -1071,11 +1071,11 @@
           "family": "parcel-fee",
           "n": 4,
           "scam_before_type": 1,
-          "uncertain_before_type": 1,
+          "uncertain_before_type": 2,
           "legit_before_type": 0,
-          "type_added_after": 2,
-          "after_type": 2,
-          "recognised_after_type": 1,
+          "type_added_after": 3,
+          "after_type": 1,
+          "recognised_after_type": 0,
           "wrong_type": 0
         },
         {
@@ -1138,8 +1138,8 @@
       "non_scam_messages": 40,
       "counters": {
         "reports": 100,
-        "automatic": 86,
-        "needed_human": 14
+        "automatic": 93,
+        "needed_human": 7
       }
     },
     {
@@ -1150,19 +1150,19 @@
       },
       "split": "heldout_unseen",
       "messages": 32,
-      "alerts": 9,
-      "types_added": 9,
+      "alerts": 6,
+      "types_added": 6,
       "certified_safe": 0,
       "campaigns": 17,
       "families": [
         {
           "family": "breakdown-verification-code",
           "n": 8,
-          "scam_before_type": 4,
+          "scam_before_type": 6,
           "uncertain_before_type": 1,
           "legit_before_type": 0,
-          "type_added_after": 5,
-          "after_type": 3,
+          "type_added_after": 7,
+          "after_type": 1,
           "recognised_after_type": 0,
           "wrong_type": 0
         },
@@ -1180,12 +1180,12 @@
         {
           "family": "qr-parking-payment",
           "n": 8,
-          "scam_before_type": 0,
-          "uncertain_before_type": 1,
+          "scam_before_type": 1,
+          "uncertain_before_type": 4,
           "legit_before_type": 0,
-          "type_added_after": 1,
-          "after_type": 7,
-          "recognised_after_type": 3,
+          "type_added_after": 5,
+          "after_type": 3,
+          "recognised_after_type": 1,
           "wrong_type": 0
         },
         {
@@ -1204,8 +1204,8 @@
       "non_scam_messages": 0,
       "counters": {
         "reports": 32,
-        "automatic": 23,
-        "needed_human": 9
+        "automatic": 24,
+        "needed_human": 8
       }
     }
   ]

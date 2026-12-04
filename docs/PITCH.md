@@ -97,7 +97,8 @@ If asked about limits: masking is pattern-based (a name outside a greeting or la
 
 **Title:** TCS Call Guard: demo today, pilot next
 
-- **Demo today (simulated):** a fake-police call (English on stage; German and French versions too) with synthetic voices and a transcript replayed from the script, labelled "Simulated call" on screen. The real engine checks every caller sentence: notice → warning → alarm, a whisper only the member hears, and the reported call joins the same campaign loop
+- **Demo today (simulated):** a fake-police call (English on stage; German and French versions too) with synthetic voices and a transcript replayed from the script, labelled "Simulated call" on screen. The caller hears the announcement and brushes it off: "Ignore that, it's just the phone company." The real engine checks every caller sentence: notice → warning → alarm, with two whispers only the member hears. Mrs Huber ends it: "That wasn't the phone company, Sergeant. That was my TCS Call Guard. My grandson set it up. I'll call 117 myself." The reported call joins the same campaign loop: third call from that number → one alert
+- **Why the warnings are private:** a scammer can talk over a public announcement; he cannot hear the whisper
 - **Pilot next:** one Swiss guard number per member; calls from unknown numbers are forwarded to it and the TCS app answers over mobile data. Contacts skipped, opt-out at any time (global, per contact, per call), fails open, never blocks a call, emergency numbers never touched, every call leg in Switzerland
 - **Scale:** a carrier partnership guards calls in the network, landlines included: no forwarding, no number per member
 - Production for messages: TCS-run link sandbox, Swiss hosting, native app Share target
@@ -113,7 +114,7 @@ If asked about limits: masking is pattern-based (a name outside a greeting or la
 | IT | Buongiorno. Questa chiamata è accompagnata dalla protezione chiamate del TCS: un'IA ascolta per prevenire le truffe. Nulla viene registrato. Se non è d'accordo, lo dica ora. |
 | EN | Hello. This call is accompanied by TCS Call Guard: an AI is listening to warn about scams. Nothing is recorded. If you do not agree, please say so now. |
 
-**Say:** "You saw the call guard in the demo: a simulated call, in English here and also in German and French, but real checks on every sentence the caller says. Next is a pilot: each member gets a Swiss guard number, unknown callers are forwarded to it, and the TCS app answers. Contacts are never listened to, the member can switch it off at any time, and if anything fails the call simply goes through. The caller is always told first: Swiss law protects calls unless everyone consents, so a lawyer reviews this before any pilot. And a scammer who hangs up at the announcement is already a success. At 1.6 million members, the route is a carrier partnership. Scan the code to try the message check yourself."
+**Say:** "You saw the call guard in the demo: a simulated call, in English here and also in German and French, but real checks on every sentence the caller says. The caller heard the announcement and said 'just the phone company'. That is why the warnings are private: he can talk over an announcement, but he cannot hear the whisper. Next is a pilot: each member gets a Swiss guard number, unknown callers are forwarded to it, and the TCS app answers. Contacts are never listened to, the member can switch it off at any time, and if anything fails the call simply goes through. The caller is always told first: Swiss law protects calls unless everyone consents, so a lawyer reviews this before any pilot. And a scammer who hangs up at the announcement is already a success. At 1.6 million members, the route is a carrier partnership. Scan the code to try the message check yourself."
 
 Details and sources: [SPEC.md §17](SPEC.md#17-call-guard-phone-calls), call step in [DEMO.md](DEMO.md#the-call-step-in-detail-215252).
 
@@ -129,7 +130,8 @@ As of 4 December, 23:35, on `main`:
 | Masking before storage and model calls (#39), 30-day retention (#41) | merged | slide 6 |
 | Real TCS sample counts (#40, re-run #48) | merged: 32 / 18 / 0 on 50 e-mails | slide 5 |
 | Member page in DE/FR/IT/EN (#47) | merged | slide 2 (mention if asked) |
-| Call Guard: call signals, simulated call panel, call campaigns + seed | in progress (5 Dec, night) | slide 7, demo 2:15–2:52 |
+| Call Guard: call signals, simulated call panel, call campaigns + seed (#50, #52, #53, #55, #57, #58), integration fixes (#59, #60) | merged; integration rehearsal 5 Dec 00:30 (counters 12 · 8 · 4 online, 12 · 11 · 1 offline) | slide 7, demo 1:45–3:00 |
+| Call Guard "brush-off" scripts (EN stage ≈ 47 s, EN full ≈ 90 s, DE/FR stage) | being rendered (5 Dec, night) | demo 1:45–3:00 |
 
 If RESULTS.md gets a newer real-sample run, update slide 5 from its "Real TCS samples" block.
 
@@ -145,7 +147,7 @@ If RESULTS.md gets a newer real-sample run, update slide 5 from its "Real TCS sa
 | Shared early warning, protecting reporters | 4, 6 |
 | Reliability, explaining uncertainty | 2, 5 |
 | Privacy | 6 |
-| Calls | 7 (and the live demo, 2:15–2:52) |
+| Calls | 7 (and the live demo, 1:45–3:00) |
 | Best Use of Apertus | 3, 6 |
 
 ## Q&A cheat sheet (2 minutes)
@@ -164,7 +166,8 @@ One line each; the full answers are in [DEMO.md → Q&A preparation](DEMO.md#qa-
 | "Why Apertus?" | Swiss, open, hostable by TCS; matched the other online model on held-out attacks (87.5 %, 0 false alarms). |
 | "Is the call real?" | No, and the screen says so: simulated call, synthetic voices, transcript replayed from the script. The checks on each caller sentence are real. |
 | "Is this legal?" | Art. 179bis StGB protects a call unless everyone on it consents, so the caller is always told first and can object; nothing is recorded. Whether an announcement is enough is unsettled: lawyer review before any pilot. Never "compliant". |
-| "Won't scammers just hang up?" | That's a success. Hang-ups right after the announcement, per number, are an early-warning signal without any content. |
+| "Won't scammers just hang up?" | That's a success. Hang-ups right after the announcement, per number, are an early-warning signal without any content. The ones who brush it off ("just the phone company") can't hear the whispers. |
+| "Does the call work on the hosted demo?" | Yes, it plays and escalates, and Report stores one call report. The ☎ ×3 burst needs the seeded earlier calls, which are a laptop demo control. |
 | "WhatsApp calls?" | Not coverable (they never pass the phone network). The guard warns when a caller asks to switch to WhatsApp. |
 | "Cost per member?" | Estimates from public list prices: about 2–4 Rp. per guarded minute plus about CHF 1 per member and month for the number; contacts not guarded. At scale: carrier partnership. |
 | "Links?" | Never opened; string checks today; TCS's own sandbox plugs into the existing interface. |

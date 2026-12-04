@@ -115,11 +115,11 @@ Each split is replayed as one mixed stream in time order through the full app (e
 
 | split | mode | messages | alerts | types added | certified safe | campaigns | multi-language campaigns | campaigns per scam family | campaign purity | later variants recognised as their type | scam variants given another family's type | genuine/ambiguous wrongly matched to a type | automatic / needed a human |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| train | offline | 190 | 33 | 13 | 20 | 103 | 10 | 3.5 | 92.1 % | 16 / 24 | 7 | 0 / 80 | 157 / 33 |
+| train | offline | 190 | 18 | 16 | 2 | 90 | 15 | 3.2 | 92.6 % | 19 / 29 | 3 | 0 / 80 | 170 / 20 |
 | train | online | 190 | 34 | 14 | 20 | 76 | 16 | 1.6 | 88.9 % | 41 / 47 | 16 | 0 / 80 | 156 / 34 |
-| dev | offline | 100 | 14 | 4 | 10 | 72 | 7 | 2.8 | 98.0 % | 4 / 5 | 0 | 0 / 40 | 86 / 14 |
+| dev | offline | 100 | 5 | 4 | 1 | 65 | 11 | 2.6 | 95.0 % | 3 / 4 | 0 | 0 / 40 | 93 / 7 |
 | dev | online | 100 | 19 | 9 | 10 | 52 | 14 | 1.6 | 90.0 % | 9 / 10 | 8 | 0 / 40 | 81 / 19 |
-| heldout_unseen | offline | 32 | 9 | 9 | 0 | 17 | 1 | 4.3 | 100.0 % | 5 / 16 | 0 | 0 / 0 | 23 / 9 |
+| heldout_unseen | offline | 32 | 6 | 6 | 0 | 17 | 1 | 4.3 | 100.0 % | 3 / 10 | 0 | 0 / 0 | 24 / 8 |
 | heldout_unseen | online | 32 | 4 | 4 | 0 | 5 | 4 | 1.3 | 100.0 % | 19 / 19 | 0 | 0 / 0 | 28 / 4 |
 
 Online, campaigns use the semantic similarity of `src/engine/llmSemantic.ts` (mean of the cosines of the multilingual text embedding and of the embedding of the LLM's English fingerprint; thresholds tuned on train pairs only), so DE/FR/IT/EN variants of one wave share a campaign and reach the burst alert sooner: fewer campaigns per family, more types added early, and many more later variants recognised automatically. Known limitation: neighbouring families that mean almost the same thing (fake TCS renewal vs fake ETI cover, fake Meta verification vs fake bank lock) end up in one campaign, so the type created from it also catches the neighbour ("another family's type"). The offline mode shows the same pairs, but less often.
@@ -342,12 +342,12 @@ Hidden truth: 0 of 32 real scams called "legit"; 0 of 0 genuine messages called 
 | eti-travel-insurance | 7 | 7 / 0 / 0 | 7 | 0 / 0 | 0 |
 | fake-invoice | 7 | 4 / 0 / 0 | 4 | 3 / 3 | 0 |
 | investment | 6 | 5 / 0 / 0 | 5 | 0 / 1 | 0 |
-| meta-verification | 7 | 7 / 0 / 0 | never | 0 / 0 | 4 |
+| meta-verification | 7 | 4 / 0 / 0 | 4 | 2 / 3 | 0 |
 | parcel-fee | 8 | 8 / 0 / 0 | 8 | 0 / 0 | 0 |
 | parking-fine | 7 | 3 / 0 / 0 | 3 | 1 / 4 | 0 |
 | prize-giveaway | 9 | 9 / 0 / 0 | 9 | 0 / 0 | 0 |
 | roadside-refund | 8 | 6 / 0 / 0 | 6 | 1 / 2 | 0 |
-| survey-gift | 8 | 7 / 0 / 0 | 7 | 0 / 1 | 0 |
+| survey-gift | 8 | 5 / 0 / 0 | 5 | 1 / 3 | 0 |
 | tcs-membership-renewal | 10 | 10 / 0 / 0 | never | 0 / 0 | 3 |
 
 ### Analyst loop, dev (offline)
@@ -362,7 +362,7 @@ Hidden truth: 0 of 32 real scams called "legit"; 0 of 0 genuine messages called 
 | fake-invoice | 4 | 4 / 0 / 0 | never | 0 / 0 | 0 |
 | investment | 3 | 3 / 0 / 0 | never | 0 / 0 | 0 |
 | meta-verification | 3 | 3 / 0 / 0 | never | 0 / 0 | 0 |
-| parcel-fee | 4 | 1 / 1 / 0 | 2 | 1 / 2 | 0 |
+| parcel-fee | 4 | 1 / 2 / 0 | 3 | 0 / 1 | 0 |
 | parking-fine | 4 | 4 / 0 / 0 | never | 0 / 0 | 0 |
 | prize-giveaway | 5 | 4 / 0 / 0 | 4 | 1 / 1 | 0 |
 | roadside-refund | 5 | 5 / 0 / 0 | never | 0 / 0 | 0 |
@@ -373,9 +373,9 @@ Hidden truth: 0 of 32 real scams called "legit"; 0 of 0 genuine messages called 
 
 | scam family | n | before its type: scam / can't tell / legit | type added after n-th variant | later variants recognised as that type | wrong type |
 |---|---:|---:|---:|---:|---:|
-| breakdown-verification-code | 8 | 4 / 1 / 0 | 5 | 0 / 3 | 0 |
+| breakdown-verification-code | 8 | 6 / 1 / 0 | 7 | 0 / 1 | 0 |
 | echarging-card-refund | 8 | 6 / 0 / 0 | 6 | 1 / 2 | 0 |
-| qr-parking-payment | 8 | 0 / 1 / 0 | 1 | 3 / 7 | 0 |
+| qr-parking-payment | 8 | 1 / 4 / 0 | 5 | 1 / 3 | 0 |
 | vignette-bazg-fine | 8 | 4 / 0 / 0 | 4 | 1 / 4 | 0 |
 
 ### Analyst loop, train (online)
