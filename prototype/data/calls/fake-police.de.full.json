@@ -1,0 +1,48 @@
+{
+  "id": "fake-police.de.full",
+  "lang": "de",
+  "variant": "full",
+  "caller": { "number": "+41 58 000 00 17", "claimed": "Kantonspolizei Zürich" },
+  "turns": [
+    { "i": 0, "speaker": "system", "kind": "ring", "ms": 2000 },
+    { "i": 1, "speaker": "guard", "kind": "announcement", "audience": "both", "gap_before_ms": 100,
+      "text": "Grüezi. Dieser Anruf wird vom TCS Anrufschutz begleitet: Eine KI hört mit, um vor Betrug zu warnen. Es wird nichts aufgezeichnet. Wenn Sie das nicht möchten, sagen Sie es bitte jetzt.",
+      "gloss_en": "Hello. This call is accompanied by TCS Call Guard: an AI is listening to warn about scams. Nothing is recorded. If you do not agree, please say so now." },
+    { "i": 2, "speaker": "caller", "kind": "speech", "gap_before_ms": 1200,
+      "text": "Grüezi Frau Huber, hier spricht Wachtmeister Keller von der Kantonspolizei Zürich. Es geht um Ihre Sicherheit.",
+      "gloss_en": "Hello Mrs Huber, this is Sergeant Keller of the Zurich cantonal police. It is about your safety." },
+    { "i": 3, "speaker": "member", "kind": "speech", "gap_before_ms": 500,
+      "text": "Von der Polizei? Ist etwas passiert?",
+      "gloss_en": "The police? Has something happened?" },
+    { "i": 4, "speaker": "caller", "kind": "speech", "gap_before_ms": 400,
+      "text": "Wir haben heute Nacht eine Einbrecherbande festgenommen. Bei den Tätern lag eine Liste mit Ihrem Namen und Ihrer Adresse. Ihr Erspartes ist auf der Bank nicht mehr sicher.",
+      "gloss_en": "Last night we arrested a gang of burglars. They had a list with your name and address. Your savings are no longer safe at the bank." },
+    { "i": 5, "speaker": "member", "kind": "speech", "gap_before_ms": 500,
+      "text": "Um Himmels willen.",
+      "gloss_en": "Good heavens." },
+    { "i": 6, "speaker": "caller", "kind": "speech", "gap_before_ms": 400,
+      "text": "Schauen Sie auf Ihr Display: Dort steht die Nummer der Kantonspolizei. Wichtig: Sprechen Sie mit niemandem darüber, auch nicht mit Ihrer Bank. Ein Bankmitarbeiter gehört zur Bande. Und legen Sie bitte nicht auf.",
+      "gloss_en": "Look at your display: it shows the number of the cantonal police. Important: do not talk to anyone about this, not even your bank. A bank employee is part of the gang. And please do not hang up." },
+    { "i": 7, "speaker": "member", "kind": "speech", "gap_before_ms": 300,
+      "text": "Gut … und was soll ich jetzt tun?",
+      "gloss_en": "All right … and what should I do now?" },
+    { "i": 8, "speaker": "caller", "kind": "speech", "gap_before_ms": 400,
+      "text": "Heben Sie heute noch Ihr Bargeld ab und legen Sie Schmuck und Wertsachen bereit. Ein Kollege in Zivil holt alles in einer Stunde bei Ihnen ab und bringt es in Sicherheit.",
+      "gloss_en": "Withdraw your cash today and get your jewellery and valuables ready. A plain-clothes colleague will collect everything from you in an hour and take it to safety." },
+    { "i": 9, "speaker": "member", "kind": "speech", "gap_before_ms": 300,
+      "text": "Moment. Mein Telefon warnt mich gerade. Die Polizei holt kein Geld ab. Ich lege jetzt auf und rufe selber die 117 an.",
+      "gloss_en": "Wait. My phone is warning me. The police do not collect money. I am hanging up now and will call 117 myself." },
+    { "i": 10, "speaker": "caller", "kind": "speech", "gap_before_ms": 250, "cut": true,
+      "text": "Frau Huber, warten Sie, legen Sie nicht auf —",
+      "gloss_en": "Mrs Huber, wait, don't hang up —" }
+  ],
+  "whisper_slots": [
+    { "after_turn": 6, "class": "pressure", "gap_ms": 5000 },
+    { "after_turn": 8, "class": "handover", "gap_ms": 6000 }
+  ],
+  "end": "line-cut",
+  "expect": [
+    { "after_turn": 2, "level": 1 }, { "after_turn": 4, "level": 1 },
+    { "after_turn": 6, "level": 2 }, { "after_turn": 8, "level": 3 }
+  ]
+}

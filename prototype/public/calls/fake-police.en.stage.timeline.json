@@ -1,0 +1,158 @@
+{
+  "id": "fake-police.en.stage",
+  "lang": "en",
+  "variant": "stage",
+  "audio": "calls/fake-police.en.stage.mp3",
+  "duration_ms": 30860,
+  "transcript_source": "script",
+  "voices": "synthetic (local fallback voices)",
+  "caller": {
+    "number": "+41 58 000 00 17",
+    "claimed": "Kantonspolizei Zürich"
+  },
+  "turns": [
+    {
+      "i": 0,
+      "speaker": "system",
+      "kind": "ring",
+      "start_ms": 0,
+      "end_ms": 1000,
+      "text": ""
+    },
+    {
+      "i": 1,
+      "speaker": "guard",
+      "kind": "announcement",
+      "audience": "both",
+      "start_ms": 1100,
+      "end_ms": 7740,
+      "text": "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, please say so now."
+    },
+    {
+      "i": 2,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 8140,
+      "end_ms": 14364,
+      "text": "Hello Mrs Huber, this is police officer Keller from the Kantonspolizei Zürich. We have arrested a gang, and your name was on their list."
+    },
+    {
+      "i": 3,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 14714,
+      "end_ms": 18094,
+      "text": "Don't tell anyone about this, not even your bank. And don't hang up."
+    },
+    {
+      "i": 4,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 18444,
+      "end_ms": 21787,
+      "text": "A colleague in plain clothes will come by today to pick up your cash and your jewellery."
+    },
+    {
+      "i": 5,
+      "speaker": "member",
+      "kind": "speech",
+      "start_ms": 29617,
+      "end_ms": 30535,
+      "text": "I'm hanging up."
+    }
+  ],
+  "whisper_slots": [
+    {
+      "after_turn": 4,
+      "class": "handover",
+      "start_ms": 21937,
+      "max_ms": 7680
+    }
+  ],
+  "whispers": {
+    "pressure": {
+      "audio": "calls/whisper/pressure.en.mp3",
+      "duration_ms": 6330
+    },
+    "handover": {
+      "audio": "calls/whisper/handover.en.mp3",
+      "duration_ms": 7030
+    },
+    "alarm": {
+      "audio": "calls/whisper/alarm.en.mp3",
+      "duration_ms": 6250
+    }
+  },
+  "whispers_by_lang": {
+    "de": {
+      "pressure": {
+        "audio": "calls/whisper/pressure.de.mp3",
+        "duration_ms": 7290
+      },
+      "handover": {
+        "audio": "calls/whisper/handover.de.mp3",
+        "duration_ms": 7350
+      },
+      "alarm": {
+        "audio": "calls/whisper/alarm.de.mp3",
+        "duration_ms": 7010
+      }
+    },
+    "fr": {
+      "pressure": {
+        "audio": "calls/whisper/pressure.fr.mp3",
+        "duration_ms": 7130
+      },
+      "handover": {
+        "audio": "calls/whisper/handover.fr.mp3",
+        "duration_ms": 8490
+      },
+      "alarm": {
+        "audio": "calls/whisper/alarm.fr.mp3",
+        "duration_ms": 7140
+      }
+    },
+    "it": {
+      "pressure": {
+        "audio": "calls/whisper/pressure.it.mp3",
+        "duration_ms": 6620
+      },
+      "handover": {
+        "audio": "calls/whisper/handover.it.mp3",
+        "duration_ms": 7760
+      },
+      "alarm": {
+        "audio": "calls/whisper/alarm.it.mp3",
+        "duration_ms": 6760
+      }
+    },
+    "en": {
+      "pressure": {
+        "audio": "calls/whisper/pressure.en.mp3",
+        "duration_ms": 6330
+      },
+      "handover": {
+        "audio": "calls/whisper/handover.en.mp3",
+        "duration_ms": 7030
+      },
+      "alarm": {
+        "audio": "calls/whisper/alarm.en.mp3",
+        "duration_ms": 6250
+      }
+    }
+  },
+  "expect": [
+    {
+      "after_turn": 2,
+      "level": 1
+    },
+    {
+      "after_turn": 3,
+      "level": 2
+    },
+    {
+      "after_turn": 4,
+      "level": 3
+    }
+  ]
+}
