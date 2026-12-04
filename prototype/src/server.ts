@@ -15,6 +15,7 @@ import { parseMultipart } from './multipart.ts';
 import { llmMode } from './engine/llm.ts';
 import { simulatorRoutes } from './simulator/routes.ts';
 import { ocrMode } from './engine/ocr.ts';
+import { analystRoutes } from './analyst/routes.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const PROTOTYPE_DIR = resolve(HERE, '..');
@@ -135,6 +136,8 @@ export function createApp(svc: Service): Server {
     ['GET', /^\/api\/stats$/, async () => [200, svc.counters()]],
     // Attack simulator + demo reset (workstream F): POST /api/simulate, GET /api/simulate/status, POST /api/demo/reset
     ...simulatorRoutes(svc),
+    // Analyst console helpers (read-only): GET /api/signals, GET /api/campaigns/:id/insight
+    ...analystRoutes(svc),
   ];
 
   return createServer(async (req, res) => {
