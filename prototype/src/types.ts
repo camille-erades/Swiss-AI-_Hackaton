@@ -2,7 +2,12 @@
 // UI (workstream A), campaigns (C), analyst console (D) and the engine (B) all use these.
 // Keep this file free of runtime code: it is imported with `import type` only.
 
-export type Channel = 'email' | 'whatsapp' | 'sms' | 'instagram' | 'other';
+/**
+ * 'call' = TCS Call Guard: `text` is the caller's words so far (one turn per line), `sender.handle_or_number`
+ * the displayed number (can be faked), `sender.name` the claimed identity. A call is never "legit"; for a call
+ * only an explicit `share_with_tcs: true` shares the report (omitted = private check, rules only).
+ */
+export type Channel = 'email' | 'whatsapp' | 'sms' | 'instagram' | 'call' | 'other';
 export type VerdictLabel = 'scam' | 'legit' | 'uncertain';
 
 /** A link found in a message. `href` is hostile data: never fetch it, never render it as a clickable link. */
@@ -74,6 +79,7 @@ export interface ReportInput {
   /**
    * "Share with TCS" switch. Only an explicit `false` makes a private check: verdict for the member
    * only, nothing stored, grouped, alerted, counted or added to the feed. Omitted = shared.
+   * Exception: on channel 'call' only an explicit `true` shares; omitted = private.
    */
   share_with_tcs?: boolean;
   /** Optional ISO timestamp of when the message was received (used for "expired offer" checks). */
