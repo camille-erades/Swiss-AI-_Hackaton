@@ -96,6 +96,30 @@ const NEGATION = /\b(never|will not ask|won't ask|do not (click|reply|share|give
 const NEVER_ASK = /\b(never ask|will never|nie (nach|per)|fragt nie|fragen (sie )?nie|niemals nach|ne (vous )?(demande|demandons|demandera) jamais|jamais (vos|votre|de)|non (chiede|chiediamo|chiedera) mai|mai (i|il|la|le|codici|password))\b/;
 const OWN_APP = /\b(in (the|your) [\w-]*\s?app|in der [\w-]*\s?app|open the [\w-]*\s?app|offnen sie (die )?[\w-]*\s?app|dans l'(app|application)|ouvrez l'(app|application)|nell'(app|applicazione)|apra l'(app|applicazione)|directly in|direkt in der|directement dans|direttamente nell)\b/;
 
+// A negation ("TCS never asks for codes") switches off the request rules only for its own clause. A later
+// clause of the same sentence that issues its own request ("…, but send us the code back") still counts.
+// Clauses that start with "or / and / nor" continue the negated list ("never your code, or your password").
+const CLAUSE_SPLIT = /\s*[,;]\s*|\s+[-–—]\s+|\s+(?=\b(?:but|however|instead|aber|jedoch|sondern|doch|mais|cependant|pourtant|ma|pero|tuttavia|invece)\b)/;
+const LIST_CONTINUATION = /^(or|and|nor|oder|und|noch|weder|ou|et|ni|o|e|ne|né)\b/;
+const REQUEST_VERB = /\b(send|forward|reply|respond|enter|confirm|update|verify|validate|pay|provide|give|share|log ?in|sign ?in|click|tap|type|text|write|tell|senden|schicken|geben|bestatigen|aktualisieren|eingeben|verifizieren|zahlen|bezahlen|begleichen|antworten|klicken|tippen|teilen|mitteilen|schreiben|nennen|ubermitteln|anmelden|envoy|confirm|saisiss|indiqu|pay|regl|cliqu|communiqu|donnez|donner|repond|renvoy|transmet|ecriv|connect|invi|conferm|aggiorn|inserisc|pag|clicc|comunic|rispond|fornisc|mand|scriv|accedi|verific)\w*/;
+
+/** The parts of the text the request rules look at: every sentence, minus clauses that a negation switches off. */
+function positiveParts(sentences: string[]): string[] {
+  const out: string[] = [];
+  for (const s of sentences) {
+    if (!NEGATION.test(s)) {
+      out.push(s);
+      continue;
+    }
+    for (const raw of s.split(CLAUSE_SPLIT)) {
+      const c = raw.trim();
+      if (!c || NEGATION.test(c) || LIST_CONTINUATION.test(c) || !REQUEST_VERB.test(c)) continue;
+      out.push(c);
+    }
+  }
+  return out;
+}
+
 function anyMatch(list: Rx, s: string): RegExpMatchArray | null {
   for (const re of list) {
     const m = s.match(re);
@@ -150,7 +174,7 @@ export function contentChecks(p: ParsedMessage, opts: ContentOptions): Hit[] {
   };
   const full = normalizeForMatch(`${p.subject}\n${p.body_clean}`);
   const sentences = splitSentences(full);
-  const positive = sentences.filter((s) => !NEGATION.test(s));
+  const positive = positiveParts(sentences);
   const posText = positive.join('\n');
 
   const u = anyMatch(URGENCY, full);

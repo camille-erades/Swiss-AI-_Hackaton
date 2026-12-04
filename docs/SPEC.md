@@ -135,7 +135,7 @@ Status: **I** = Implemented, **P** = Partial, **Pl** = Planned.
 | FR-12 | Offline wording rules in DE/FR/IT/EN (urgency, threats, card / login / code / personal-data requests, payment by link, prizes, refunds, fines, invoices, …) | I | `engine/content.ts` |
 | FR-13 | Optional LLM wording check, combined with capped weight | I (needs an endpoint) | `engine/llm.ts`, `llmCombine.ts` |
 | FR-14 | Verdict `scam` / `legit` / `uncertain` with confidence, plain-language English reasons, signal ids and score | I | `engine/index.ts` |
-| FR-15 | "Legit" only with a verified official sender; otherwise "can't tell" | I | `engine/index.ts` `decide()` |
+| FR-15 | "Legit" only with a verified official sender and no request for a code, card, credentials, fee or personal data; otherwise "can't tell" | I | `engine/index.ts` `decide()` |
 | FR-16 | Link sandbox through `LinkReputationProvider` | P (interface only, section 9) | `engine/providers.ts` |
 | FR-17 | Recognise analyst-defined scam types (examples, keywords, signals; across languages when online) | I | `engine/knownTypes.ts` |
 
@@ -385,9 +385,12 @@ Each signal has a weight and a plain-language English reason (`src/engine/signal
 | score ≥ **3** | `scam` | min(0.99, 0.6 + (score − 3) × 0.08) |
 | score ≤ **0.5** and a verified official sender (domain + authentication, official number, or official handle) | `legit` | min(0.97, 0.6 + (0.5 − score) × 0.1) |
 | same as above, but two screenshot readers disagreed | `uncertain` | 0.45 |
+| same as above, but the message **asks for something sensitive** (see below) | `uncertain` | 0.5 |
 | anything else (the **"can't tell" band**, 0.5 < score < 3, or no official sender) | `uncertain` | 0.35 to 0.6: highest in the middle of the band, lowest near the thresholds |
 
 Consequences: a message is never called legitimate on wording alone, only with a verified official sender. A scam verdict needs several independent signals or a known type.
+
+**No "legit" with a request (since 2026-12-04).** A typed SMS sender id ("TCS"), a display name or pasted `Authentication-Results` headers can be spoofed, so a message that asks for a verification code, a small fee, personal data, an advance-fee reply or a payment through a non-official link is at best `uncertain`, whatever the sender evidence and whatever the LLM says. Log-in and card wording (`credential_request`, `payment_card_request`) blocks "legit" too, unless the message only sends you to the official app or to official links ("log in as usual through our app"). A negation ("TCS never asks for codes") switches off the request rules only for its own clause: "…never asks for passwords, but send us the code back" still counts as a code request (`engine/content.ts` `positiveParts`).
 
 ### 8.4 LLM weighting and cap
 
