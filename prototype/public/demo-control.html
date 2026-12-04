@@ -191,7 +191,9 @@
       cell(tr, m.handled_by, 'hide-sm');
       tb.appendChild(tr);
     }
-    $('b-wave').disabled = $('b-next').disabled = !p;
+    // "Send wave" also works first (the member pasted the first message on the member page);
+    // "Send next variant" needs a plan.
+    $('b-next').disabled = !p;
     if (s.running) $('state').textContent = 'Sending… ' + s.queued + ' left';
     else if (/^Sending… \d+ left$/.test($('state').textContent)) $('state').textContent = 'Wave sent.';
   }
