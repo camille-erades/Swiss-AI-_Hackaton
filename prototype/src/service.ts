@@ -232,7 +232,12 @@ export function createService(deps: ServiceDeps) {
     return Object.values(store.data.reports).sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
 
-  return { submitReport, getReport, listAlerts, addType, certifyCampaign, feed, counters, listCampaigns, getCampaign, listReports, types };
+  /** Clear all reports, campaigns, types, alerts and the feed (demo reset; used by POST /api/demo/reset). */
+  function reset(): void {
+    store.reset();
+  }
+
+  return { submitReport, getReport, listAlerts, addType, certifyCampaign, feed, counters, listCampaigns, getCampaign, listReports, types, reset };
 }
 
 export type Service = ReturnType<typeof createService>;
