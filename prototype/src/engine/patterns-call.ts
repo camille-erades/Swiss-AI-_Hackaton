@@ -30,6 +30,7 @@ export const CALL_CRITICAL = new Set<string>([
   'verification_code_request',
   'family_new_number_money',
   'advance_fee',
+  'money_transfer_request',
 ]);
 
 /** Pressure tactics of a call: two of them make a warning (level 2). */

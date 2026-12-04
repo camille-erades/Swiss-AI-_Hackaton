@@ -308,6 +308,28 @@ for (const file of timelines) {
   });
 }
 
+test('a scam call that asks for a money transfer reaches the alarm (money_transfer_request is critical)', async () => {
+  assert.ok(CALL_CRITICAL.has('money_transfer_request'));
+  const shock = [
+    "Grandma, it's me. Your grandson had an accident, he was arrested. Could you send me 9000 francs for the bail today? Don't tell anyone, and don't hang up.",
+    'Oma, ich bin es. Dein Enkel hatte einen Unfall und ist verhaftet. Kannst du mir 9000 Franken schicken für die Kaution?',
+    "Mamie, c'est moi. Ton petit-fils a eu un accident, il est arrêté. Peux-tu me virer 9000 francs pour la caution ?",
+  ];
+  for (const text of shock) {
+    const v = await check(text, { name: 'unknown' });
+    assert.equal(v.verdict, 'scam', text);
+    assert.ok(v.signals.includes('money_transfer_request'), text);
+    assert.equal(rawLevel(v), 3, text);
+    const r = step(initialState(), v, 0);
+    assert.equal(r.level, 3);
+    assert.equal(r.whisperClass, 'alarm', 'no police hand-over: the general alarm whisper');
+  }
+  // A money ask alone (no scam verdict) stays a notice: friends do ask for money.
+  const plain = await check('Could you send me 50 francs for the concert tickets?', { name: 'unknown' });
+  assert.notEqual(plain.verdict, 'scam');
+  assert.ok(rawLevel(plain) <= 1);
+});
+
 test('the two seeded earlier calls are scams with a critical signal', async () => {
   const seeds = [
     'Guten Tag, hier ist die Staatsanwaltschaft Zürich zusammen mit der Kantonspolizei. Ihre Bankdaten wurden bei Betrügern gefunden. Ein Beamter in Zivil holt noch heute Ihr Bargeld und Ihren Schmuck zur Sicherung ab. Sagen Sie niemandem etwas davon.',

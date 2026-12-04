@@ -12,6 +12,7 @@ export const CRITICAL = new Set([
   'verification_code_request',
   'family_new_number_money',
   'advance_fee',
+  'money_transfer_request',
 ]);
 
 export const PRESSURE = new Set([
