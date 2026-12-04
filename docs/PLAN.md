@@ -38,8 +38,9 @@ TCS challenge "Building Switzerland's Collective Digital Defense". A member shar
 - Merge into `main` only via pull request; small PRs, at least every 1–2 hours; `main` must always run (`npm test` passes).
 - Before opening a PR: `git fetch origin` and `git rebase origin/main`.
 - Each person owns their folders; a PR touching only your own folders can be merged by you once tests pass.
-- Shared files (`prototype/src/types.ts`, `package.json`, server routes, `prototype/public/` shared parts, `.env.example`): additive changes may be merged without approval if (1) they only add — new files, routes or optional fields, at most a few registration lines, nothing existing renamed, removed or changed in behaviour; (2) all tests pass; (3) the PR title starts with `[shared]` and lists the shared files changed; (4) the author posts a one-line note in the team chat. Changes to existing behaviour or existing type shapes need one teammate's approval.
+- Shared files (`prototype/src/types.ts`, `package.json`, server routes, `prototype/public/` shared parts, `.env.example`): additive changes may be merged without approval if (1) they only add — new files, routes or optional fields, at most a few registration lines, nothing existing renamed, removed or changed in behaviour; (2) all tests pass; (3) the PR title starts with `[shared]` and lists the shared files changed; (4) the author posts a one-line note in the Team updates issue #12. Changes to existing behaviour or existing type shapes need one teammate's approval.
 - Never force-push to `main`; never commit keys, `.env` files or real TCS samples.
+- Communication: we work remotely and only on GitHub; announcements go to the Team updates issue #12; questions about a PR go in the PR.
 
 ## 4. Team & roles
 
