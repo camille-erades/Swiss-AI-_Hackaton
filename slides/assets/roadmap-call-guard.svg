@@ -17,21 +17,20 @@
   <g font-size="17" fill="#1b2430">
     <rect x="60" y="145" width="480" height="270" rx="18" fill="#eef4fb" stroke="#1f5fae" stroke-width="2"/>
     <text x="84" y="183" font-size="23" font-weight="800" fill="#1f5fae">Today · prototype</text>
-    <text x="84" y="220">• Messages, e-mails, screenshots</text>
+    <text x="84" y="220">• Messages, e-mails, screenshots · DE/FR/IT/EN</text>
     <text x="84" y="250">• Rules + bounded Apertus wording check</text>
-    <text x="84" y="280">• Campaigns DE/FR/IT/EN, analyst loop</text>
-    <text x="84" y="310">• No account, no cookie, no IP log</text>
-    <text x="84" y="340">• Link sandbox: interface only</text>
-    <text x="84" y="370">• Hosted demo on Hugging Face</text>
+    <text x="84" y="280">• Investigator agent for unclear cases</text>
+    <text x="84" y="310">• Campaigns, analyst loop with a human gate</text>
+    <text x="84" y="340">• Masking before storage, 30-day retention</text>
+    <text x="84" y="370">• Link sandbox: interface only</text>
 
     <rect x="560" y="145" width="480" height="270" rx="18" fill="#f3eefb" stroke="#6a3fb5" stroke-width="2"/>
     <text x="584" y="183" font-size="23" font-weight="800" fill="#4a2a85">Pilot with TCS</text>
-    <text x="584" y="220">• Measure on real TCS samples, counts only</text>
+    <text x="584" y="220">• More real TCS samples, counts only</text>
     <text x="584" y="250">• TCS-run link sandbox behind the interface</text>
-    <text x="584" y="280">• Mask names and numbers before storage,</text>
-    <text x="584" y="304">  retention limit</text>
-    <text x="584" y="334">• Second reviewer + audit log for new types</text>
-    <text x="584" y="364">• AI call guard pilot (cloud telephony)</text>
+    <text x="584" y="280">• Tune the investigator on real "can't tell"</text>
+    <text x="584" y="310">• Second reviewer + audit log for new types</text>
+    <text x="584" y="340">• AI call guard pilot (cloud telephony)</text>
 
     <rect x="1060" y="145" width="480" height="270" rx="18" fill="#f1f8f1" stroke="#2e7d32" stroke-width="2"/>
     <text x="1084" y="183" font-size="23" font-weight="800" fill="#1b5e20">Production</text>

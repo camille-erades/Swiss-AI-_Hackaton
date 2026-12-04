@@ -44,10 +44,10 @@
       <text x="345" y="472" font-weight="700">Screenshot reading</text>
       <text x="345" y="496" font-size="16" fill="#5b6675">text and links read from the picture</text>
 
-      <rect x="325" y="520" width="380" height="96" rx="12" fill="#ffffff" stroke="#1f5fae" stroke-width="2" stroke-dasharray="8 6"/>
-      <text x="345" y="552" font-weight="700">Investigator</text>
-      <text x="345" y="576" font-size="16" fill="#5b6675">unclear cases only: a few bounded steps</text>
-      <text x="345" y="598" font-size="16" fill="#5b6675">(sender, links, similar campaigns)</text>
+      <rect x="325" y="520" width="380" height="96" rx="12" fill="#ffffff" stroke="#1f5fae" stroke-width="2"/>
+      <text x="345" y="552" font-weight="700">Investigator agent</text>
+      <text x="345" y="576" font-size="16" fill="#5b6675">unclear cases only: up to 4 tool steps,</text>
+      <text x="345" y="598" font-size="16" fill="#5b6675">trace shown, never answers "legit"</text>
     </g>
   </g>
   <line x1="730" y1="390" x2="782" y2="390" stroke="#5b6675" stroke-width="3" marker-end="url(#arr)"/>

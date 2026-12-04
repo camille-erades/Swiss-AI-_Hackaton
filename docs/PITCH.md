@@ -41,10 +41,12 @@ Wording rules for every slide and answer (from the review committee):
 **Title:** Automatic for known patterns. A human only for new types.
 
 - Checks: sender, links (never opened), wording (auditable rules + bounded Apertus check), screenshot reading
-- Unclear cases: an investigator agent takes a few bounded extra steps (**say "next" unless it has merged; see the status note below**)
+- Unclear cases: an **investigator agent** picks up to 4 tool steps (sender, links, a focused wording question, known types, similar campaigns), shows its trace as "How we checked", and can never answer "legit"
 - Reports group into campaigns across DE/FR/IT/EN; a TCS analyst is alerted only for a new type
 
-**Say:** "Each message goes through automatic checks: the sender, the links, which we never open, the wording with auditable rules plus a bounded check by Apertus, the Swiss open model, and the text read from a screenshot. Reports from many members are grouped into campaigns across languages. Only when a new type of scam appears is a TCS analyst alerted. They add the type once, and the loop closes."
+**Say:** "Each message goes through automatic checks: the sender, the links, which we never open, the wording with auditable rules plus a bounded check by Apertus, the Swiss open model, and the text read from a screenshot. When the answer is still unclear, an investigator agent takes over: it chooses up to four checks, shows the member how it checked, and it can never declare a message legitimate. Reports from many members are grouped into campaigns across languages. Only when a new type of scam appears is a TCS analyst alerted. They add the type once, and the loop closes."
+
+Demo: the investigator is on only with `INVESTIGATOR=on` (see [DEMO.md](DEMO.md) setup); check that it is on before the slot.
 
 ## Slide 4: The loop with a human gate (1:20–1:50)
 
@@ -65,11 +67,11 @@ Wording rules for every slide and answer (from the review committee):
 
 **Title:** Measured on real TCS samples, then on held-out attacks
 
-- Real TCS samples: **<to be filled from RESULTS.md 'Real TCS samples'>** (counts only: scam / can't tell / no warning signs; samples never leave the isolated environment)
+- 50 real phishing e-mails from TCS, rules only: **32 likely scam, 18 can't tell, 0 called legitimate** (counts only; the samples never left an isolated runner)
 - Synthetic, 4 languages: new waves of known scams **98 %** with rules only, **99 %** with Apertus, **0 false alarms** on genuine messages
 - 4 scam families never seen while building: **87.5 %** caught, the rest "can't tell", **none** called legitimate
 
-**Say:** "First, TCS's own samples: [counts]. We report counts only, because the samples contain personal data. Then our synthetic test set in four languages, which tests the pipeline, not real-world accuracy: no false alarms on genuine messages, and on attack types we never saw while building, every scam was either caught or marked 'can't tell'."
+**Say:** "First, TCS's own samples: 50 real phishing e-mails, offline rules only, no AI. 32 flagged as scam, 18 'can't tell', and not one called legitimate. Most of the 18 ask for nothing sensitive in the text, which is exactly what the Apertus check and the investigator are for. We report counts only, because the samples contain personal data. Then our synthetic test set in four languages, which tests the pipeline, not real-world accuracy: no false alarms on genuine messages, and on attack types we never saw while building, every scam was either caught or marked 'can't tell'."
 
 Source: [RESULTS.md](../prototype/eval/RESULTS.md) (summary and the "Real TCS samples" block once it exists). If asked: one held-out family was helped by a rule fix after a demo miss; RESULTS.md says so.
 
@@ -79,9 +81,11 @@ Source: [RESULTS.md](../prototype/eval/RESULTS.md) (summary and the "Real TCS sa
 
 - **Apertus-8B** runs in our own Hugging Face ZeroGPU Space: same held-out accuracy as the other online model we tested (**87.5 %**), dev **99 %**, **0 false alarms**, 2–3 s per check when warm
 - Bounded: Apertus can add suspicion, never reassure on its own; if it fails, the rules still answer
-- Privacy today: no account, no cookie, no IP log; sharing off stores nothing; sharing on keeps the message as pasted, visible only to analysts. **Next:** mask names and numbers before storage, a retention limit (**update if the masking PR has merged; see the status note below**)
+- Privacy today: no account, no cookie, no IP log; sharing off stores nothing; personal details (names, IBAN, phone, address, plate, member number) are **masked before storage and before any model call**; shared reports are deleted after **30 days**
 
-**Say:** "Apertus is the Swiss open model, so TCS can host it itself and member messages need not leave Switzerland. On our held-out attacks it matched the other online model we tested, 87.5 percent, with no false alarms. And we ask for less: no account, no cookie, no IP log. Sharing off stores nothing at all. Sharing on keeps the message for the analysts. Masking before storage is the next step."
+**Say:** "Apertus is the Swiss open model, so TCS can host it itself and member messages need not leave Switzerland. On our held-out attacks it matched the other online model we tested, 87.5 percent, with no false alarms. And we ask for less: no account, no cookie, no IP log. Sharing off stores nothing at all. Names, IBANs and phone numbers are masked before anything is stored or sent to a model, and shared reports are deleted after 30 days."
+
+If asked about limits: masking is pattern-based (a name outside a greeting or label can stay), and a screenshot image goes to the screenshot reader before masking (SPEC.md PS-5).
 
 ## Slide 7: Roadmap and calls (2:40–3:00)
 
@@ -99,17 +103,18 @@ Source: [RESULTS.md](../prototype/eval/RESULTS.md) (summary and the "Real TCS sa
 
 Hosted demo: https://addiscentis-tcs-scam-check.hf.space/member.html (the first check after a pause can take up to a minute while Apertus wakes up; open it once before 16:00).
 
-## Status note (fill in on Saturday before 12:30 freeze)
+## Status note (re-check on Saturday before the 12:30 freeze)
 
 As of 4 December, 23:35, on `main`:
 
-| Item | State on main | What Serge says |
+| Item | State on main | Used on |
 |---|---|---|
-| Investigator agent for "can't tell" cases | not merged | "next: an investigator agent for unclear cases" |
-| Masking before storage | not merged | "masking before storage is the next step" |
-| Real TCS sample counts | pending | fill slide 5 from RESULTS.md "Real TCS samples" |
+| Investigator agent for "can't tell" cases (#43) | merged, on with `INVESTIGATOR=on` | slide 3 |
+| Masking before storage and model calls (#39), 30-day retention (#41) | merged | slide 6 |
+| Real TCS sample counts (#40, re-run #48) | merged: 32 / 18 / 0 on 50 e-mails | slide 5 |
+| Member page in DE/FR/IT/EN (#47) | merged | slide 2 (mention if asked) |
 
-If an item merges, change the "Say" lines on slides 3 and 6, and remove the dashed "next" look of the investigator box in `architecture.svg` only if you want it to read as shipped.
+If RESULTS.md gets a newer real-sample run, update slide 5 from its "Real TCS samples" block.
 
 ## Which slide answers which jury criterion
 
@@ -117,7 +122,7 @@ If an item merges, change the "Say" lines on slides 3 and 6, and remove the dash
 |---|---|
 | Technical Functionality & AI | 3, 5, 6 |
 | User Experience, ease of use | 2 |
-| Agentic Depth | 3, 4 (the loop decides when a human is needed; investigator if merged) |
+| Agentic Depth | 3 (investigator agent), 4 (the loop decides when a human is needed) |
 | Originality & Fun | 4 (jury-typed attack at the table, see DEMO.md) |
 | Potential & Market Impact | 1, 7 |
 | Shared early warning, protecting reporters | 4, 6 |
@@ -133,10 +138,10 @@ One line each; the full answers are in [DEMO.md → Q&A preparation](DEMO.md#qa-
 | Question | Short answer |
 |---|---|
 | "Anyone can type TCS as the sender." | Anything asking for a code, card, password, fee or personal data is never green. In production the sender comes from the shared message, not from typing. Offer to show it. |
-| "Where is the agent?" | Rules with a bounded model by design; the autonomous part is the loop that groups reports, decides when a human is needed and applies the decision to later variants. (Investigator: only if merged.) |
-| "How does it do on our real samples?" | Give the slide 5 counts. Counts only, samples never leave the isolated environment. |
+| "Where is the agent?" | The investigator: for unclear cases it chooses up to 4 tool steps and shows the trace; it can add suspicion, never declare "legit". Plus the loop that groups reports, decides when a human is needed and applies the decision to later variants. |
+| "How does it do on our real samples?" | 50 real phishing e-mails, rules only: 32 scam, 18 can't tell, 0 called legitimate. Counts only; samples never left an isolated runner. |
 | "Can someone poison it?" | Nothing reaches members without an analyst decision; types learn only from analysts; a flood makes one alert per campaign. Second reviewer and audit log are next. |
-| "Where does my message go?" | No account, cookie or IP log. Sharing off: nothing stored. Sharing on: kept as pasted, analysts only. With the AI check on, the text goes to Apertus in our own Space; in production, Swiss-hosted with masking first. |
+| "Where does my message go?" | No account, cookie or IP log. Sharing off: nothing stored. Personal details masked before storage and before the model; shared reports deleted after 30 days; analysts only. With the AI check on, the masked text goes to Apertus in our own Space; in production, Swiss-hosted. |
 | "The expert said share everything." | Members expect their report to be used; the other people named in a message did not agree, so we designed it to work with less. |
 | "Is 'unseen' really unseen?" | Four families held out; one was helped by a rule fix after a demo miss, and RESULTS.md says so. None of the held-out scams was called legitimate. |
 | "Why Apertus?" | Swiss, open, hostable by TCS; matched the other online model on held-out attacks (87.5 %, 0 false alarms). |
