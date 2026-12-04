@@ -16,7 +16,8 @@
 //   { "roles": { "guard": {"voice": "...", "speed": 0.95, "rate": 175}, "caller": {...}, "member": {...} },
 //     "lang":  { "fr": { "caller": {...}, "member": {...} } },        per-language overrides (optional)
 //     "takes": { "fake-police.de.stage:4": 2, "whisper:handover.de": 2 } }  bump to force a retake (optional)
-// "speed" is sent to the speech endpoint; "rate" (words per minute) is used by `say`.
+// "speed" is sent to the speech endpoint; "rate" (words per minute) is used by `say`; "tempo" is a local,
+// pitch-preserving speed-up applied after synthesis (for endpoints that ignore "speed").
 // The endpoint receives { model, voice, input, response_format: "wav", speed } at <base-url>/audio/speech.
 // Every answer is cached by request content, so reruns and retakes only pay for changed lines. HTTP 402 stops the run.
 import { execFileSync } from 'node:child_process';
@@ -44,7 +45,7 @@ export type CallScript = {
   end?: 'hangup' | 'line-cut';
   expect: { after_turn: number; level: number }[];
 };
-type Role = { voice: string; speed?: number; rate?: number };
+type Role = { voice: string; speed?: number; rate?: number; tempo?: number };
 type Cast = { roles: Record<string, Role>; lang?: Record<string, Record<string, Role>>; takes?: Record<string, number> };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -97,6 +98,22 @@ export function trimSilence(pcm: Int16Array, threshold = 70): Int16Array {
   }
   if (first < 0) throw Error('clip is silent');
   return pcm.slice(Math.max(0, first - msToSamples(30)), Math.min(pcm.length, last + msToSamples(60)));
+}
+
+/** Shortens every pause inside a clip (10 ms frames under the threshold) to at most `maxMs`. */
+export function compressPauses(pcm: Int16Array, maxMs = 280, threshold = 120): Int16Array {
+  const frame = msToSamples(10), keep = Math.max(1, Math.round(maxMs / 10));
+  const parts: Int16Array[] = [];
+  let run = 0;
+  for (let s = 0; s < pcm.length; s += frame) {
+    const g = pcm.subarray(s, s + frame);
+    let e = 0;
+    for (const v of g) e += v * v;
+    const quiet = e / g.length < threshold * threshold;
+    run = quiet ? run + 1 : 0;
+    if (!quiet || run <= keep) parts.push(g);
+  }
+  return concat(parts);
 }
 
 function tone(freqs: number[], ms: number, db: number, fadeMs = 15): Int16Array {
@@ -237,9 +254,11 @@ async function synthesize(o: Opts, job: Job): Promise<string> {
 
 /** Loads one spoken line as processed PCM: trimmed, role filter, loudness. */
 async function line(o: Opts, job: Job, tempo = 1, cut = false): Promise<Int16Array> {
-  let pcm = trimSilence(decodeFile(await synthesize(o, job)));
+  let pcm = compressPauses(trimSilence(decodeFile(await synthesize(o, job))));
   const filters: string[] = [];
-  if (tempo !== 1) filters.push(`atempo=${tempo.toFixed(4)}`);
+  // Per-role "tempo" from the cast (pitch-preserving, applied locally) times the fit-to-slot tempo.
+  const total = tempo * (roleFor(o.cast, job.role, job.lang).tempo ?? 1);
+  if (Math.abs(total - 1) > 0.001) filters.push(`atempo=${total.toFixed(4)}`);
   if (job.role === 'caller') filters.push(PHONE_FILTER);
   if (filters.length) pcm = filterPcm(pcm, filters.join(','));
   pcm = normalise(pcm, job.role === 'caller' ? -19 : job.role === 'member' ? -21 : -20);
@@ -259,7 +278,9 @@ async function renderWhispers(o: Opts, w: Whispers, langs: string[], outDir: str
   for (const [cls, byLang] of Object.entries(w.classes)) {
     for (const lang of langs) {
       if (!byLang[lang]) continue;
-      const job: Job = { label: `whisper:${cls}.${lang}`, lang, role: 'guard', text: spoken(w, lang, byLang[lang]), take: o.cast.takes?.[`whisper:${cls}.${lang}`] ?? 0 };
+      // An optional "whisper" role (same voice, usually a little brisker) falls back to the guard role.
+      const role = o.cast.lang?.[lang]?.whisper || o.cast.roles.whisper ? 'whisper' : 'guard';
+      const job: Job = { label: `whisper:${cls}.${lang}`, lang, role, text: spoken(w, lang, byLang[lang]), take: o.cast.takes?.[`whisper:${cls}.${lang}`] ?? 0 };
       if (o.dryRun) { await account(o, job); continue; }
       const pcm = concat([chime(), await line(o, job), silence(120)]);
       const rel = `calls/whisper/${cls}.${lang}.mp3`;
@@ -284,7 +305,7 @@ async function renderCall(o: Opts, s: CallScript, whispers: Awaited<ReturnType<t
   const slotGap = (after: number) => {
     const w = slotAfter.get(after);
     if (!w) return 0;
-    return Math.max(w.gap_ms, (wh[w.class]?.duration_ms ?? 0) + 500);
+    return Math.max(w.gap_ms, (wh[w.class]?.duration_ms ?? 0) + 350);
   };
   const build = async (tempo: number) => {
     const clips: Int16Array[] = [];

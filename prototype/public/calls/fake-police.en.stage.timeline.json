@@ -3,9 +3,9 @@
   "lang": "en",
   "variant": "stage",
   "audio": "calls/fake-police.en.stage.mp3",
-  "duration_ms": 30860,
+  "duration_ms": 31794,
   "transcript_source": "script",
-  "voices": "synthetic (local fallback voices)",
+  "voices": "synthetic (cloud voices)",
   "caller": {
     "number": "+41 58 000 00 17",
     "claimed": "Kantonspolizei Zürich"
@@ -25,39 +25,39 @@
       "kind": "announcement",
       "audience": "both",
       "start_ms": 1100,
-      "end_ms": 7740,
+      "end_ms": 6841,
       "text": "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, please say so now."
     },
     {
       "i": 2,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 8140,
-      "end_ms": 14364,
+      "start_ms": 7241,
+      "end_ms": 14454,
       "text": "Hello Mrs Huber, this is police officer Keller from the Kantonspolizei Zürich. We have arrested a gang, and your name was on their list."
     },
     {
       "i": 3,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 14714,
-      "end_ms": 18094,
+      "start_ms": 14804,
+      "end_ms": 18455,
       "text": "Don't tell anyone about this, not even your bank. And don't hang up."
     },
     {
       "i": 4,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 18444,
-      "end_ms": 21787,
+      "start_ms": 18805,
+      "end_ms": 22800,
       "text": "A colleague in plain clothes will come by today to pick up your cash and your jewellery."
     },
     {
       "i": 5,
       "speaker": "member",
       "kind": "speech",
-      "start_ms": 29617,
-      "end_ms": 30535,
+      "start_ms": 30630,
+      "end_ms": 31469,
       "text": "I'm hanging up."
     }
   ],
@@ -65,79 +65,79 @@
     {
       "after_turn": 4,
       "class": "handover",
-      "start_ms": 21937,
+      "start_ms": 22950,
       "max_ms": 7680
     }
   ],
   "whispers": {
     "pressure": {
       "audio": "calls/whisper/pressure.en.mp3",
-      "duration_ms": 6330
+      "duration_ms": 6573
     },
     "handover": {
       "audio": "calls/whisper/handover.en.mp3",
-      "duration_ms": 7030
+      "duration_ms": 7180
     },
     "alarm": {
       "audio": "calls/whisper/alarm.en.mp3",
-      "duration_ms": 6250
+      "duration_ms": 5995
     }
   },
   "whispers_by_lang": {
     "de": {
       "pressure": {
         "audio": "calls/whisper/pressure.de.mp3",
-        "duration_ms": 7290
+        "duration_ms": 5478
       },
       "handover": {
         "audio": "calls/whisper/handover.de.mp3",
-        "duration_ms": 7350
+        "duration_ms": 5130
       },
       "alarm": {
         "audio": "calls/whisper/alarm.de.mp3",
-        "duration_ms": 7010
+        "duration_ms": 5993
       }
     },
     "fr": {
       "pressure": {
         "audio": "calls/whisper/pressure.fr.mp3",
-        "duration_ms": 7130
+        "duration_ms": 5386
       },
       "handover": {
         "audio": "calls/whisper/handover.fr.mp3",
-        "duration_ms": 8490
+        "duration_ms": 6432
       },
       "alarm": {
         "audio": "calls/whisper/alarm.fr.mp3",
-        "duration_ms": 7140
+        "duration_ms": 5287
       }
     },
     "it": {
       "pressure": {
         "audio": "calls/whisper/pressure.it.mp3",
-        "duration_ms": 6620
+        "duration_ms": 6176
       },
       "handover": {
         "audio": "calls/whisper/handover.it.mp3",
-        "duration_ms": 7760
+        "duration_ms": 7122
       },
       "alarm": {
         "audio": "calls/whisper/alarm.it.mp3",
-        "duration_ms": 6760
+        "duration_ms": 5978
       }
     },
     "en": {
       "pressure": {
         "audio": "calls/whisper/pressure.en.mp3",
-        "duration_ms": 6330
+        "duration_ms": 6573
       },
       "handover": {
         "audio": "calls/whisper/handover.en.mp3",
-        "duration_ms": 7030
+        "duration_ms": 7180
       },
       "alarm": {
         "audio": "calls/whisper/alarm.en.mp3",
-        "duration_ms": 6250
+        "duration_ms": 5995
       }
     }
   },

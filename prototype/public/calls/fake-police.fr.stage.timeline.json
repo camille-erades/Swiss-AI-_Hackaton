@@ -3,9 +3,9 @@
   "lang": "fr",
   "variant": "stage",
   "audio": "calls/fake-police.fr.stage.mp3",
-  "duration_ms": 33629,
+  "duration_ms": 30893,
   "transcript_source": "script",
-  "voices": "synthetic (local fallback voices)",
+  "voices": "synthetic (cloud voices)",
   "caller": {
     "number": "+41 58 000 00 17",
     "claimed": "Police cantonale vaudoise"
@@ -25,7 +25,7 @@
       "kind": "announcement",
       "audience": "both",
       "start_ms": 1100,
-      "end_ms": 8440,
+      "end_ms": 7507,
       "text": "Cet appel est accompagné par la protection d'appel du TCS : une IA écoute. Si vous ne le souhaitez pas, dites-le maintenant.",
       "gloss_en": "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, say so now."
     },
@@ -33,8 +33,8 @@
       "i": 2,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 8840,
-      "end_ms": 15389,
+      "start_ms": 7907,
+      "end_ms": 14048,
       "text": "Bonjour Madame Rochat, sergent Favre, police cantonale vaudoise. Nous avons arrêté une bande, votre nom était sur leur liste.",
       "gloss_en": "Hello Mrs Rochat, Sergeant Favre, Vaud cantonal police. We have arrested a gang; your name was on their list."
     },
@@ -42,8 +42,8 @@
       "i": 3,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 15739,
-      "end_ms": 19717,
+      "start_ms": 14398,
+      "end_ms": 18670,
       "text": "N'en parlez à personne, pas même à votre banque. Et surtout, ne raccrochez pas.",
       "gloss_en": "Do not tell anyone, not even your bank. And above all, do not hang up."
     },
@@ -51,8 +51,8 @@
       "i": 4,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 20067,
-      "end_ms": 23360,
+      "start_ms": 19020,
+      "end_ms": 22611,
       "text": "Un collègue en civil passera chercher aujourd'hui votre argent liquide et vos bijoux.",
       "gloss_en": "A plain-clothes colleague will come today to collect your cash and your jewellery."
     },
@@ -60,8 +60,8 @@
       "i": 5,
       "speaker": "member",
       "kind": "speech",
-      "start_ms": 32650,
-      "end_ms": 33304,
+      "start_ms": 29693,
+      "end_ms": 30568,
       "text": "Je raccroche.",
       "gloss_en": "I am hanging up."
     }
@@ -70,79 +70,79 @@
     {
       "after_turn": 4,
       "class": "handover",
-      "start_ms": 23510,
-      "max_ms": 9140
+      "start_ms": 22761,
+      "max_ms": 6932
     }
   ],
   "whispers": {
     "pressure": {
       "audio": "calls/whisper/pressure.fr.mp3",
-      "duration_ms": 7130
+      "duration_ms": 5386
     },
     "handover": {
       "audio": "calls/whisper/handover.fr.mp3",
-      "duration_ms": 8490
+      "duration_ms": 6432
     },
     "alarm": {
       "audio": "calls/whisper/alarm.fr.mp3",
-      "duration_ms": 7140
+      "duration_ms": 5287
     }
   },
   "whispers_by_lang": {
     "de": {
       "pressure": {
         "audio": "calls/whisper/pressure.de.mp3",
-        "duration_ms": 7290
+        "duration_ms": 5478
       },
       "handover": {
         "audio": "calls/whisper/handover.de.mp3",
-        "duration_ms": 7350
+        "duration_ms": 5130
       },
       "alarm": {
         "audio": "calls/whisper/alarm.de.mp3",
-        "duration_ms": 7010
+        "duration_ms": 5993
       }
     },
     "fr": {
       "pressure": {
         "audio": "calls/whisper/pressure.fr.mp3",
-        "duration_ms": 7130
+        "duration_ms": 5386
       },
       "handover": {
         "audio": "calls/whisper/handover.fr.mp3",
-        "duration_ms": 8490
+        "duration_ms": 6432
       },
       "alarm": {
         "audio": "calls/whisper/alarm.fr.mp3",
-        "duration_ms": 7140
+        "duration_ms": 5287
       }
     },
     "it": {
       "pressure": {
         "audio": "calls/whisper/pressure.it.mp3",
-        "duration_ms": 6620
+        "duration_ms": 6176
       },
       "handover": {
         "audio": "calls/whisper/handover.it.mp3",
-        "duration_ms": 7760
+        "duration_ms": 7122
       },
       "alarm": {
         "audio": "calls/whisper/alarm.it.mp3",
-        "duration_ms": 6760
+        "duration_ms": 5978
       }
     },
     "en": {
       "pressure": {
         "audio": "calls/whisper/pressure.en.mp3",
-        "duration_ms": 6330
+        "duration_ms": 6573
       },
       "handover": {
         "audio": "calls/whisper/handover.en.mp3",
-        "duration_ms": 7030
+        "duration_ms": 7180
       },
       "alarm": {
         "audio": "calls/whisper/alarm.en.mp3",
-        "duration_ms": 6250
+        "duration_ms": 5995
       }
     }
   },
