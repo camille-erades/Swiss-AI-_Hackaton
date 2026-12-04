@@ -8,12 +8,17 @@
 //   grouping: a report joins the most similar open campaign if similarity >= JOIN_THRESHOLD.
 //             similarity = content-word Jaccard (stop words removed) + 0.1 * signal Jaccard + 0.15 * link-host overlap
 //             (on train: other-family pairs p99 = 0.13 content-word similarity, same family+language median 0.57)
+//             Online, the text part is max(content-word similarity, semantic similarity) where the semantic
+//             similarity (engine/llmSemantic.ts: embeddings of text + English LLM fingerprint) also links
+//             DE/FR/IT/EN variants; it never links a "legit" report with a non-legit one. Offline it is 0.
 //   novelty:  alert 'new_type' when the report matches no known type, starts a NEW campaign and the
 //             verdict is 'uncertain'; alert 'burst' when an untyped campaign reaches BURST_SIZE
 //             non-legit reports. At most one open alert per campaign.
 import type { Alert, Campaign, Report, VerdictLabel } from '../types.ts';
 import type { Store } from '../store.ts';
 import { jaccard, tokenSimilarity } from '../engine/text.ts';
+import { defaultSemanticIndex, profileSimilarity, semanticKey } from '../engine/llmSemantic.ts';
+import type { SemanticIndex } from '../engine/llmSemantic.ts';
 
 export interface AssignResult {
   campaign: Campaign;
@@ -31,6 +36,8 @@ export interface CampaignEngine {
 export interface DefaultCampaignOptions {
   joinThreshold?: number;
   burstSize?: number;
+  /** Semantic profiles written by the engine (online). Default: the process-wide index; pass `null` to disable. */
+  semantic?: SemanticIndex | null;
 }
 
 export const JOIN_THRESHOLD = 0.3;
@@ -50,13 +57,21 @@ function fullText(r: Report): string {
   return `${r.subject}\n${r.text}`;
 }
 
-export function reportSimilarity(a: Report, b: Report): number {
+export function reportSimilarity(a: Report, b: Report, semantic?: SemanticIndex): number {
   const text = tokenSimilarity(fullText(a), fullText(b));
   const sig = jaccard(signalSet(a), signalSet(b));
   const ha = hostSet(a);
   const hb = hostSet(b);
   const host = ha.size && hb.size ? jaccard(ha, hb) : 0;
-  return text + 0.1 * sig + 0.15 * host;
+  const offline = text + 0.1 * sig + 0.15 * host;
+  // Cross-language (online): semantic similarity on the same scale, only between non-legit reports
+  // (genuine service messages all "mean" similar things, and a genuine reminder resembles its fake copy).
+  // No signal/host bonus on top: on train that merged neighbouring families (fake renewal vs fake ETI).
+  if (semantic && a.verdict.verdict !== 'legit' && b.verdict.verdict !== 'legit') {
+    const sem = profileSimilarity(semantic.get(semanticKey(a.subject, a.text)), semantic.get(semanticKey(b.subject, b.text)));
+    return Math.max(offline, sem);
+  }
+  return offline;
 }
 
 function label(r: Report): string {
@@ -83,6 +98,7 @@ function refreshStats(c: Campaign, store: Store): void {
 export function createDefaultCampaignEngine(opts: DefaultCampaignOptions = {}): CampaignEngine {
   const joinThreshold = opts.joinThreshold ?? JOIN_THRESHOLD;
   const burstSize = opts.burstSize ?? BURST_SIZE;
+  const semantic = opts.semantic === null ? undefined : (opts.semantic ?? defaultSemanticIndex);
 
   return {
     assign(report, store) {
@@ -100,7 +116,7 @@ export function createDefaultCampaignEngine(opts: DefaultCampaignOptions = {}): 
         for (const id of c.report_ids.slice(-5)) {
           const other = store.data.reports[id];
           if (!other) continue;
-          const s = reportSimilarity(report, other);
+          const s = reportSimilarity(report, other, semantic);
           if (s > bestSim) {
             bestSim = s;
             best = c;

@@ -54,7 +54,7 @@ function majority(values: string[]): string {
   return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
 }
 
-export async function simulateStream(split: string, messages: DatasetMessage[], deps: { engine?: EngineOptions; campaigns?: CampaignEngine } = {}): Promise<StreamLoop> {
+export async function simulateStream(split: string, messages: DatasetMessage[], deps: { engine?: EngineOptions; campaigns?: CampaignEngine; /** Print wrong-type matches (tuning, TRAIN only). */ debugWrongTypes?: boolean } = {}): Promise<StreamLoop> {
   const msgs = [...messages].sort((a, b) => a.received_at.localeCompare(b.received_at));
   const store = new Store();
   const svc = createService({ store, engine: deps.engine ?? { useLlm: false }, campaigns: deps.campaigns });
@@ -86,6 +86,10 @@ export async function simulateStream(split: string, messages: DatasetMessage[], 
         else if (rep.verdict.type_id) f.wrong_type++;
       } else {
         if (rep.verdict.type_id) f.wrong_type++;
+        if (rep.verdict.type_id && deps.debugWrongTypes) {
+          const why = rep.verdict.reasons.find((r) => r.signal === 'known_type_match')?.text_en ?? '';
+          console.log(`  wrong type: ${m.id} ${m.family}/${m.language} → type of ${famOfType.get(rep.verdict.type_id)} :: ${why.slice(0, 160)}`);
+        }
         if (rep.verdict.verdict === 'scam') f.scam_before_type++;
         else if (rep.verdict.verdict === 'uncertain') f.uncertain_before_type++;
         else f.legit_before_type++;

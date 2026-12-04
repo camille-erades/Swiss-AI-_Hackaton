@@ -20,6 +20,8 @@ import { matchKnownTypes } from './knownTypes.ts';
 import { analyzerFromEnv } from './llm.ts';
 import type { WordingAnalyzer, WordingResult } from './llm.ts';
 import { llmHits, LLM_WEIGHT_FACTOR } from './llmCombine.ts';
+import { buildProfile, defaultSemanticIndex, embedderFromEnv, semanticKey, semanticKeyOfText } from './llmSemantic.ts';
+import type { Embedder, SemanticIndex, SemanticProfile } from './llmSemantic.ts';
 import { noLinkReputation } from './providers.ts';
 import { ocrFromEnv, readScreenshot } from './ocr.ts';
 import type { LinkReputationProvider, OcrProvider } from './providers.ts';
@@ -38,6 +40,10 @@ export interface EngineOptions {
   useLlm?: boolean;
   /** Override the wording analyzer (tests, other providers). Default: from env LLM_*. */
   wording?: WordingAnalyzer;
+  /** Embeddings for cross-language grouping. Default: from env EMBED_MODEL (only when the LLM is not disabled). */
+  embedder?: Embedder;
+  /** Where semantic profiles are stored (campaign engine reads them). Default: the process-wide index. */
+  semantic?: SemanticIndex;
   linkReputation?: LinkReputationProvider;
   ocr?: OcrProvider;
   /** Reference "now" (for expired-offer checks); default: message received_at or the current time. */
@@ -55,6 +61,8 @@ export interface AnalyzeResult {
   hits: Hit[];
   /** The LLM's answer when the wording check ran (fingerprint, scam type, language, opinion). */
   wording?: WordingResult;
+  /** Semantic profile stored for cross-language grouping (online only). */
+  profile?: SemanticProfile;
 }
 
 const BENIGN_EVIDENCE = new Set(['official_sender_domain', 'official_number', 'official_handle']);
@@ -123,6 +131,24 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
     }
   }
 
+  // Semantic profile (llmSemantic.ts): the LLM's English fingerprint + optional embeddings, stored in the
+  // semantic index so campaigns and type matching can group DE/FR/IT/EN variants of one scam.
+  const semIndex = ctx.semantic ?? defaultSemanticIndex;
+  const embedder = ctx.useLlm === false ? undefined : (ctx.embedder ?? embedderFromEnv());
+  let profile: SemanticProfile | undefined;
+  if (wordingResult || embedder) {
+    profile = await buildProfile(embedder, `${parsed.subject}\n${parsed.body}`.trim(), wordingResult);
+    if (profile) semIndex.set(semanticKey(parsed.subject, parsed.body), profile);
+    // Type examples without a profile yet (e.g. added by hand): embed them once (cached).
+    if (profile?.embedding && embedder) {
+      const missing = ctx.types.flatMap((t) => t.examples).filter((e) => !semIndex.get(semanticKeyOfText(e))?.embedding).slice(0, 50);
+      for (const e of missing) {
+        const p = await buildProfile(embedder, e.trim());
+        if (p) semIndex.set(semanticKeyOfText(e), p);
+      }
+    }
+  }
+
   // Link reputation / sandbox (workstream E). Off by default.
   const rep = ctx.linkReputation ?? noLinkReputation;
   if (parsed.links.length) hits.push(...(await rep.check(parsed.links).catch(() => [])));
@@ -137,7 +163,11 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   for (const h of hits) if (!distinct.some((d) => d.signal === h.signal)) distinct.push(h);
 
   const signalIds = distinct.map((h) => h.signal);
-  const match = matchKnownTypes(parsed, signalIds, ctx.types);
+  // Semantic (cross-language) type matching is not used when the sender is verified official:
+  // a genuine TCS renewal reminder must not inherit the fake-renewal type.
+  const officialEvidence = distinct.some((h) => BENIGN_EVIDENCE.has(h.signal));
+  const sem = profile && !officialEvidence ? { profile, lookup: (text: string) => semIndex.get(semanticKeyOfText(text)) } : undefined;
+  const match = matchKnownTypes(parsed, signalIds, ctx.types, sem);
   if (match) distinct.unshift({ signal: 'known_type_match', detail: `${match.type.name}; ${match.detail}` });
 
   const score = round(distinct.reduce((a, h) => a + weightOf(h), 0));
@@ -175,7 +205,7 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
     v.type_name = match.type.name;
     v.warning_text = match.type.warning_text;
   }
-  return { parsed, verdict: v, hits: distinct, wording: wordingResult };
+  return { parsed, verdict: v, hits: distinct, wording: wordingResult, profile };
 }
 
 export { SIGNALS };
