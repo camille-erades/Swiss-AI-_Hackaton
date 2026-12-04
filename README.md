@@ -93,6 +93,7 @@ All other test data is synthetic, inspired by statistics of real TCS samples. Re
   - `data/synthetic/`: synthetic messages and screenshots
 - `docs/`: [PLAN.md](docs/PLAN.md), [DEMO.md](docs/DEMO.md), [synthetic-data.md](docs/synthetic-data.md)
   - [SPEC.md](docs/SPEC.md): project specification (scope, roles, requirements, architecture, API, detection logic)
+  - [PITCH.md](docs/PITCH.md): 3-minute pitch outline and Q&A cheat sheet; slide pictures in `slides/assets/`
 - `slides/`: slides from the TCS expert session
 
 ## Status and limits

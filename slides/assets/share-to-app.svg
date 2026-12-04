@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title>Share-to-app in three frames: long-press, Share to TCS Scam Check, verdict</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/>
+    </marker>
+    <clipPath id="s1"><rect x="150" y="135" width="320" height="630" rx="28"/></clipPath>
+    <clipPath id="s2"><rect x="640" y="135" width="320" height="630" rx="28"/></clipPath>
+    <clipPath id="s3"><rect x="1130" y="135" width="320" height="630" rx="28"/></clipPath>
+  </defs>
+  <rect width="1600" height="900" fill="#ffffff"/>
+  <text x="800" y="70" text-anchor="middle" font-size="32" font-weight="800" fill="#1b2430">Share-to-app: three taps, no copy-paste</text>
+  <text x="800" y="104" text-anchor="middle" font-size="18" fill="#5b6675">Mockup of the production flow (native app Share target). The prototype page accepts the same text, e-mail or screenshot today.</text>
+
+  <!-- ========== Frame 1: chat, long-press ========== -->
+  <rect x="135" y="120" width="350" height="660" rx="44" fill="#1b2430"/>
+  <g clip-path="url(#s1)">
+    <rect x="150" y="135" width="320" height="630" fill="#efe9e1"/>
+    <rect x="150" y="135" width="320" height="86" fill="#2f6f62"/>
+    <circle cx="190" cy="185" r="18" fill="#cfd8dc"/>
+    <text x="218" y="181" font-size="17" font-weight="700" fill="#ffffff">+41 76 000 00 00</text>
+    <text x="218" y="202" font-size="13" fill="#d8ece6">unknown number</text>
+    <!-- earlier bubble -->
+    <rect x="166" y="240" width="200" height="44" rx="12" fill="#ffffff"/>
+    <text x="180" y="268" font-size="14" fill="#1b2430">Grüezi! Kurze Info:</text>
+    <!-- dim + highlighted bubble -->
+    <rect x="150" y="221" width="320" height="544" fill="#000000" opacity="0.18"/>
+    <rect x="166" y="300" width="270" height="150" rx="14" fill="#ffffff" stroke="#2f6f62" stroke-width="3"/>
+    <g font-size="14.5" fill="#1b2430">
+      <text x="180" y="326">TCS Pannenhilfe: Ihr Patrouilleur</text>
+      <text x="180" y="347">ist unterwegs. Bitte senden Sie</text>
+      <text x="180" y="368">uns den 6-stelligen Code aus</text>
+      <text x="180" y="389">der SMS hier zurück, damit wir</text>
+      <text x="180" y="410">den Einsatz bestätigen können.</text>
+    </g>
+    <text x="420" y="438" text-anchor="end" font-size="12" fill="#8a94a3">09:41</text>
+    <!-- context menu -->
+    <rect x="236" y="466" width="200" height="200" rx="14" fill="#ffffff"/>
+    <g font-size="17" fill="#1b2430">
+      <text x="258" y="503">Reply</text>
+      <line x1="236" y1="518" x2="436" y2="518" stroke="#e3e7ec"/>
+      <text x="258" y="553">Copy</text>
+      <line x1="236" y1="568" x2="436" y2="568" stroke="#e3e7ec"/>
+      <text x="258" y="603">Forward</text>
+      <line x1="236" y1="618" x2="436" y2="618" stroke="#e3e7ec"/>
+    </g>
+    <rect x="240" y="622" width="192" height="40" rx="10" fill="#e3efff"/>
+    <text x="258" y="649" font-size="17" font-weight="700" fill="#1f5fae">Share…</text>
+    <!-- finger -->
+    <circle cx="300" cy="380" r="26" fill="#1f5fae" opacity="0.25"/>
+    <circle cx="300" cy="380" r="12" fill="#1f5fae" opacity="0.6"/>
+  </g>
+  <text x="310" y="830" text-anchor="middle" font-size="24" font-weight="700" fill="#1b2430">1  Long-press the message</text>
+  <text x="310" y="860" text-anchor="middle" font-size="17" fill="#5b6675">in any chat, SMS or mail app → Share</text>
+
+  <line x1="500" y1="450" x2="620" y2="450" stroke="#8a94a3" stroke-width="4" marker-end="url(#arr)"/>
+
+  <!-- ========== Frame 2: share sheet ========== -->
+  <rect x="625" y="120" width="350" height="660" rx="44" fill="#1b2430"/>
+  <g clip-path="url(#s2)">
+    <rect x="640" y="135" width="320" height="630" fill="#efe9e1"/>
+    <rect x="640" y="135" width="320" height="86" fill="#2f6f62"/>
+    <rect x="656" y="300" width="270" height="150" rx="14" fill="#ffffff"/>
+    <rect x="640" y="135" width="320" height="630" fill="#000000" opacity="0.35"/>
+    <!-- sheet -->
+    <rect x="640" y="420" width="320" height="360" rx="22" fill="#f6f7f9"/>
+    <rect x="770" y="432" width="60" height="6" rx="3" fill="#c9d0da"/>
+    <text x="662" y="472" font-size="18" font-weight="700" fill="#1b2430">Share to</text>
+    <text x="662" y="496" font-size="13" fill="#5b6675">"TCS Pannenhilfe: Ihr Patrouilleur…"</text>
+    <!-- app icons -->
+    <g font-size="13" fill="#1b2430" text-anchor="middle">
+      <rect x="664" y="520" width="58" height="58" rx="14" fill="#d9dee5"/>
+      <text x="693" y="598">Mail</text>
+      <rect x="740" y="520" width="58" height="58" rx="14" fill="#d9dee5"/>
+      <text x="769" y="598">Notes</text>
+      <rect x="816" y="520" width="58" height="58" rx="14" fill="#d9dee5"/>
+      <text x="845" y="598">Files</text>
+      <!-- highlighted -->
+      <rect x="884" y="512" width="74" height="104" rx="14" fill="#e3efff"/>
+      <rect x="892" y="520" width="58" height="58" rx="14" fill="#1f5fae"/>
+      <path d="M921,530 l17,6 v12 c0,11 -8,18 -17,21 c-9,-3 -17,-10 -17,-21 v-12 z" fill="#ffffff"/>
+      <path d="M913,548 l6,6 l11,-12" stroke="#1f5fae" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="921" y="596" font-weight="700" fill="#1f5fae">TCS Scam</text>
+      <text x="921" y="611" font-weight="700" fill="#1f5fae">Check</text>
+    </g>
+    <g font-size="16" fill="#1b2430">
+      <rect x="656" y="640" width="288" height="44" rx="10" fill="#ffffff"/>
+      <text x="674" y="668">Copy</text>
+      <rect x="656" y="692" width="288" height="44" rx="10" fill="#ffffff"/>
+      <text x="674" y="720">Save to Files</text>
+    </g>
+    <circle cx="921" cy="549" r="30" fill="#1f5fae" opacity="0.2"/>
+  </g>
+  <text x="800" y="830" text-anchor="middle" font-size="24" font-weight="700" fill="#1b2430">2  Tap "TCS Scam Check"</text>
+  <text x="800" y="860" text-anchor="middle" font-size="17" fill="#5b6675">text, sender and links come with it</text>
+
+  <line x1="990" y1="450" x2="1110" y2="450" stroke="#8a94a3" stroke-width="4" marker-end="url(#arr)"/>
+
+  <!-- ========== Frame 3: verdict ========== -->
+  <rect x="1115" y="120" width="350" height="660" rx="44" fill="#1b2430"/>
+  <g clip-path="url(#s3)">
+    <rect x="1130" y="135" width="320" height="630" fill="#f6f7f9"/>
+    <rect x="1130" y="135" width="320" height="76" fill="#ffffff"/>
+    <path d="M1160,160 l13,5 v9 c0,8 -6,13 -13,16 c-7,-3 -13,-8 -13,-16 v-9 z" fill="#1f5fae"/>
+    <text x="1184" y="182" font-size="19" font-weight="800" fill="#1b2430">TCS Scam Check</text>
+    <!-- verdict card -->
+    <rect x="1146" y="228" width="288" height="320" rx="16" fill="#ffffff" stroke="#c62828" stroke-width="2"/>
+    <rect x="1146" y="228" width="288" height="70" rx="16" fill="#fdecea"/>
+    <rect x="1146" y="280" width="288" height="18" fill="#fdecea"/>
+    <circle cx="1176" cy="263" r="14" fill="#c62828"/>
+    <text x="1176" y="270" text-anchor="middle" font-size="20" font-weight="800" fill="#ffffff">!</text>
+    <text x="1200" y="271" font-size="23" font-weight="800" fill="#b71c1c">Likely scam</text>
+    <text x="1162" y="328" font-size="15" font-weight="700" fill="#1b2430">Why</text>
+    <g font-size="14" fill="#1b2430">
+      <circle cx="1168" cy="350" r="3.5" fill="#c62828"/>
+      <text x="1180" y="355">Asks you to send back an SMS code</text>
+      <circle cx="1168" cy="378" r="3.5" fill="#c62828"/>
+      <text x="1180" y="383">Not an official TCS number</text>
+      <circle cx="1168" cy="406" r="3.5" fill="#c62828"/>
+      <text x="1180" y="411">Wording matches code theft</text>
+    </g>
+    <text x="1162" y="446" font-size="15" font-weight="700" fill="#1b2430">What to do</text>
+    <g font-size="14" fill="#1b2430">
+      <text x="1162" y="470">Never send the code. Don't reply</text>
+      <text x="1162" y="490">or call back. Delete and block.</text>
+      <text x="1162" y="520" fill="#5b6675">TCS never asks for codes by message.</text>
+    </g>
+    <!-- share switch -->
+    <rect x="1146" y="566" width="288" height="64" rx="14" fill="#ffffff" stroke="#d9dee5"/>
+    <text x="1162" y="594" font-size="15" font-weight="700" fill="#1b2430">Share with TCS</text>
+    <text x="1162" y="614" font-size="12.5" fill="#5b6675">to warn other members</text>
+    <rect x="1370" y="584" width="48" height="28" rx="14" fill="#2e7d32"/>
+    <circle cx="1404" cy="598" r="11" fill="#ffffff"/>
+    <!-- early warning -->
+    <rect x="1146" y="646" width="288" height="96" rx="14" fill="#f1f8f1" stroke="#2e7d32"/>
+    <text x="1162" y="674" font-size="14" font-weight="700" fill="#1b5e20">Confirmed by TCS</text>
+    <text x="1162" y="696" font-size="13" fill="#1b2430">Fake breakdown follow-up asking</text>
+    <text x="1162" y="714" font-size="13" fill="#1b2430">for the SMS code · 4 other</text>
+    <text x="1162" y="732" font-size="13" fill="#1b2430">members reported this too</text>
+  </g>
+  <text x="1290" y="830" text-anchor="middle" font-size="24" font-weight="700" fill="#1b2430">3  Verdict in seconds</text>
+  <text x="1290" y="860" text-anchor="middle" font-size="17" fill="#5b6675">plain reasons, what to do, early warning</text>
+</svg>

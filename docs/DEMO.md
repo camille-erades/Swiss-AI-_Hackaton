@@ -1,5 +1,7 @@
 # Live demo script (3 minutes) — TCS scam check
 
+Pitch slides (outline, slide pictures, Q&A cheat sheet): [PITCH.md](PITCH.md).
+
 For Serge (presenter) and one helper at the laptop (the "operator", who also plays the TCS
 analyst). Rehearsed end to end on 4 Dec 2026 (online and offline); the screenshots in
 [`prototype/docs/rehearsal/`](../prototype/docs/rehearsal/) are from that run and double as a
