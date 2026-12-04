@@ -98,7 +98,8 @@ export function createSimulator(deps: SimulatorDeps) {
     if (req.text && req.text.trim()) {
       if (req.mode === 'online' && llm) {
         try {
-          return planFromGenerated(await generateCampaign(llm, { seedText: req.text, variants: req.variants, languages: req.languages, legit: req.legit, seed: req.seed }), { variants: req.variants, legit: req.legit, seed: req.seed, id });
+          const p = planFromGenerated(await generateCampaign(llm, { seedText: req.text, variants: req.variants, languages: req.languages, legit: req.legit, seed: req.seed }), { variants: req.variants, legit: req.legit, seed: req.seed, id });
+          return withTypedFirst(p, buildTypedPlan({ text: req.text, channel: req.channel, variants: 0, legit: 0, seed: req.seed, id }).first);
         } catch (err) {
           const p = buildTypedPlan({ text: req.text, channel: req.channel, variants: req.variants, legit: req.legit, seed: req.seed, id });
           p.fallback_reason = `LLM generation failed (${(err as Error).message}); used offline variants`;
@@ -244,6 +245,19 @@ export function createSimulator(deps: SimulatorDeps) {
 }
 
 export type Simulator = ReturnType<typeof createSimulator>;
+
+/**
+ * Online variants of a jury message: the jury's own text is the first message (as typed), and the
+ * model's first message becomes the first variant of the wave.
+ */
+export function withTypedFirst(plan: AttackPlan, typed: PlannedMessage): AttackPlan {
+  const first: PlannedMessage = { ...typed, role: 'first', phase: 'first' };
+  const wave: PlannedMessage[] = [{ ...plan.first, role: 'variant', phase: 'wave' }, ...plan.wave];
+  let seq = 1;
+  first.seq = 1;
+  for (const m of [...wave, ...plan.next]) m.seq = ++seq;
+  return { ...plan, first, wave };
+}
 
 /** Map a free-text prompt to the closest held-out family (used for the offline fallback). */
 export function guessFamily(prompt?: string): string {

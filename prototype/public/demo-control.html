@@ -193,6 +193,7 @@
     }
     $('b-wave').disabled = $('b-next').disabled = !p;
     if (s.running) $('state').textContent = 'Sending… ' + s.queued + ' left';
+    else if (/^Sending… \d+ left$/.test($('state').textContent)) $('state').textContent = 'Wave sent.';
   }
 
   async function refresh() {
