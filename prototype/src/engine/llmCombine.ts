@@ -24,6 +24,25 @@ export const LLM_MAX_ADD_SHORT = 0.75;
 
 const REQUEST_SIGNALS = new Set(['payment_card_request', 'credential_request', 'verification_code_request', 'small_fee_request', 'personal_data_request', 'advance_fee_reply']);
 
+// The model sometimes labels harmless service wording as a risk: safety advice ("stay in a safe place",
+// "restez en sécurité") or an arrival time read as "urgency", a satisfaction question ("how satisfied were
+// you?") read as "asks for personal data". Its reason (always English, see llm.ts) says what it saw. An
+// LLM-only hit is dropped when that reason names only such harmless wording and nothing that is a real
+// demand: any deadline, payment, code, account or data field in the reason keeps the hit.
+const BENIGN_URGENCY_REASON = /\b(safe|safely|safety|secure (place|location|spot)|careful|carefully|caution|prudent|stay (away|off|back)|on (its|the|their|his|her) way|en route|arriv\w*|eta|estimated time|wait(ing)? for)\b/;
+const PRESSURE_IN_REASON = /\b(pay\w*|deadline|expir\w*|block\w*|suspend\w*|lose|loss|click\w*|log ?in|confirm\w*|send|reply|code|card|fee|fine|immediately|now|today|tonight|hours?|within|before|or else|otherwise|threat\w*)\b/;
+const BENIGN_DATA_REASON = /\b(survey|feedback|satisf\w*|rating|rate|opinion|questionnaire|how (happy|pleased|satisfied))\b/;
+const DATA_IN_REASON = /\b(address|birth|id|identity|passport|iban|bank|card|phone|mobile|e-?mail|name|password|code|account|personal|details|data|number|ahv|social security|licen[cs]e|plate|signature|photo|selfie|payment|pay)\b/;
+
+/** True when an LLM-only hit describes harmless service wording (see above). */
+export function benignLlmHit(signal: string, reason: string | undefined): boolean {
+  const r = (reason ?? '').toLowerCase();
+  if (!r) return false;
+  if (signal === 'urgency') return BENIGN_URGENCY_REASON.test(r) && !PRESSURE_IN_REASON.test(r);
+  if (signal === 'personal_data_request') return BENIGN_DATA_REASON.test(r) && !DATA_IN_REASON.test(r);
+  return false;
+}
+
 /** Hits to add on top of `ruleHits` (which are not modified). */
 export function llmHits(ruleHits: Hit[], res: WordingResult, opts: { short?: boolean } = {}): Hit[] {
   const maxAdd = opts.short ? LLM_MAX_ADD_SHORT : LLM_MAX_ADD;
@@ -31,12 +50,13 @@ export function llmHits(ruleHits: Hit[], res: WordingResult, opts: { short?: boo
   const add: Hit[] = [];
   for (const h of res.hits) {
     if (have.has(h.signal) || add.some((x) => x.signal === h.signal)) continue;
+    if (benignLlmHit(h.signal, h.detail)) continue;
     add.push({ signal: h.signal, weight: weightOf({ signal: h.signal }) * LLM_WEIGHT_FACTOR, detail: h.detail ? `language model: ${h.detail}` : 'language model' });
   }
   const conf = res.confidence ?? (res.opinion ? 0.8 : 0);
   if (res.opinion === 'scam' && conf >= LLM_OPINION_MIN_CONF) {
     add.push({ signal: 'llm_suspicious_wording', detail: res.rationale ?? res.scam_type });
-  } else if (res.opinion === 'legit' && conf >= LLM_OPINION_MIN_CONF && !res.hits.some((h) => REQUEST_SIGNALS.has(h.signal))) {
+  } else if (res.opinion === 'legit' && conf >= LLM_OPINION_MIN_CONF && !res.hits.some((h) => REQUEST_SIGNALS.has(h.signal) && !benignLlmHit(h.signal, h.detail))) {
     add.push({ signal: 'llm_benign_wording' });
   }
   // Cap the positive contribution (scale positive weights down proportionally).

@@ -113,6 +113,11 @@ export interface Reason {
   text_en: string;
   /** Contribution to the risk score. Positive = more likely scam, negative = more likely legit. */
   weight: number;
+  /**
+   * false = a risk point that did not decide the verdict (the message is legit anyway); the member card shows it
+   * under "Also noticed (not decisive)" with neutral wording. Absent = counts as usual.
+   */
+  decisive?: boolean;
 }
 
 export interface Verdict {

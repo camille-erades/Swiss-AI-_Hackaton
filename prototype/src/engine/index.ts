@@ -25,7 +25,7 @@ import type { Embedder, SemanticIndex, SemanticProfile } from './llmSemantic.ts'
 import { noLinkReputation } from './providers.ts';
 import { ocrFromEnv, readScreenshot } from './ocr.ts';
 import type { LinkReputationProvider, OcrProvider } from './providers.ts';
-import { SIGNALS, textOf, weightOf } from './signals.ts';
+import { SIGNALS, softTextOf, textOf, weightOf } from './signals.ts';
 import type { Hit } from './signals.ts';
 import { hasZeroWidth, normalizeForMatch } from './text.ts';
 
@@ -218,7 +218,12 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   const reasons: Reason[] = distinct
     // Screenshot reasons (ocr_*) explain with weight 0; "read from screenshot" (ocr_read) goes last, others first.
     .filter((h) => (weightOf(h) !== 0 || h.signal.startsWith('ocr_') || (h.signal === 'insufficient_context' && verdict === 'uncertain')) && h.signal !== 'ocr_read')
-    .map((h) => ({ signal: h.signal, text_en: textOf(h), weight: round(weightOf(h)) }))
+    .map((h): Reason => {
+      const weight = round(weightOf(h));
+      // On a legit verdict a risk point decided nothing: neutral wording, shown apart as "not decisive".
+      if (verdict === 'legit' && weight > 0) return { signal: h.signal, text_en: softTextOf(h), weight, decisive: false };
+      return { signal: h.signal, text_en: textOf(h), weight };
+    })
     .sort((a, b) => {
       // For a scam verdict show risk first; for legit show reassuring reasons first.
       const dir = verdict === 'legit' ? 1 : -1;
