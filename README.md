@@ -44,6 +44,8 @@ flowchart LR
 
 ## Try it
 
+Live demo: https://addiscentis-tcs-scam-check.hf.space/member.html (rules only; see docs/DEMO.md)
+
 Requirements: Node 24. No install, no dependencies.
 
 ```sh
