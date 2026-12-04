@@ -177,6 +177,12 @@ All off unless set in the environment (`src/publicMode.ts`), so a local run is u
 - `RATE_LIMIT_PER_MIN=<n>` — at most n `POST /api/reports` per client IP per minute (429, the member page
   says "wait a minute"). `RATE_LIMIT_PROXY_HOPS` (default 1) = trusted proxies in front of the app.
 
+Always on:
+
+- `RETENTION_DAYS=<n>` (default 30; `0` = keep forever) — shared reports older than n days are deleted when the
+  server starts and every hour after, together with campaigns and alerts left without reports. Scam types and
+  the warning feed (analyst decisions) are kept.
+
 `GET /api/health` also reports `demo_controls`, `analyst_password` (true/false) and `rate_limit_per_min`.
 
 ## Stubbed / not connected yet
