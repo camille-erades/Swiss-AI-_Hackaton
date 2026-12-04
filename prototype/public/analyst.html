@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCS Analyst console</title>
+<link rel="stylesheet" href="/analyst.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">TCS</div>
+    <div>
+      <h1>Analyst console</h1>
+      <div class="muted small">Rules, AI check and grouping handle the reports. You are alerted only when a <b>new type</b> of scam appears.</div>
+    </div>
+  </div>
+  <div class="counters" aria-live="polite">
+    <div class="ctr"><span>Reports</span><b id="c-reports">0</b></div>
+    <div class="ctr auto"><span>Handled automatically</span><b id="c-auto">0</b><i id="c-rate"></i></div>
+    <div class="ctr human"><span>Needed a human</span><b id="c-human">0</b></div>
+  </div>
+  <div class="status">
+    <span id="ai" class="pill">AI check: …</span>
+    <span id="conn" class="pill">connecting…</span>
+    <nav class="small"><a href="/" target="_blank">Member page</a> · <a href="/demo-control.html" target="_blank">Demo control</a></nav>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="col left">
+    <section>
+      <h2>Alerts <span id="alert-count" class="badge">0</span></h2>
+      <p class="muted small">Campaigns the automatic layers could not place in a known type.</p>
+      <div id="alerts"><p class="empty">No open alerts. Everything is handled automatically.</p></div>
+    </section>
+  </aside>
+
+  <main class="col mid">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="campaign" role="tab">Campaign</button>
+      <button class="tab" data-tab="all" role="tab">All campaigns <span id="cmp-count" class="badge soft">0</span></button>
+    </div>
+    <section id="tab-campaign" class="tabpane">
+      <div id="campaign"><div class="placeholder"><b>Select an alert</b><span>The campaign, its examples and the "add new scam type" form open here.</span></div></div>
+    </section>
+    <section id="tab-all" class="tabpane" hidden>
+      <div id="all-campaigns"></div>
+    </section>
+  </main>
+
+  <aside class="col right">
+    <section>
+      <h2>Known scam types <span id="type-count" class="badge soft">0</span></h2>
+      <div id="types"><p class="empty">None yet.</p></div>
+    </section>
+    <section>
+      <h2>Early warnings to members</h2>
+      <div id="feed"><p class="empty">Nothing sent yet.</p></div>
+    </section>
+  </aside>
+</div>
+
+<script type="module" src="/analyst.js"></script>
+</body>
+</html>
