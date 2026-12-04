@@ -3,7 +3,7 @@
   "lang": "de",
   "variant": "stage",
   "audio": "calls/fake-police.de.stage.mp3",
-  "duration_ms": 31562,
+  "duration_ms": 47905,
   "transcript_source": "script",
   "voices": "synthetic (cloud voices)",
   "caller": {
@@ -24,8 +24,8 @@
       "speaker": "guard",
       "kind": "announcement",
       "audience": "both",
-      "start_ms": 1100,
-      "end_ms": 7727,
+      "start_ms": 1050,
+      "end_ms": 7257,
       "text": "Dieser Anruf wird vom TCS Anrufschutz begleitet: Eine KI hört mit. Wenn Sie das nicht möchten, sagen Sie es jetzt.",
       "gloss_en": "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, say so now."
     },
@@ -33,116 +33,149 @@
       "i": 2,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 8127,
-      "end_ms": 15323,
-      "text": "Grüezi Frau Huber, Wachtmeister Keller, Kantonspolizei Zürich. Wir haben eine Bande festgenommen, Ihr Name stand auf deren Liste.",
-      "gloss_en": "Hello Mrs Huber, Sergeant Keller, Zurich cantonal police. We have arrested a gang; your name was on their list."
+      "start_ms": 7507,
+      "end_ms": 11958,
+      "text": "Das war nur die Telefongesellschaft. Guten Tag Frau Huber, Wachtmeister Keller, Kantonspolizei Zürich.",
+      "gloss_en": "That was just the phone company. Good afternoon Mrs Huber, Sergeant Keller, Zurich cantonal police."
     },
     {
       "i": 3,
-      "speaker": "caller",
+      "speaker": "member",
       "kind": "speech",
-      "start_ms": 15673,
-      "end_ms": 19959,
-      "text": "Sprechen Sie mit niemandem darüber, auch nicht mit Ihrer Bank. Und legen Sie nicht auf.",
-      "gloss_en": "Do not talk to anyone about this, not even your bank. And do not hang up."
+      "start_ms": 12133,
+      "end_ms": 14242,
+      "text": "Die Polizei? Ist etwas passiert?",
+      "gloss_en": "The police? Has something happened?"
     },
     {
       "i": 4,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 20309,
-      "end_ms": 24400,
-      "text": "Ein Kollege in Zivil holt heute noch Ihr Bargeld und Ihren Schmuck bei Ihnen ab.",
-      "gloss_en": "A plain-clothes colleague will collect your cash and your jewellery from you today."
+      "start_ms": 14367,
+      "end_ms": 21610,
+      "text": "Wir haben eine Bande gefasst. Ihr Name stand auf der Liste, und jemand bei Ihrer Bank hilft ihnen. Sagen Sie also niemandem etwas, auch nicht Ihrer Bank. Und legen Sie nicht auf.",
+      "gloss_en": "We caught a gang. Your name was on the list, and someone at your bank is helping them. So tell no one, not even your bank. And don't hang up."
     },
     {
       "i": 5,
       "speaker": "member",
       "kind": "speech",
-      "start_ms": 30180,
-      "end_ms": 31237,
-      "text": "Ich lege auf.",
-      "gloss_en": "I am hanging up."
+      "start_ms": 26243,
+      "end_ms": 30085,
+      "text": "Jemand bei meiner Bank? Ich bin seit vierzig Jahren dort Kundin!",
+      "gloss_en": "Someone at my bank? I've banked there for forty years!"
+    },
+    {
+      "i": 6,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 30210,
+      "end_ms": 33805,
+      "text": "Ein Kollege in Zivil holt heute Abend Ihr Bargeld und Ihren Schmuck ab, zur Sicherheit.",
+      "gloss_en": "A plain-clothes colleague will collect your cash and jewellery tonight, for safekeeping."
+    },
+    {
+      "i": 7,
+      "speaker": "member",
+      "kind": "speech",
+      "start_ms": 37588,
+      "end_ms": 45052,
+      "text": "Das war nicht die Telefongesellschaft. Das war mein TCS Anrufschutz, den hat mein Enkel eingerichtet. Ich rufe selber die 117 an.",
+      "gloss_en": "That wasn't the phone company. That was my TCS Call Guard; my grandson set it up. I'll call 117 myself."
+    },
+    {
+      "i": 8,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 45127,
+      "end_ms": 46680,
+      "text": "Jetzt hören Sie mir mal zu, gute Frau —",
+      "gloss_en": "You listen to me, old lady —"
     }
   ],
   "whisper_slots": [
     {
       "after_turn": 4,
+      "class": "pressure",
+      "start_ms": 21760,
+      "max_ms": 4483
+    },
+    {
+      "after_turn": 6,
       "class": "handover",
-      "start_ms": 24550,
-      "max_ms": 5630
+      "start_ms": 33955,
+      "max_ms": 3633
     }
   ],
   "whispers": {
     "pressure": {
       "audio": "calls/whisper/pressure.de.mp3",
-      "duration_ms": 5478
+      "duration_ms": 4283
     },
     "handover": {
       "audio": "calls/whisper/handover.de.mp3",
-      "duration_ms": 5130
+      "duration_ms": 3433
     },
     "alarm": {
       "audio": "calls/whisper/alarm.de.mp3",
-      "duration_ms": 5993
+      "duration_ms": 3623
     }
   },
   "whispers_by_lang": {
     "de": {
       "pressure": {
         "audio": "calls/whisper/pressure.de.mp3",
-        "duration_ms": 5478
+        "duration_ms": 4283
       },
       "handover": {
         "audio": "calls/whisper/handover.de.mp3",
-        "duration_ms": 5130
+        "duration_ms": 3433
       },
       "alarm": {
         "audio": "calls/whisper/alarm.de.mp3",
-        "duration_ms": 5993
+        "duration_ms": 3623
       }
     },
     "fr": {
       "pressure": {
         "audio": "calls/whisper/pressure.fr.mp3",
-        "duration_ms": 5386
+        "duration_ms": 3690
       },
       "handover": {
         "audio": "calls/whisper/handover.fr.mp3",
-        "duration_ms": 6432
+        "duration_ms": 3633
       },
       "alarm": {
         "audio": "calls/whisper/alarm.fr.mp3",
-        "duration_ms": 5287
+        "duration_ms": 3027
       }
     },
     "it": {
       "pressure": {
         "audio": "calls/whisper/pressure.it.mp3",
-        "duration_ms": 6176
+        "duration_ms": 4176
       },
       "handover": {
         "audio": "calls/whisper/handover.it.mp3",
-        "duration_ms": 7122
+        "duration_ms": 3714
       },
       "alarm": {
         "audio": "calls/whisper/alarm.it.mp3",
-        "duration_ms": 5978
+        "duration_ms": 2947
       }
     },
     "en": {
       "pressure": {
         "audio": "calls/whisper/pressure.en.mp3",
-        "duration_ms": 6573
+        "duration_ms": 4316
       },
       "handover": {
         "audio": "calls/whisper/handover.en.mp3",
-        "duration_ms": 7180
+        "duration_ms": 3288
       },
       "alarm": {
         "audio": "calls/whisper/alarm.en.mp3",
-        "duration_ms": 5995
+        "duration_ms": 3516
       }
     }
   },
@@ -152,11 +185,11 @@
       "level": 1
     },
     {
-      "after_turn": 3,
+      "after_turn": 4,
       "level": 2
     },
     {
-      "after_turn": 4,
+      "after_turn": 6,
       "level": 3
     }
   ]

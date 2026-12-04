@@ -1,0 +1,252 @@
+{
+  "id": "fake-police.en.full",
+  "lang": "en",
+  "variant": "full",
+  "audio": "calls/fake-police.en.full.mp3",
+  "duration_ms": 95358,
+  "transcript_source": "script",
+  "voices": "synthetic (cloud voices)",
+  "caller": {
+    "number": "+41 58 000 00 17",
+    "claimed": "Kantonspolizei Zürich"
+  },
+  "turns": [
+    {
+      "i": 0,
+      "speaker": "system",
+      "kind": "ring",
+      "start_ms": 0,
+      "end_ms": 2000,
+      "text": ""
+    },
+    {
+      "i": 1,
+      "speaker": "guard",
+      "kind": "announcement",
+      "audience": "both",
+      "start_ms": 2100,
+      "end_ms": 10532,
+      "text": "Hello. This call is accompanied by TCS Call Guard: an AI is listening to warn about scams. Nothing is recorded. If you do not agree, please say so now."
+    },
+    {
+      "i": 2,
+      "speaker": "member",
+      "kind": "speech",
+      "start_ms": 11232,
+      "end_ms": 12382,
+      "text": "Huber speaking."
+    },
+    {
+      "i": 3,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 12782,
+      "end_ms": 20497,
+      "text": "Mrs Huber? Never mind that message, it's just the phone company. Sergeant Keller, Zurich cantonal police. First of all: you are safe."
+    },
+    {
+      "i": 4,
+      "speaker": "member",
+      "kind": "speech",
+      "start_ms": 20897,
+      "end_ms": 24357,
+      "text": "The police? Oh dear. Has something happened?"
+    },
+    {
+      "i": 5,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 24657,
+      "end_ms": 30003,
+      "text": "We arrested a gang of burglars. They had a list, and your name is on it. Do you live alone?"
+    },
+    {
+      "i": 6,
+      "speaker": "member",
+      "kind": "speech",
+      "start_ms": 30453,
+      "end_ms": 34183,
+      "text": "Since my husband passed, yes. Just me and the cat."
+    },
+    {
+      "i": 7,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 34483,
+      "end_ms": 41881,
+      "text": "Someone at your bank is working with this gang. So tell no one, not even your bank. And please don't hang up."
+    },
+    {
+      "i": 8,
+      "speaker": "member",
+      "kind": "speech",
+      "start_ms": 46797,
+      "end_ms": 50557,
+      "text": "Someone at my bank? I've banked there for forty years!"
+    },
+    {
+      "i": 9,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 50857,
+      "end_ms": 57430,
+      "text": "I know. Look at your display: it shows the police number. You can even dial 117 now, just don't hang up first."
+    },
+    {
+      "i": 10,
+      "speaker": "member",
+      "kind": "speech",
+      "start_ms": 57830,
+      "end_ms": 59540,
+      "text": "And what do you want me to do?"
+    },
+    {
+      "i": 11,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 59840,
+      "end_ms": 68112,
+      "text": "We must move fast. Put your cash and jewellery in a bag. A plain-clothes colleague will collect it within the hour, for safekeeping. You'll get a receipt."
+    },
+    {
+      "i": 12,
+      "speaker": "member",
+      "kind": "speech",
+      "start_ms": 72512,
+      "end_ms": 83742,
+      "text": "You know, Sergeant, that message wasn't the phone company. That was my TCS Call Guard. My grandson set it up. And he says the police never come for your money."
+    },
+    {
+      "i": 13,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 83942,
+      "end_ms": 86375,
+      "text": "Mrs Huber, there is no time for this!"
+    },
+    {
+      "i": 14,
+      "speaker": "member",
+      "kind": "speech",
+      "start_ms": 86675,
+      "end_ms": 91335,
+      "text": "There's always time to check. I'll call 117 myself, and ask for you."
+    },
+    {
+      "i": 15,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 91485,
+      "end_ms": 94133,
+      "text": "Don't you dare! You listen to me, old lady —"
+    }
+  ],
+  "whisper_slots": [
+    {
+      "after_turn": 7,
+      "class": "pressure",
+      "start_ms": 42031,
+      "max_ms": 4766
+    },
+    {
+      "after_turn": 11,
+      "class": "handover",
+      "start_ms": 68262,
+      "max_ms": 4250
+    }
+  ],
+  "whispers": {
+    "pressure": {
+      "audio": "calls/whisper/pressure.en.mp3",
+      "duration_ms": 4316
+    },
+    "handover": {
+      "audio": "calls/whisper/handover.en.mp3",
+      "duration_ms": 3288
+    },
+    "alarm": {
+      "audio": "calls/whisper/alarm.en.mp3",
+      "duration_ms": 3516
+    }
+  },
+  "whispers_by_lang": {
+    "de": {
+      "pressure": {
+        "audio": "calls/whisper/pressure.de.mp3",
+        "duration_ms": 4283
+      },
+      "handover": {
+        "audio": "calls/whisper/handover.de.mp3",
+        "duration_ms": 3433
+      },
+      "alarm": {
+        "audio": "calls/whisper/alarm.de.mp3",
+        "duration_ms": 3623
+      }
+    },
+    "fr": {
+      "pressure": {
+        "audio": "calls/whisper/pressure.fr.mp3",
+        "duration_ms": 3690
+      },
+      "handover": {
+        "audio": "calls/whisper/handover.fr.mp3",
+        "duration_ms": 3633
+      },
+      "alarm": {
+        "audio": "calls/whisper/alarm.fr.mp3",
+        "duration_ms": 3027
+      }
+    },
+    "it": {
+      "pressure": {
+        "audio": "calls/whisper/pressure.it.mp3",
+        "duration_ms": 4176
+      },
+      "handover": {
+        "audio": "calls/whisper/handover.it.mp3",
+        "duration_ms": 3714
+      },
+      "alarm": {
+        "audio": "calls/whisper/alarm.it.mp3",
+        "duration_ms": 2947
+      }
+    },
+    "en": {
+      "pressure": {
+        "audio": "calls/whisper/pressure.en.mp3",
+        "duration_ms": 4316
+      },
+      "handover": {
+        "audio": "calls/whisper/handover.en.mp3",
+        "duration_ms": 3288
+      },
+      "alarm": {
+        "audio": "calls/whisper/alarm.en.mp3",
+        "duration_ms": 3516
+      }
+    }
+  },
+  "expect": [
+    {
+      "after_turn": 3,
+      "level": 1
+    },
+    {
+      "after_turn": 5,
+      "level": 1
+    },
+    {
+      "after_turn": 7,
+      "level": 2
+    },
+    {
+      "after_turn": 9,
+      "level": 2
+    },
+    {
+      "after_turn": 11,
+      "level": 3
+    }
+  ]
+}

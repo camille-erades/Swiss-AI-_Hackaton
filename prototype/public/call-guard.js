@@ -10,7 +10,7 @@ import {
 
 const I18N = globalThis.CALL_I18N;
 // English is the main demo call; German and French show the same guard in other languages.
-const CALLS = ['fake-police.en.stage', 'fake-police.de.stage', 'fake-police.de.full', 'fake-police.fr.stage'];
+const CALLS = ['fake-police.en.stage', 'fake-police.en.full', 'fake-police.de.stage', 'fake-police.fr.stage'];
 const GERMAN_CALL = 'fake-police.de.stage';
 const FIXTURE = 'dev-fixture';
 const TICK_MS = 50;

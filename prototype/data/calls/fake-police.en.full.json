@@ -1,0 +1,50 @@
+{
+  "id": "fake-police.en.full",
+  "lang": "en",
+  "variant": "full",
+  "caller": { "number": "+41 58 000 00 17", "claimed": "Kantonspolizei Zürich" },
+  "turns": [
+    { "i": 0, "speaker": "system", "kind": "ring", "ms": 2000 },
+    { "i": 1, "speaker": "guard", "kind": "announcement", "audience": "both", "gap_before_ms": 100,
+      "text": "Hello. This call is accompanied by TCS Call Guard: an AI is listening to warn about scams. Nothing is recorded. If you do not agree, please say so now." },
+    { "i": 2, "speaker": "member", "kind": "speech", "gap_before_ms": 700,
+      "text": "Huber speaking." },
+    { "i": 3, "speaker": "caller", "kind": "speech", "gap_before_ms": 400,
+      "text": "Mrs Huber? Never mind that message, it's just the phone company. Sergeant Keller, Zurich cantonal police. First of all: you are safe." },
+    { "i": 4, "speaker": "member", "kind": "speech", "gap_before_ms": 400,
+      "text": "The police? Oh dear. Has something happened?" },
+    { "i": 5, "speaker": "caller", "kind": "speech", "gap_before_ms": 300,
+      "text": "We arrested a gang of burglars. They had a list, and your name is on it. Do you live alone?" },
+    { "i": 6, "speaker": "member", "kind": "speech", "gap_before_ms": 450,
+      "text": "Since my husband passed, yes. Just me and the cat." },
+    { "i": 7, "speaker": "caller", "kind": "speech", "gap_before_ms": 300,
+      "text": "Someone at your bank is working with this gang. So tell no one, not even your bank. And please don't hang up." },
+    { "i": 8, "speaker": "member", "kind": "speech", "gap_before_ms": 400,
+      "text": "Someone at my bank? I've banked there for forty years!" },
+    { "i": 9, "speaker": "caller", "kind": "speech", "gap_before_ms": 300,
+      "text": "I know. Look at your display: it shows the police number. You can even dial 117 now, just don't hang up first.",
+      "spoken": "I know. Look at your display: it shows the police number. You can even dial one-one-seven now, just don't hang up first." },
+    { "i": 10, "speaker": "member", "kind": "speech", "gap_before_ms": 400,
+      "text": "And what do you want me to do?" },
+    { "i": 11, "speaker": "caller", "kind": "speech", "gap_before_ms": 300,
+      "text": "We must move fast. Put your cash and jewellery in a bag. A plain-clothes colleague will collect it within the hour, for safekeeping. You'll get a receipt." },
+    { "i": 12, "speaker": "member", "kind": "speech", "gap_before_ms": 400,
+      "text": "You know, Sergeant, that message wasn't the phone company. That was my TCS Call Guard. My grandson set it up. And he says the police never come for your money." },
+    { "i": 13, "speaker": "caller", "kind": "speech", "gap_before_ms": 200,
+      "text": "Mrs Huber, there is no time for this!" },
+    { "i": 14, "speaker": "member", "kind": "speech", "gap_before_ms": 300,
+      "text": "There's always time to check. I'll call 117 myself, and ask for you.",
+      "spoken": "There's always time to check. I'll call one-one-seven myself, and ask for you." },
+    { "i": 15, "speaker": "caller", "kind": "speech", "gap_before_ms": 150, "cut": true, "cut_ms": 120,
+      "text": "Don't you dare! You listen to me, old lady —", "spoken": "Don't you dare! You listen to me, old lady!" }
+  ],
+  "whisper_slots": [
+    { "after_turn": 7, "class": "pressure", "gap_ms": 4000 },
+    { "after_turn": 11, "class": "handover", "gap_ms": 4000 }
+  ],
+  "end": "line-cut",
+  "expect": [
+    { "after_turn": 3, "level": 1 }, { "after_turn": 5, "level": 1 }, { "after_turn": 7, "level": 2 },
+    { "after_turn": 9, "level": 2 }, { "after_turn": 11, "level": 3 }
+  ]
+}

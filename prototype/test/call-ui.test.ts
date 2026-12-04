@@ -39,13 +39,17 @@ test('every Call Guard string exists in DE, FR, IT and EN with the same placehol
     }
   }
   assert.deepEqual(Object.values(WHISPER_KEYS).sort(), ['whisperAlarm', 'whisperHandover', 'whisperPressure']);
-  // Fixed wording: German levels, tip and label; every whisper starts with "only you hear me".
+  // Fixed wording: German levels, tip and label; the whisper cards match the spoken short whispers
+  // (data/calls/whispers.json), and only the first whisper (pressure) says "only you can hear me".
   assert.deepEqual(['level0', 'level1', 'level2', 'level3'].map((k) => ui.de[k]), ['Hört zu', 'Hinweis', 'Warnung', 'Alarm']);
   assert.equal(ui.de.tipCallBack, 'Legen Sie auf und rufen Sie selbst die 117 an.');
   assert.equal(ui.de.simLabel, 'Simulierter Anruf · synthetische Stimmen · Transkript abgespielt');
-  assert.equal(ui.de.whisperHandover, 'Nur Sie hören mich: Stopp, sehr wahrscheinlich Betrug. Die Polizei holt nie Geld ab. Legen Sie auf.');
-  const opener: Record<string, RegExp> = { de: /^Nur Sie hören mich:/, fr: /^Vous seul·e m’entendez :/, it: /^Solo lei mi sente:/, en: /^Only you can hear me:/ };
-  for (const lang of LANGS) for (const k of Object.values(WHISPER_KEYS)) assert.match(ui[lang][k], opener[lang], `${lang}.${k}`);
+  const spoken = JSON.parse(readFileSync(new URL('../data/calls/whispers.json', import.meta.url), 'utf8')).classes;
+  for (const lang of LANGS) for (const [cls, k] of Object.entries(WHISPER_KEYS)) {
+    assert.equal(ui[lang][k].replace(/’/g, '\''), spoken[cls][lang], `${lang}.${k} matches the spoken whisper`);
+  }
+  const opener: Record<string, RegExp> = { de: /^Nur Sie hören mich\./, fr: /^Vous seul·e m’entendez\./, it: /^Solo lei mi sente\./, en: /^Only you can hear me\./ };
+  for (const lang of LANGS) assert.match(ui[lang].whisperPressure, opener[lang], `${lang}.whisperPressure`);
   // The guard never calls the caller a scammer and never says a call is safe.
   for (const lang of LANGS) for (const s of Object.values(ui[lang])) assert.doesNotMatch(s, /\b(safe call|sicherer Anruf|appel sûr|chiamata sicura)\b/i);
 });
@@ -82,7 +86,7 @@ test('the member page serves the Call Guard root, styles and scripts in order', 
     assert.match(page, /<link rel="stylesheet" href="call-guard\.css">/);
     assert.match(page, /<script src="member-i18n\.js"><\/script>\s*<script src="member\.js"><\/script>\s*<script src="call-i18n\.js"><\/script>\s*<script type="module" src="call-guard\.js"><\/script>/);
     assert.match(page, /id="cg-answer"/);
-    for (const id of ['fake-police.de.stage', 'fake-police.de.full', 'fake-police.fr.stage']) assert.match(page, new RegExp(`value="${id.replace(/\./g, '\\.')}"`));
+    for (const id of ['fake-police.en.stage', 'fake-police.en.full', 'fake-police.de.stage', 'fake-police.fr.stage']) assert.match(page, new RegExp(`value="${id.replace(/\./g, '\\.')}"`));
     for (const [path, type] of [['/call-guard.js', /javascript/], ['/call-guard-lib.js', /javascript/], ['/call-i18n.js', /javascript/], ['/call-guard.css', /text\/css/], ['/calls/dev-fixture.timeline.json', /json/]] as const) {
       const res = await fetch(srv.base + path);
       assert.equal(res.status, 200, path);

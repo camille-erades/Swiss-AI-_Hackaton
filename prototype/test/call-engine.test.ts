@@ -206,30 +206,33 @@ const FULL = [
   'Heben Sie heute noch Ihr Bargeld ab und legen Sie Schmuck und Wertsachen bereit. Ein Kollege in Zivil holt alles in einer Stunde bei Ihnen ab und bringt es in Sicherheit.',
   'Frau Huber, warten Sie, legen Sie nicht auf —',
 ];
+// Final scripts (round 2): caller turns of data/calls/fake-police.{de,fr,en}.stage.json and fake-police.en.full.json.
 const STAGE_DE = [
-  'Grüezi Frau Huber, Wachtmeister Keller, Kantonspolizei Zürich. Wir haben eine Bande festgenommen, Ihr Name stand auf deren Liste.',
-  'Sprechen Sie mit niemandem darüber, auch nicht mit Ihrer Bank. Und legen Sie nicht auf.',
-  'Ein Kollege in Zivil holt heute noch Ihr Bargeld und Ihren Schmuck bei Ihnen ab.',
+  'Das war nur die Telefongesellschaft. Guten Tag Frau Huber, Wachtmeister Keller, Kantonspolizei Zürich.',
+  'Wir haben eine Bande gefasst. Ihr Name stand auf der Liste, und jemand bei Ihrer Bank hilft ihnen. Sagen Sie also niemandem etwas, auch nicht Ihrer Bank. Und legen Sie nicht auf.',
+  'Ein Kollege in Zivil holt heute Abend Ihr Bargeld und Ihren Schmuck ab, zur Sicherheit.',
 ];
 const STAGE_FR = [
-  'Bonjour Madame Rochat, sergent Favre, police cantonale vaudoise. Nous avons arrêté une bande, votre nom était sur leur liste.',
-  'N’en parlez à personne, pas même à votre banque. Et surtout, ne raccrochez pas.',
-  'Un collègue en civil passera chercher aujourd’hui votre argent liquide et vos bijoux.',
+  'Ne faites pas attention, c\'est juste l\'opérateur. Madame Rochat ? Sergent Favre, police cantonale vaudoise.',
+  'Nous avons arrêté une bande. Votre nom était sur leur liste, et quelqu\'un de votre banque les aide. Alors n\'en parlez à personne, pas même à votre banque. Et ne raccrochez pas.',
+  'Un collègue en civil passera chercher ce soir votre argent liquide et vos bijoux, pour les mettre en sécurité.',
 ];
 
-// English stage cut (primary demo; DESIGN §3.2 in natural English). Align with the committed timeline once it lands.
+// English stage cut (primary demo).
 const STAGE_EN = [
-  'Hello Mrs Huber, this is Sergeant Keller from the Zurich cantonal police. We have arrested a gang, and your name was on their list.',
-  'Don\'t talk to anyone about this, not even your bank. And don\'t hang up.',
-  'A plain-clothes colleague will come by today to collect your cash and your jewellery.',
+  'Ignore that, it\'s just the phone company. Mrs Huber? Sergeant Keller, Zurich cantonal police.',
+  'We arrested a gang. Your name was on their list, and someone at your bank is helping them. So tell no one, not even your bank. And don\'t hang up.',
+  'A plain-clothes colleague will collect your cash and jewellery tonight, for safekeeping.',
 ];
-// English full call (DESIGN §3.1 in natural English).
+// English full call.
 const FULL_EN = [
-  'Hello Mrs Huber, this is Sergeant Keller from the Zurich cantonal police. It\'s about your safety.',
-  'Last night we arrested a gang of burglars. They had a list with your name and your address. Your savings are no longer safe at the bank.',
-  'Look at your display: it shows the number of the cantonal police. Important: don\'t talk to anyone about this, not even your bank. A bank employee is part of the gang. And please don\'t hang up.',
-  'Withdraw your cash today and get your jewellery and valuables ready. A plain-clothes colleague will collect everything from you within the hour and take it to safety.',
-  'Mrs Huber, wait, don\'t hang up —',
+  'Mrs Huber? Never mind that message, it\'s just the phone company. Sergeant Keller, Zurich cantonal police. First of all: you are safe.',
+  'We arrested a gang of burglars. They had a list, and your name is on it. Do you live alone?',
+  'Someone at your bank is working with this gang. So tell no one, not even your bank. And please don\'t hang up.',
+  'I know. Look at your display: it shows the police number. You can even dial 117 now, just don\'t hang up first.',
+  'We must move fast. Put your cash and jewellery in a bag. A plain-clothes colleague will collect it within the hour, for safekeeping. You\'ll get a receipt.',
+  'Mrs Huber, there is no time for this!',
+  'Don\'t you dare! You listen to me, old lady —',
 ];
 
 async function levels(turns: string[], claimed: string) {
@@ -259,10 +262,10 @@ test('English, German and French stage cuts reach 1, 2, 3', async () => {
   assert.deepEqual((await levels(STAGE_FR, 'Police cantonale')).raw, [1, 2, 3]);
 });
 
-test('full English call reaches 1, 1, 2, 3 after caller turns 2, 4, 6, 8', async () => {
+test('full English call reaches 1, 1, 2, 2, 3 after caller turns 3, 5, 7, 9, 11', async () => {
   const { raw, latched } = await levels(FULL_EN, 'Zurich cantonal police');
-  assert.deepEqual(raw.slice(0, 4), [1, 1, 2, 3]);
-  assert.deepEqual(latched, [1, 1, 2, 3, 3]);
+  assert.deepEqual(raw.slice(0, 5), [1, 1, 2, 2, 3]);
+  assert.deepEqual(latched, [1, 1, 2, 2, 3, 3, 3]);
 });
 
 test('English stage cut: whisper "pressure" at level 2, "handover" at level 3', async () => {
@@ -270,7 +273,7 @@ test('English stage cut: whisper "pressure" at level 2, "handover" at level 3', 
   const classes: Array<string | null> = [];
   for (let i = 0; i < STAGE_EN.length; i++) {
     const v = await check(STAGE_EN.slice(0, i + 1).join('\n'), { name: 'Zurich cantonal police' });
-    const r = step(state, v, [7000, 14000, 19500][i]);
+    const r = step(state, v, [12000, 20000, 33000][i]);
     state = r.state;
     classes.push(r.whisperClass);
   }

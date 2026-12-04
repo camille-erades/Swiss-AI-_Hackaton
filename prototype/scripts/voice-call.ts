@@ -36,9 +36,15 @@ export type Speaker = 'system' | 'guard' | 'caller' | 'member';
 export type ScriptTurn = {
   i: number; speaker: Speaker; kind: string; text?: string; gloss_en?: string; audience?: string;
   ms?: number; gap_before_ms?: number; cut?: boolean;
+  /** With `cut`: how much of the end of the spoken clip is dropped (default 220 ms). */
+  cut_ms?: number;
+  /** What the voice says when it differs from the transcript text (e.g. "117" read digit by digit). */
+  spoken?: string;
 };
 export type CallScript = {
   id: string; lang: string; variant: string; max_duration_ms?: number;
+  /** Scales every turn's gap_before_ms (tighter turn-taking for the stage cuts). */
+  gap_scale?: number;
   caller: { number: string; claimed: string };
   turns: ScriptTurn[];
   whisper_slots: { after_turn: number; class: string; gap_ms: number }[];
@@ -138,7 +144,7 @@ export const chime = () => {
     const t = tone([f, f * 2], ms, -16, 8);
     return Int16Array.from(t, (v, k) => Math.round(v * Math.exp((-4 * k) / t.length)));
   };
-  return concat([n(880, 220), n(1318.5, 380), silence(150)]);
+  return concat([n(880, 160), n(1318.5, 280), silence(100)]);
 };
 function click(): Int16Array {
   const t = silence(25);
@@ -147,7 +153,7 @@ function click(): Int16Array {
 }
 /** Hang-up click followed by the Swiss busy tone (425 Hz, 0.5 s on / 0.5 s off). */
 export const lineEnd = (busy: boolean) =>
-  busy ? concat([click(), silence(250), tone([425], 450, -24), silence(450), tone([425], 450, -24), silence(200)]) : concat([click(), silence(300)]);
+  busy ? concat([click(), silence(120), tone([425], 350, -24), silence(300), tone([425], 350, -24), silence(80)]) : concat([click(), silence(300)]);
 
 /** Light line hiss for the caller's phone leg (deterministic). */
 function addHiss(pcm: Int16Array, db = -52, seed = 7): Int16Array {
@@ -253,8 +259,8 @@ async function synthesize(o: Opts, job: Job): Promise<string> {
 }
 
 /** Loads one spoken line as processed PCM: trimmed, role filter, loudness. */
-async function line(o: Opts, job: Job, tempo = 1, cut = false): Promise<Int16Array> {
-  let pcm = compressPauses(trimSilence(decodeFile(await synthesize(o, job))));
+async function line(o: Opts, job: Job, tempo = 1, cutMs = 0): Promise<Int16Array> {
+  let pcm = compressPauses(trimSilence(decodeFile(await synthesize(o, job))), 200);
   const filters: string[] = [];
   // Per-role "tempo" from the cast (pitch-preserving, applied locally) times the fit-to-slot tempo.
   const total = tempo * (roleFor(o.cast, job.role, job.lang).tempo ?? 1);
@@ -263,7 +269,7 @@ async function line(o: Opts, job: Job, tempo = 1, cut = false): Promise<Int16Arr
   if (filters.length) pcm = filterPcm(pcm, filters.join(','));
   pcm = normalise(pcm, job.role === 'caller' ? -19 : job.role === 'member' ? -21 : -20);
   if (job.role === 'caller') pcm = addHiss(pcm);
-  if (cut) pcm = pcm.slice(0, Math.max(0, pcm.length - msToSamples(220))); // the line drops mid-word
+  if (cutMs > 0) pcm = pcm.slice(0, Math.max(0, pcm.length - msToSamples(cutMs))); // the line drops mid-word
   return pcm;
 }
 
@@ -298,29 +304,34 @@ async function account(o: Opts, job: Job) {
 }
 
 async function renderCall(o: Opts, s: CallScript, whispers: Awaited<ReturnType<typeof renderWhispers>>, outDir: string, listen: boolean) {
-  const jobFor = (t: ScriptTurn): Job => ({ label: `${s.id}:${t.i}`, lang: s.lang, role: t.speaker, text: t.text!.replace(/\s*—\s*$/, ''), take: o.cast.takes?.[`${s.id}:${t.i}`] ?? 0 });
+  const jobFor = (t: ScriptTurn): Job => ({ label: `${s.id}:${t.i}`, lang: s.lang, role: t.speaker, text: (t.spoken ?? t.text!).replace(/\s*—\s*$/, ''), take: o.cast.takes?.[`${s.id}:${t.i}`] ?? 0 });
   if (o.dryRun) { for (const t of s.turns) if (t.text) await account(o, jobFor(t)); return; }
   const slotAfter = new Map(s.whisper_slots.map((w) => [w.after_turn, w]));
   const wh = whispers[s.lang] ?? {};
   const slotGap = (after: number) => {
     const w = slotAfter.get(after);
     if (!w) return 0;
-    return Math.max(w.gap_ms, (wh[w.class]?.duration_ms ?? 0) + 350);
+    return Math.max(w.gap_ms, (wh[w.class]?.duration_ms ?? 0) + 200);
   };
-  const build = async (tempo: number) => {
+  // Fit-to-slot tempo: the caller takes the full factor, the member half of it (she stays unhurried), the guard none.
+  const roleTempo = (speaker: string, f: number) => (speaker === 'caller' ? f : speaker === 'member' ? 1 + (f - 1) / 2 : 1);
+  const build = async (f: number) => {
     const clips: Int16Array[] = [];
-    for (const t of s.turns) clips.push(t.kind === 'ring' ? ringTone(t.ms ?? 1000) : await line(o, jobFor(t), t.speaker === 'guard' ? 1 : tempo, !!t.cut));
-    const gaps = s.turns.map((t, k) => (t.gap_before_ms ?? 0) + (k > 0 ? slotGap(s.turns[k - 1].i) : 0));
+    for (const t of s.turns) clips.push(t.kind === 'ring' ? ringTone(t.ms ?? 1000) : await line(o, jobFor(t), roleTempo(t.speaker, f), t.cut ? t.cut_ms ?? 220 : 0));
+    const gaps = s.turns.map((t, k) => Math.round((t.gap_before_ms ?? 0) * (s.gap_scale ?? 1)) + (k > 0 ? slotGap(s.turns[k - 1].i) : 0));
     return { clips, gaps };
   };
   let tempo = 1;
   let { clips, gaps } = await build(1);
-  const total = (c: Int16Array[], g: number[]) => layout(c.map((p) => samplesToMs(p.length)), g).at(-1)!.end + samplesToMs(lineEnd(s.end === 'line-cut').length);
+  const ends = samplesToMs(lineEnd(s.end === 'line-cut').length);
+  const total = (c: Int16Array[], g: number[]) => layout(c.map((p) => samplesToMs(p.length)), g).at(-1)!.end + ends;
   if (s.max_duration_ms && total(clips, gaps) > s.max_duration_ms) {
-    // One pitch-preserving tempo change for caller and member lines (never the guard) to fit the stage slot.
-    const speech = s.turns.reduce((a, t, k) => a + (t.text && t.speaker !== 'guard' ? samplesToMs(clips[k].length) : 0), 0);
-    const over = total(clips, gaps) - s.max_duration_ms + 150;
-    tempo = Math.min(1.2, speech / Math.max(1, speech - over));
+    // atempo scales a clip's length by exactly 1/tempo, so the factor is solved on the measured lengths, then applied once.
+    const base = clips.map((p) => samplesToMs(p.length));
+    const predicted = (f: number) => layout(base.map((ms, k) => ms / roleTempo(s.turns[k].speaker, f)), gaps).at(-1)!.end + ends;
+    let lo = 1, hi = 1.3;
+    for (let n = 0; n < 30; n++) { const mid = (lo + hi) / 2; if (predicted(mid) > s.max_duration_ms - 100) lo = mid; else hi = mid; }
+    tempo = hi;
     ({ clips, gaps } = await build(tempo));
   }
   const spans = layout(clips.map((p) => samplesToMs(p.length)), gaps);

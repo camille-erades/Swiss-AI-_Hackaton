@@ -11,7 +11,7 @@ const DATA = join(ROOT, 'data', 'calls');
 const timelines = readdirSync(CALLS).filter((f) => f.endsWith('.timeline.json') && f !== 'dev-fixture.timeline.json');
 
 test('the demo calls have timelines', () => {
-  for (const id of ['fake-police.de.full', 'fake-police.de.stage', 'fake-police.fr.stage', 'fake-police.en.stage']) {
+  for (const id of ['fake-police.en.stage', 'fake-police.en.full', 'fake-police.de.stage', 'fake-police.fr.stage']) {
     assert.ok(timelines.includes(`${id}.timeline.json`), id);
   }
 });
