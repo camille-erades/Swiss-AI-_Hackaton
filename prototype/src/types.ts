@@ -71,7 +71,10 @@ export interface ReportInput {
   attachments?: Attachment[];
   auth?: AuthResults;
   screenshot?: ScreenshotInput;
-  /** Explicit "share with TCS" switch. Default false. */
+  /**
+   * "Share with TCS" switch. Only an explicit `false` makes a private check: verdict for the member
+   * only, nothing stored, grouped, alerted, counted or added to the feed. Omitted = shared.
+   */
   share_with_tcs?: boolean;
   /** Optional ISO timestamp of when the message was received (used for "expired offer" checks). */
   received_at?: string;

@@ -71,7 +71,7 @@ a raw e-mail only the sender-side headers are kept.
 
 | Method | Path | Body / notes |
 |---|---|---|
-| POST | `/api/reports` | `{channel, text?, raw_email?, subject?, sender?: {name, address, handle_or_number, reply_to, meta}, links?: [url \| {text, href}], attachments?: [{name, mime}], share_with_tcs?}` → `Report` with `verdict`. Also accepts `multipart/form-data` (fields + `screenshot` file) or a raw `image/*` body. |
+| POST | `/api/reports` | `{channel, text?, raw_email?, subject?, sender?: {name, address, handle_or_number, reply_to, meta}, links?: [url \| {text, href}], attachments?: [{name, mime}], share_with_tcs?}` → `Report` with `verdict`. `share_with_tcs: false` = private check: verdict only (id `private-…`), nothing stored, grouped, alerted or counted; omitted = shared. Also accepts `multipart/form-data` (fields + `screenshot` file) or a raw `image/*` body. |
 | GET | `/api/reports/:id` | one `Report` |
 | GET | `/api/reports` | all reports, newest first |
 | GET | `/api/alerts?status=open\|resolved\|all` | new-type / burst alerts (default `open`), with `campaign` and `report` embedded |
