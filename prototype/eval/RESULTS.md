@@ -20,6 +20,46 @@ Links hidden in QR images are not passed to the engine (OCR / QR decoding is not
 | heldout_unseen | offline | 32 | 75.0 % | 75.0 % | 100.0 % | n/a | n/a | n/a (n=0) |
 | heldout_unseen | online | 32 | 87.5 % | 87.5 % | 100.0 % | n/a | n/a | n/a (n=0) |
 
+## Apertus (Swiss open LLM) on a Hugging Face ZeroGPU Space
+
+Added by hand on 2026-12-04 (`eval/run.ts` regenerates the rest of this file; re-add this section after a full regeneration).
+Run: `node --env-file=<HF token> --env-file=<apertus settings> eval/run.ts --online --splits dev,heldout_unseen` with
+`LLM_PROTOCOL=gradio` against our own Space [`addiscentis/apertus-api`](https://huggingface.co/spaces/addiscentis/apertus-api)
+(source: [`apertus-space/`](../apertus-space/)), model **`swiss-ai/Apertus-8B-Instruct-2509`** in bf16, greedy decoding, same prompt
+(`wording-v4`), same rules and thresholds, no JSON mode (the prompt alone; every answer parsed). **No embedding model** on this
+route, so cross-language grouping uses the fingerprint words only. "online" below is the existing online run above.
+
+| split | mode | n | accuracy | scam recall | scam caught or "can't tell" | false alarms on legit | legit recall | "can't tell" set accuracy | "can't tell" answers |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| dev | offline | 100 | 98.0 % | 96.7 % | 100.0 % | 0.0 % | 100.0 % | 100.0 % (n=10) | 12 |
+| dev | online | 100 | 100.0 % | 100.0 % | 100.0 % | 0.0 % | 100.0 % | 100.0 % (n=10) | 10 |
+| dev | **Apertus 8B** | 100 | **99.0 %** | **100.0 %** | 100.0 % | **0.0 %** | 100.0 % | 90.0 % (n=10) | 9 |
+| heldout_unseen | offline | 32 | 75.0 % | 75.0 % | 100.0 % | n/a | n/a | n/a | 8 |
+| heldout_unseen | online | 32 | 87.5 % | 87.5 % | 100.0 % | n/a | n/a | n/a | 4 |
+| heldout_unseen | **Apertus 8B** | 32 | **87.5 %** | **87.5 %** | 100.0 % | n/a | n/a | n/a | 4 |
+
+Analyst loop (same simulation as below):
+
+| split | mode | alerts | types added | certified safe | campaigns | multi-language campaigns | campaigns per scam family | campaign purity | later variants recognised as their type | scam variants given another family's type | genuine/ambiguous wrongly matched | automatic / needed a human |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dev | offline | 14 | 4 | 10 | 72 | 7 | 2.8 | 98.0 % | 4 / 5 | 0 | 0 / 40 | 86 / 14 |
+| dev | online | 19 | 9 | 10 | 52 | 14 | 1.6 | 90.0 % | 9 / 10 | 8 | 0 / 40 | 81 / 19 |
+| dev | Apertus 8B | 12 | 3 | 9 | 62 | 7 | 2.6 | 85.0 % | 2 / 3 | 13 | 0 / 40 | 88 / 12 |
+| heldout_unseen | offline | 9 | 9 | 0 | 17 | 1 | 4.3 | 100.0 % | 5 / 16 | 0 | 0 / 0 | 23 / 9 |
+| heldout_unseen | online | 4 | 4 | 0 | 5 | 4 | 1.3 | 100.0 % | 19 / 19 | 0 | 0 / 0 | 28 / 4 |
+| heldout_unseen | Apertus 8B | 6 | 6 | 0 | 16 | 3 | 4.0 | 100.0 % | 5 / 10 | 0 | 0 / 0 | 25 / 7 |
+
+Cost and speed: 137 uncached calls (132 messages + retries), 112,679 prompt and 12,970 completion tokens (≈ 820 / 95 per
+message), 4 min 29 s wall time at 4 parallel requests (≈ 2 s per message throughput), on the ZeroGPU quota of a Hugging Face
+PRO account. One call failed once in the warm-up and was retried. Single checks through the app: 2.3–3.2 s warm,
+6–9 s for the first calls after the Space starts.
+
+Reading: as the wording check, Apertus 8B matches the existing online model on the unseen families (87.5 %, 0 genuine
+messages called scam, the rest "can't tell") and on dev (99 %: one of the 10 ambiguous messages got a verdict instead of
+"can't tell"). The analyst loop is weaker because this route has no multilingual embeddings: DE/FR/IT/EN variants of one
+wave form separate campaigns (fewer multi-language campaigns, fewer later variants recognised, more "another family's type").
+Adding an embedding endpoint (`EMBED_BASE_URL` + `EMBED_API_KEY_ENV` + `EMBED_MODEL`) next to Apertus should restore the grouping.
+
 ## The analyst loop (campaigns → alert → new type → recognised)
 
 Each split is replayed as one mixed stream in time order through the full app (engine + default campaign grouping + alerts), starting with an empty type store. The stream mixes German, French, Italian and English variants of each family. A simulated analyst handles every alert: if most of the alerted campaign is scam, they add a type from it (name only; examples and signals come from the campaign, no hand-written keywords), otherwise they certify it safe. "Needed a human" counts every report that was "can't tell" or sat in a campaign with an open alert. Grouping and type-matching thresholds were tuned on `train` only.

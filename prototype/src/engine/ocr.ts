@@ -17,6 +17,7 @@
 import type { ReportInput, SenderInput } from '../types.ts';
 import type { Hit } from './signals.ts';
 import { noOcr } from './providers.ts';
+import { llmProtocolFromEnv } from './llm.ts';
 import type { OcrProvider } from './providers.ts';
 import { hostOfVisible, OcrUnavailable, onlyWebAddresses, squash, words } from './ocr/common.ts';
 import type { OcrReader, OcrReading } from './ocr/common.ts';
@@ -87,7 +88,8 @@ export function createCrossCheckReader(primary: OcrReader, second: OcrReader): O
 export function visionConfig(env: NodeJS.ProcessEnv = process.env) {
   const keyVar = env.VISION_API_KEY_ENV || env.LLM_API_KEY_ENV || 'LLM_API_KEY';
   const apiKey = env.VISION_API_KEY || env[keyVar];
-  const baseUrl = env.VISION_BASE_URL || env.LLM_BASE_URL;
+  // A Gradio LLM endpoint (LLM_PROTOCOL=gradio) has no vision chat API: then only VISION_BASE_URL counts.
+  const baseUrl = env.VISION_BASE_URL || (llmProtocolFromEnv(env) === 'gradio' ? undefined : env.LLM_BASE_URL);
   const model = env.VISION_MODEL;
   if (!apiKey || !baseUrl || !model) return undefined;
   let extraBody: Record<string, unknown> | undefined;

@@ -1,0 +1,5 @@
+transformers>=4.56.0
+accelerate
+torch
+sentencepiece
+fastapi==0.116.1

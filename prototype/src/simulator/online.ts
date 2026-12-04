@@ -7,6 +7,8 @@ import { findViolations, sanitizeSender, sanitizeText } from './guards.ts';
 import type { SanitizeNote } from './guards.ts';
 import { keywordsOf, normalizeLanguages, pickLegit, datasetToInput, loadDataset } from './plans.ts';
 import type { AttackPlan, PlannedMessage, TypeSuggestion } from './plans.ts';
+import { chatUrl, llmProtocolFromEnv, postJsonWithRetry } from '../engine/llm.ts';
+import type { LlmProtocol } from '../engine/llm.ts';
 
 export interface LlmConfig {
   baseUrl: string;
@@ -14,13 +16,16 @@ export interface LlmConfig {
   model: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
+  /** Default 'openai'; 'gradio' = Gradio app with a `/chat` endpoint (env LLM_PROTOCOL, see engine/llm.ts). */
+  protocol?: LlmProtocol;
 }
 
 /** Generic env lookup (never logs or returns the key, never names a provider). */
 export function llmConfigFromEnv(env: NodeJS.ProcessEnv = process.env): LlmConfig | undefined {
   const apiKey = env[env.LLM_API_KEY_ENV || 'LLM_API_KEY'];
   if (!apiKey || !env.LLM_BASE_URL || !env.LLM_MODEL) return undefined;
-  return { baseUrl: env.LLM_BASE_URL, apiKey, model: env.LLM_MODEL, timeoutMs: Number(env.SIM_LLM_TIMEOUT_MS ?? 45000) }; // rehearsal: a full campaign took 28–31 s
+  const protocol = llmProtocolFromEnv(env);
+  return { baseUrl: env.LLM_BASE_URL, apiKey, model: env.LLM_MODEL, timeoutMs: Number(env.SIM_LLM_TIMEOUT_MS ?? 45000), ...(protocol === 'gradio' ? { protocol } : {}) }; // rehearsal: a full campaign took 28–31 s
 }
 
 const CHANNELS = ['sms', 'whatsapp', 'email'] as const;
@@ -142,6 +147,23 @@ export async function generateCampaign(cfg: LlmConfig, opts: OnlineOptions): Pro
   const variants = Math.max(1, Math.min(12, Math.floor(opts.variants ?? 5)));
   const count = variants + 2; // first + wave + one held back for after the analyst step
   const doFetch = cfg.fetchImpl ?? fetch;
+  if (cfg.protocol === 'gradio') {
+    const content = await postJsonWithRetry<string>({
+      url: chatUrl(cfg.baseUrl, 'gradio'),
+      protocol: 'gradio',
+      apiKey: cfg.apiKey,
+      timeoutMs: cfg.timeoutMs ?? 30000,
+      fetchImpl: doFetch,
+      retries: 0,
+      body: {
+        temperature: 0.8,
+        max_tokens: 2500,
+        messages: [{ role: 'user', content: buildPrompt(opts.prompt || 'TCS breakdown follow-up asking for the SMS code', count, languages, opts.seedText) }],
+      },
+      parse: (json) => (json as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? '',
+    });
+    return validateGenerated(content, { minMessages: 3, languages });
+  }
   const res = await doFetch(`${cfg.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.apiKey}` },
