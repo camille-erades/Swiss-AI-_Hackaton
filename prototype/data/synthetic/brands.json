@@ -1,5 +1,5 @@
 {
-  "_warning": "SYNTHETIC allow-list for the prototype. Only tcs.ch and admin.ch are real domains; every other brand, handle and number is fictional.",
+  "_warning": "Allow-list for the prototype. Helvaria Bank and ParcelNord are fictional; all phone numbers and handles are SYNTHETIC placeholders. The official domains of the real Swiss brands (TCS, admin.ch, Swiss Post, SBB, banks, telecoms, retailers, insurers, carriers) come from public knowledge; SMS sender ids and short codes of real brands are deliberately not listed (not verified).",
   "brands": {
     "TCS": {
       "official_domains": [
@@ -57,7 +57,29 @@
       "official_numbers": [],
       "sms_sender_ids": [],
       "note": "Claimed brand in page-verification scams. No real Meta mail is in the dataset."
-    }
+    },
+    "PostFinance": { "official_domains": ["postfinance.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domain. SMS sender ids and short codes not added (not verified)." },
+    "Swiss Post": { "official_domains": ["post.ch", "swisspost.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Die Post / La Poste / La Posta. Real domains. SMS sender ids and short codes not added (not verified)." },
+    "SBB": { "official_domains": ["sbb.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "SBB CFF FFS. Real domain." },
+    "SwissPass": { "official_domains": ["swisspass.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domain." },
+    "Swisscom": { "official_domains": ["swisscom.ch", "swisscom.com"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domains." },
+    "Sunrise": { "official_domains": ["sunrise.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domain." },
+    "Salt": { "official_domains": ["salt.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domain. Text alias needs 'Salt Mobile', salt.ch or a sender name of exactly 'Salt' (the word is too common)." },
+    "TWINT": { "official_domains": ["twint.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domain." },
+    "UBS": { "official_domains": ["ubs.com"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domain." },
+    "Raiffeisen": { "official_domains": ["raiffeisen.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domain." },
+    "Kantonalbank": { "official_domains": ["zkb.ch", "bcge.ch", "bcv.ch", "lukb.ch", "bekb.ch", "sgkb.ch", "blkb.ch", "bkb.ch", "akb.ch", "tkb.ch", "gkb.ch", "szkb.ch", "bcvs.ch", "bancastato.ch", "zugerkb.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Cantonal banks as one generic brand. Domains from public knowledge of the larger cantonal banks; verify before production. Smaller cantonal banks not listed." },
+    "Migros": { "official_domains": ["migros.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domain." },
+    "Coop": { "official_domains": ["coop.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domain." },
+    "Digitec Galaxus": { "official_domains": ["galaxus.ch", "digitec.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domains." },
+    "Serafe": { "official_domains": ["serafe.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Radio/TV fee collector. Real domain." },
+    "CSS": { "official_domains": ["css.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Health insurer. Real domain. Text alias needs 'CSS Versicherung/assurance/...' (the letters alone are too common)." },
+    "Helsana": { "official_domains": ["helsana.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Health insurer. Real domain." },
+    "Swica": { "official_domains": ["swica.ch"], "official_numbers": [], "sms_sender_ids": [], "note": "Health insurer. Real domain." },
+    "Sanitas": { "official_domains": ["sanitas.com"], "official_numbers": [], "sms_sender_ids": [], "note": "Health insurer. Real domain." },
+    "DHL": { "official_domains": ["dhl.ch", "dhl.com", "dhl.de"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domains." },
+    "DPD": { "official_domains": ["dpd.ch", "dpd.com"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domains." },
+    "UPS": { "official_domains": ["ups.com"], "official_numbers": [], "sms_sender_ids": [], "note": "Real domain. Text alias needs 'UPS' next to a parcel word or ups.com ('Ups' is a German interjection)." }
   },
   "shorteners": [
     "bit.ly",

@@ -254,5 +254,41 @@
   "tracking_redirect": {
     "polarity": "neutral",
     "description": "Links go through an e-mail-marketing click tracker."
+  },
+  "family_new_number": {
+    "polarity": "risk",
+    "description": "Someone writes as a child or parent from a 'new number' (no money ask yet)."
+  },
+  "family_new_number_money": {
+    "polarity": "risk",
+    "description": "A 'family member' with a new number asks for money or to pay a bill."
+  },
+  "premium_callback": {
+    "polarity": "risk",
+    "description": "Asks you to call a Swiss premium-rate number (0900/0901/0906)."
+  },
+  "advance_fee": {
+    "polarity": "risk",
+    "description": "Promises an inheritance, lottery win or compensation but asks for a fee first."
+  },
+  "remote_access_request": {
+    "polarity": "risk",
+    "description": "Asks you to install a remote-access app (AnyDesk, TeamViewer, ...) or share its code."
+  },
+  "gift_card_payment": {
+    "polarity": "risk",
+    "description": "Asks you to pay with gift or prepaid cards, or to send their codes."
+  },
+  "crypto_investment": {
+    "polarity": "risk",
+    "description": "Crypto or trading investment with promised or guaranteed profits."
+  },
+  "fake_authority_money": {
+    "polarity": "risk",
+    "description": "'Police' or 'bank security department' asks you to move, withdraw or hand over money or valuables."
+  },
+  "parcel_customs_fee": {
+    "polarity": "risk",
+    "description": "Parcel held until you pay customs or a fee."
   }
 }
