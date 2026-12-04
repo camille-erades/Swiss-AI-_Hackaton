@@ -4,6 +4,7 @@
 import type { ParsedMessage } from '../types.ts';
 import type { Hit } from './signals.ts';
 import { countEmoji, normalizeForMatch } from './text.ts';
+import { swissPatternChecks } from './patterns-swiss.ts';
 
 type Rx = RegExp[];
 
@@ -233,6 +234,9 @@ export function contentChecks(p: ParsedMessage, opts: ContentOptions): Hit[] {
     if (/\.(html?|svg|shtml|xhtml)$/.test(n) || /text\/html|image\/svg/.test(a.mime ?? '')) add('risky_attachment_html', a.name);
     if (/\.(zip|rar|7z|arj|ace|gz|tar|iso|img|cab)$/.test(n)) add('risky_attachment_archive', a.name);
   }
+
+  // No-link scam patterns (family "new number", premium call-back, gift cards, remote access, ...): patterns-swiss.ts
+  for (const h of swissPatternChecks(full, posText)) if (!hits.some((x) => x.signal === h.signal)) hits.push(h);
 
   // Benign wording
   if (NEVER_ASK.test(full) || (opts.linksOfficialOrNone && OWN_APP.test(full))) add('points_to_official_app');

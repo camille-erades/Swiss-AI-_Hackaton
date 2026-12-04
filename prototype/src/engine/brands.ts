@@ -31,8 +31,42 @@ const ALIASES: Record<string, { aliases: RegExp[]; tokens: string[] }> = {
   TCS: { aliases: [/\btcs\b/, /\btouring[\s-]*club\b/], tokens: ['tcs', 'touringclub', 'touring'] },
   'Helvaria Bank': { aliases: [/\bhelvaria\b/], tokens: ['helvaria'] },
   ParcelNord: { aliases: [/\bparcel\s*nord\b/], tokens: ['parcelnord'] },
-  BAZG: { aliases: [/\bbazg\b/], tokens: ['bazg'] },
+  // Federal customs (BAZG/OFDF/UDSC), tax administration (ESTV/AFC) and the e-vignette all live on admin.ch.
+  BAZG: {
+    aliases: [/\bbazg\b/, /\bofdf\b/, /\budsc\b/, /\bestv\b/, /\be-?vignette\b/, /\beidg(enossische|\.)? ?(steuerverwaltung|zollverwaltung)\b/, /\bfederal (tax|customs) (administration|office)\b/, /\badministration federale des (contributions|douanes)\b/],
+    tokens: ['bazg', 'estv', 'evignette', 'vignette', 'ofdf'],
+  },
   Meta: { aliases: [/\bmeta\b/, /\bfacebook\b/], tokens: ['meta', 'facebook', 'fb'] },
+  // Real Swiss brands (data/synthetic/brands.json). Short or common words need extra context.
+  PostFinance: { aliases: [/\bpost ?finance\b/], tokens: ['postfinance'] },
+  'Swiss Post': {
+    aliases: [/\bdie (schweizerische )?post\b/, /\bla poste( suisse)?\b(?! ?(restante|de travail))/, /\bla posta( svizzera)?\b/, /\bswiss ?post\b/, /\bpost\.ch\b/, /\bpost ?logistics\b/, /\bpost-?app\b/],
+    // "poste"/"posta" are left out: long tokens may be glued, and they occur in "postage", "composter".
+    tokens: ['swisspost', 'postch', 'post', 'postlogistics'],
+  },
+  SBB: { aliases: [/\bsbb\b/, /\bcff\b/, /\bsbb cff ffs\b/], tokens: ['sbb', 'cff', 'sbbcff'] },
+  SwissPass: { aliases: [/\bswiss ?pass\b/], tokens: ['swisspass'] },
+  Swisscom: { aliases: [/\bswisscom\b/], tokens: ['swisscom'] },
+  Sunrise: { aliases: [/\bsunrise\b/], tokens: ['sunrise'] },
+  Salt: { aliases: [/\bsalt mobile\b/, /\bsalt\.ch\b/, /^\s*salt\s*$/], tokens: ['salt', 'saltmobile'] },
+  TWINT: { aliases: [/\btwint\b/], tokens: ['twint'] },
+  UBS: { aliases: [/\bubs\b/], tokens: ['ubs'] },
+  Raiffeisen: { aliases: [/\braiffeisen\b/], tokens: ['raiffeisen'] },
+  Kantonalbank: {
+    aliases: [/\bkantonalbank\b/, /\b(zurcher|berner|luzerner|st\. ?galler|basler|aargauische|thurgauer|graubundner|schwyzer|zuger) kantonalbank\b/, /\bbanque cantonale\b/, /\bbanca dello stato\b/, /\b(zkb|bcge|bcv|lukb|bekb|sgkb|blkb)\b/],
+    tokens: ['kantonalbank', 'banquecantonale', 'zkb', 'bcge', 'bcv', 'lukb', 'bekb', 'sgkb'],
+  },
+  Migros: { aliases: [/\bmigros\b/], tokens: ['migros'] },
+  Coop: { aliases: [/\bcoop\b/], tokens: ['coop'] },
+  'Digitec Galaxus': { aliases: [/\bgalaxus\b/, /\bdigitec\b/], tokens: ['galaxus', 'digitec'] },
+  Serafe: { aliases: [/\bserafe\b/], tokens: ['serafe'] },
+  CSS: { aliases: [/\bcss (versicherung|kranken\w*|assurance|assicurazion\w*|insurance)\b/, /\bcss\.ch\b/, /^\s*css( versicherung)?\s*$/], tokens: ['cssversicherung', 'cssassurance', 'cssch'] },
+  Helsana: { aliases: [/\bhelsana\b/], tokens: ['helsana'] },
+  Swica: { aliases: [/\bswica\b/], tokens: ['swica'] },
+  Sanitas: { aliases: [/\bsanitas\b/], tokens: ['sanitas'] },
+  DHL: { aliases: [/\bdhl\b/], tokens: ['dhl'] },
+  DPD: { aliases: [/\bdpd\b/], tokens: ['dpd'] },
+  UPS: { aliases: [/\bups (paket|package|parcel|express|zustellung|delivery|colis|livraison|pacco|consegna|sendung|kundendienst|customer)/, /\bups\.com\b/, /^\s*ups\s*$/], tokens: ['ups'] },
 };
 
 const EXTRA_SHORTENERS = ['goo.gl', 'ow.ly', 'rb.gy', 'shorturl.at', 'tiny.cc', 'rebrand.ly', 'bl.ink', 's.id', 'cutt.us', 'v.gd', 'qrco.de', 'shorturl.com', 'buff.ly', 'lnkd.in', 'tiny.one'];

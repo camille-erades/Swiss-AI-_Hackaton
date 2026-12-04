@@ -68,15 +68,20 @@ export function linkChecks(p: ParsedMessage, db: BrandDb, facts: SenderFacts): H
       add({ signal: 'url_shortener', detail: host });
       continue;
     }
-    if (TRACKER_RE.test(host)) {
+    // Look-alike / brand-in-subdomain and fake ".ch" checks run BEFORE the click-tracker skip:
+    // "click.post-ch-zoll.com" must not pass as a newsletter tracker. A tracker that carries the
+    // verified sender's own brand stays a tracker.
+    const imitated = brandTokenIn(db, host);
+    const fakeCh = /\.ch\.[a-z]{2,}$/.test(host) || /\.ch-[a-z0-9-]+\.[a-z]{2,}$/.test(host);
+    const ownBrandTracker = imitated && facts.officialSender?.name === imitated.name;
+    if (TRACKER_RE.test(host) && (!imitated || ownBrandTracker) && !fakeCh) {
       trackerCount++;
       add({ signal: 'tracking_redirect', detail: host });
       continue;
     }
     if (isFreeHosting(db, host)) add({ signal: 'free_hosting', detail: host });
-    if (/\.ch\.[a-z]{2,}$/.test(host) || /\.ch-[a-z0-9-]+\.[a-z]{2,}$/.test(host)) add({ signal: 'fake_country_domain', detail: host });
+    if (fakeCh) add({ signal: 'fake_country_domain', detail: host });
 
-    const imitated = brandTokenIn(db, host);
     if (imitated) add({ signal: 'lookalike_domain', detail: host });
     else if (brand) add({ signal: 'link_domain_unrelated', detail: host });
 
