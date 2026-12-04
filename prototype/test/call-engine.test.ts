@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { CALL_CRITICAL, CALL_PRESSURE, CALL_SIGNAL_IDS, isEmergencyCallerId } from '../src/engine/patterns-call.ts';
 import { analyze } from '../src/engine/index.ts';
 import { SIGNALS } from '../src/engine/signals.ts';
-import { CRITICAL, PRESSURE, rawLevel, step, initialState } from '../public/call-guard-lib.js';
+import { CRITICAL, PRESSURE, rawLevel, step, initialState, callerTextUpTo } from '../public/call-guard-lib.js';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const NUMBER = '+41 58 000 00 17';
 
@@ -275,6 +276,37 @@ test('English stage cut: whisper "pressure" at level 2, "handover" at level 3', 
   }
   assert.deepEqual(classes, [null, 'pressure', 'handover'], 'the alarm whisper is never held back by the 8 s spacing');
 });
+
+// Committed demo timelines (public/calls/*.timeline.json): replay the caller turns cumulatively, assert `expect`.
+const CALLS_DIR = new URL('../public/calls/', import.meta.url);
+const timelines = existsSync(CALLS_DIR) ? readdirSync(CALLS_DIR).filter((f) => f.endsWith('.timeline.json') && !f.startsWith('dev-')) : [];
+
+test('committed timelines exist, including the English stage cut', () => {
+  assert.ok(timelines.includes('fake-police.en.stage.timeline.json'), `found: ${timelines.join(', ')}`);
+});
+
+for (const file of timelines) {
+  test(`timeline ${file}: levels match its expect array`, async () => {
+    const tl = JSON.parse(readFileSync(new URL(file, CALLS_DIR), 'utf8'));
+    const expected = new Map<number, number>((tl.expect ?? []).map((e: { after_turn: number; level: number }) => [e.after_turn, e.level]));
+    assert.ok(expected.size > 0, 'timeline has an expect array');
+    let state = initialState();
+    const seen = new Map<number, number>();
+    let alarmWhisper: string | null = null;
+    for (const turn of tl.turns) {
+      if (turn.speaker !== 'caller') continue;
+      const text = callerTextUpTo(tl, turn.i);
+      const v = await check(text, { name: tl.caller?.claimed, number: tl.caller?.number });
+      assert.notEqual(v.verdict, 'legit');
+      const r = step(state, v, turn.end_ms);
+      state = r.state;
+      seen.set(turn.i, r.level);
+      if (r.raised && r.level === 3) alarmWhisper = r.whisperClass;
+    }
+    for (const [after, level] of expected) assert.equal(seen.get(after), level, `${tl.id}: level after turn ${after}`);
+    if ([...expected.values()].includes(3)) assert.ok(alarmWhisper, `${tl.id}: the alarm gets a whisper`);
+  });
+}
 
 test('the two seeded earlier calls are scams with a critical signal', async () => {
   const seeds = [
