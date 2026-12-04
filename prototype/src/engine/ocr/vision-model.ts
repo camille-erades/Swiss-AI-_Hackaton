@@ -4,7 +4,7 @@
 // The model is told to transcribe only — no interpretation, no verdict.
 import { createHash } from 'node:crypto';
 import type { Channel, ScreenshotInput } from '../../types.ts';
-import { findEmails, findHandles, findPhones, findUrls, guessApp, imageBytes, OcrUnavailable, uniq } from './common.ts';
+import { findEmails, findHandles, findPhones, findUrls, guessApp, imageBytes, OcrUnavailable, onlyWebAddresses, uniq } from './common.ts';
 import type { OcrReader, OcrReading } from './common.ts';
 
 export const VISION_PROMPT = `You are a careful OCR transcriber for screenshots of messages (WhatsApp, Instagram, SMS, e-mail).
@@ -101,6 +101,7 @@ export function parseVisionAnswer(content: string, engine = 'vision-model'): Ocr
   };
   const meta = { followers: num(o.followers), posts: num(o.posts), verified: bool(o.verified_badge), business_account: bool(o.business_account) };
   if (Object.values(meta).some((v) => v !== undefined)) reading.sender_meta = meta;
+  reading.urls = onlyWebAddresses(reading.urls, [...reading.emails, reading.sender_email ?? ''], [...reading.handles, reading.sender_handle ?? '']);
   if (!reading.text) throw new OcrUnavailable('no text was found in the screenshot');
   return reading;
 }

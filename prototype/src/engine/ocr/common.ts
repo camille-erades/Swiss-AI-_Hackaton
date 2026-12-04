@@ -117,6 +117,22 @@ export function findPhones(text: string): string[] {
   return uniq((text.match(PHONE_RE) ?? []).map((p) => p.replace(/\s+/g, ' ').trim()));
 }
 
+/**
+ * Readers (especially models) sometimes list e-mail domains or social handles as "URLs".
+ * Keep only real web addresses: drop anything with "@", a bare e-mail domain, or a handle's name.
+ */
+export function onlyWebAddresses(urls: string[], emails: string[], handles: string[]): string[] {
+  const emailDomains = new Set(emails.map((e) => e.split('@')[1]?.toLowerCase()).filter(Boolean));
+  const handleNames = new Set(handles.map((h) => h.replace(/^@/, '').toLowerCase()));
+  return urls.filter((u) => {
+    if (!u || u.includes('@')) return false;
+    const bare = !/^[a-z]+:\/\//i.test(u) && !/[/?#]/.test(u);
+    const host = hostOfVisible(u);
+    if (bare && (emailDomains.has(host) || handleNames.has(u.toLowerCase()))) return false;
+    return Boolean(host) && host.includes('.') && !/_/.test(host);
+  });
+}
+
 export function uniq<T>(xs: T[]): T[] {
   return [...new Set(xs)];
 }

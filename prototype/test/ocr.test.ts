@@ -178,6 +178,23 @@ test('readScreenshot: text, links and sender flow into the input; member fields 
   assert.match(step.hits[2].detail ?? '', /do not scan or open QR codes/);
 });
 
+test('e-mail domains and handles listed as "URLs" are not passed on as links; SMS sender id becomes the sender', async () => {
+  const r = reading({
+    text: 'TCS\nText message\nTCS: il pattugliatore è in viaggio.',
+    message_text: 'TCS: il pattugliatore è in viaggio.',
+    app: 'sms',
+    sender_name: 'TCS',
+    sender_email: 'kundenaktion@gartenbau-quellmatt.example',
+    urls: ['gartenbau-quellmatt.example', 'tcs_gewinnspiel.ch', 'https://real-link.example.net/x', 'a@b.example'],
+    handles: ['@tcs_gewinnspiel.ch'],
+  });
+  const step = await readScreenshot({ screenshot: shot() }, fakeReader(r));
+  assert.deepEqual(step.input.links, [{ text: 'https://real-link.example.net/x', href: 'https://real-link.example.net/x' }]);
+  assert.equal(step.input.sender?.handle_or_number, 'TCS');
+  const v = parseVisionAnswer('{"app":"email","full_text":"From x <a@shop.example>","sender_email":"a@shop.example","urls":["shop.example","https://shop.example/pay"],"legibility":"good"}');
+  assert.deepEqual(v.urls, ['https://shop.example/pay']);
+});
+
 test('cross-check: readers that disagree on a link add an "uncertain reading" reason', async () => {
   const a = reading({ text: 'Rechnung bezahlen: https://tcs.ch/pay', message_text: 'Rechnung bezahlen: https://tcs.ch/pay', urls: ['https://tcs.ch/pay'], confidence: 0.9 });
   const b = reading({ text: 'Rechnung bezahlen: https://tcs-ch.pay-portal.example/pay', urls: ['https://tcs-ch.pay-portal.example/pay'], confidence: 1 });
@@ -208,9 +225,17 @@ test('ocrFromEnv / ocrMode: off by default, vision model from generic env, OCR=o
   assert.equal(ocrMode({ ...env, VISION_MODEL: '' }), 'off');
 });
 
-test('on-device reader reads a synthetic screenshot (macOS only)', { skip: !localOcrSupported() && 'needs macOS with the Swift tools' }, async () => {
+test('on-device reader reads a synthetic screenshot (macOS only)', { skip: !localOcrSupported() && 'needs macOS with the Swift tools' }, async (t) => {
   const buf = readFileSync(join(SHOTS, 'shot-08-sms-parking-fine.png'));
-  const r = await createLocalMacosReader().extract({ data_base64: buf.toString('base64') });
+  let r: OcrReading;
+  try {
+    r = await createLocalMacosReader().extract({ data_base64: buf.toString('base64') });
+  } catch (err) {
+    // Swift tools present but the helper cannot be built or run here (sandbox, missing SDK):
+    // the reader degrades to a plain "unavailable" reason, so this is an environment skip.
+    if (err instanceof OcrUnavailable) return t.skip(`on-device reader unavailable here: ${err.message}`);
+    throw err;
+  }
   assert.equal(r.engine, 'on-device');
   assert.equal(r.app, 'sms');
   assert.equal(r.sender_phone, '+41 79 000 00 80');

@@ -29,21 +29,37 @@ export function localOcrSupported(): boolean {
 }
 
 let building: Promise<string> | undefined;
+/** A failed build is remembered for this process, so requests do not retry the compiler each time. */
+let buildFailed: OcrUnavailable | undefined;
 
 /** Compile the Swift helper if missing or older than its source. Returns the binary path. */
 export function ensureLocalBinary(binDir = DEFAULT_BIN_DIR): Promise<string> {
   const bin = join(binDir, 'macos-text');
-  if (existsSync(bin) && statSync(bin).mtimeMs >= statSync(SWIFT_SRC).mtimeMs) return Promise.resolve(bin);
+  try {
+    if (existsSync(bin) && statSync(bin).mtimeMs >= statSync(SWIFT_SRC).mtimeMs) return Promise.resolve(bin);
+  } catch {
+    /* fall through to a rebuild */
+  }
+  if (buildFailed) return Promise.reject(buildFailed);
   if (building) return building;
   const swiftc = SWIFTC_PATHS.find((p) => existsSync(p));
   if (process.platform !== 'darwin' || !swiftc) return Promise.reject(new OcrUnavailable('on-device text recognition is only available on macOS with the Swift tools'));
-  mkdirSync(binDir, { recursive: true });
   building = new Promise<string>((ok, fail) => {
-    execFile(swiftc, ['-O', SWIFT_SRC, '-o', bin], { timeout: 180_000 }, (err) => {
+    const failed = () => {
       building = undefined;
-      if (err) fail(new OcrUnavailable('the on-device text recognition helper could not be built'));
-      else ok(bin);
-    });
+      buildFailed = new OcrUnavailable('the on-device text recognition helper could not be built on this computer');
+      fail(buildFailed);
+    };
+    try {
+      mkdirSync(binDir, { recursive: true });
+      execFile(swiftc, ['-O', SWIFT_SRC, '-o', bin], { timeout: 180_000 }, (err) => {
+        if (err || !existsSync(bin)) return failed();
+        building = undefined;
+        ok(bin);
+      });
+    } catch {
+      failed();
+    }
   });
   return building;
 }

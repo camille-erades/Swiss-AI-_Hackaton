@@ -18,7 +18,7 @@ import type { ReportInput, SenderInput } from '../types.ts';
 import type { Hit } from './signals.ts';
 import { noOcr } from './providers.ts';
 import type { OcrProvider } from './providers.ts';
-import { hostOfVisible, OcrUnavailable, squash, words } from './ocr/common.ts';
+import { hostOfVisible, OcrUnavailable, onlyWebAddresses, squash, words } from './ocr/common.ts';
 import type { OcrReader, OcrReading } from './ocr/common.ts';
 import { createVisionModelReader } from './ocr/vision-model.ts';
 import { createLocalMacosReader, localOcrSupported } from './ocr/local-macos.ts';
@@ -83,7 +83,8 @@ export function createCrossCheckReader(primary: OcrReader, second: OcrReader): O
 
 // ---------- configuration ----------
 
-function visionConfig(env: NodeJS.ProcessEnv) {
+/** Vision reader settings from env, or undefined when not configured. Contains the key: never log it. */
+export function visionConfig(env: NodeJS.ProcessEnv = process.env) {
   const keyVar = env.VISION_API_KEY_ENV || env.LLM_API_KEY_ENV || 'LLM_API_KEY';
   const apiKey = env.VISION_API_KEY || env[keyVar];
   const baseUrl = env.VISION_BASE_URL || env.LLM_BASE_URL;
@@ -142,11 +143,19 @@ function readerLabel(r: OcrReading): string {
   return 'a vision model';
 }
 
+/** Web addresses of a reading (e-mail domains and handles listed as "URLs" are dropped). */
+export function readingUrls(r: OcrReading): string[] {
+  const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+  return onlyWebAddresses(list(r.urls), [...list(r.emails), r.sender_email ?? ''], [...list(r.handles), r.sender_handle ?? '']);
+}
+
 function mergeSender(input: SenderInput | undefined, r: OcrReading): SenderInput | undefined {
   const read: SenderInput = {};
   if (r.sender_name) read.name = r.sender_name;
   if (r.sender_email) read.address = r.sender_email;
-  const handle = r.app === 'instagram' ? r.sender_handle || r.sender_phone : r.sender_phone || r.sender_handle;
+  let handle = r.app === 'instagram' ? r.sender_handle || r.sender_phone : r.sender_phone || r.sender_handle;
+  // An SMS shows only a sender id ("TCS") or a number; the id is what the member would type as sender.
+  if (!handle && r.app === 'sms' && r.sender_name) handle = r.sender_name;
   if (handle) read.handle_or_number = handle;
   if (r.sender_meta) read.meta = { ...r.sender_meta };
   const out: SenderInput = { ...read };
@@ -181,7 +190,7 @@ export async function readScreenshot(input: ReportInput, reader: OcrProvider = n
     return { input, hits: [{ signal: 'ocr_unavailable', weight: 0, detail: 'Screenshot received, but no text could be read from it. Please paste the message text instead.' }] };
   }
   const body = (reading.message_text || reading.text).trim();
-  const urls = Array.isArray(reading.urls) ? reading.urls : [];
+  const urls = readingUrls(reading);
   const effective: ReportInput = {
     ...input,
     channel: input.channel ?? (reading.app && reading.app !== 'other' ? reading.app : undefined),
