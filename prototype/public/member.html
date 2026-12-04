@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TCS Scam Check</title>
 <link rel="stylesheet" href="member.css">
+<link rel="stylesheet" href="call-guard.css">
 </head>
 <body>
 <div class="stage">
@@ -26,6 +27,21 @@
 
     <div class="scroll" id="scroll">
       <div id="banners" aria-live="polite"></div>
+
+      <section class="card cg-entry" id="cg-entry" aria-labelledby="cg-entry-title">
+        <div class="cg-entry-head"><span class="cg-ring-dot" aria-hidden="true"></span><h2 id="cg-entry-title" data-call-i18n="launchTitle">Incoming call (demo)</h2></div>
+        <p class="muted" data-call-i18n="launchText">Unknown number. Call Guard joins automatically, tells the caller, and warns you during the call.</p>
+        <label class="field"><span data-call-i18n="pickLabel">Call</span>
+          <select id="cg-pick">
+            <option value="fake-police.en.stage" data-call-i18n="pickEnglish">Fake police, English, short (30 s)</option>
+            <option value="fake-police.de.stage" data-call-i18n="pickStage">Fake police, German, short (30 s)</option>
+            <option value="fake-police.de.full" data-call-i18n="pickFull">Fake police, German, full (80 s)</option>
+            <option value="fake-police.fr.stage" data-call-i18n="pickFrench">Fake police, French, short</option>
+          </select>
+        </label>
+        <button type="button" class="primary" id="cg-answer" data-call-i18n="answerGuard">Answer with Call Guard</button>
+        <button type="button" class="cg-german" id="cg-german" data-call-i18n="playGerman">Or play the German call</button>
+      </section>
 
       <section class="card intro">
         <h1 data-i18n="introTitle">Is this message a scam?</h1>
@@ -104,9 +120,12 @@
 
       <footer class="foot muted" data-i18n="footer">Prototype for the Swiss {ai} Weeks hackathon. Not an official TCS service. Links in messages are never opened.</footer>
     </div>
+    <div id="call-guard-root"></div>
   </div>
 </div>
 <script src="member-i18n.js"></script>
 <script src="member.js"></script>
+<script src="call-i18n.js"></script>
+<script type="module" src="call-guard.js"></script>
 </body>
 </html>
