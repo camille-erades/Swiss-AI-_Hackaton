@@ -5,6 +5,24 @@ analyst). Rehearsed end to end on 4 Dec 2026 (online and offline); the screensho
 [`prototype/docs/rehearsal/`](../prototype/docs/rehearsal/) are from that run and double as a
 visual backup.
 
+## Hosted demo (backup / jury link)
+
+Member app: https://addiscentis-tcs-scam-check.hf.space/member.html
+
+![QR code for the hosted demo](qr-hosted-demo.png)
+
+- Space page: https://huggingface.co/spaces/addiscentis/tcs-scam-check
+- Analyst console: `/analyst.html` on the same address, protected by the analyst password (any
+  user name). Ask Marcin for the password; it is never stored in the repo. Open the console
+  from the app link above, not from the huggingface.co Space page, where the embedded frame
+  may hide the password box.
+- Rules only on the hosted demo (AI check and screenshot reading are off).
+- Synthetic data, shared by all visitors.
+- Demo controls (simulator, reset) are disabled.
+- Limit of 20 checks per minute per visitor.
+- Data is cleared on restart.
+- The live 3-minute demo still runs on the laptop.
+
 ## What the jury should take away
 
 1. A scam the system has **never seen** arrives. It is flagged with plain reasons (or, when
