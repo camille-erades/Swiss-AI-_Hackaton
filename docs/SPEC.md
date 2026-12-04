@@ -33,7 +33,7 @@ TCS members (about 1.6 million) receive scam messages by e-mail, WhatsApp, SMS a
 
 | Item | Why |
 |---|---|
-| Phone calls and voice messages | No transcripts in the data, and speech handling is a separate project. Listed as future work. |
+| Real phone calls and voice messages | The prototype plays a **simulated** call (Call Guard, section 17): synthetic voices, transcript replayed from the script. Real call routing (guard number, carrier) and live speech recognition are the pilot design (section 17.1), not built. Voice messages are not handled. |
 | Continuous reading of the member's SMS inbox | iPhone does not allow apps to read SMS. Android allows it only for the app that is set as the default SMS app, which a scam checker should not be. The member therefore shares single messages on purpose. |
 | Native phone app with a Share target | The prototype is a phone-sized web page. On a real phone the member would tap **Share → TCS Scam Check** in WhatsApp, Messages or Mail. That needs a native app and is future work (section 14). |
 | Real TCS samples | Never stored in this repository. All test data is synthetic. |
@@ -633,7 +633,7 @@ Screenshots ([OCR-RESULTS.md](../prototype/eval/OCR-RESULTS.md)): median body ch
 | Store | One JSON file; semantic profiles in memory only (after a restart, older reports fall back to text similarity) | Persistent database with retention rules and persisted embeddings |
 | Analyst | No login locally; one shared analyst password (HTTP Basic) on the hosted demo; alerts only inside the console | Analyst authentication, roles, an **audit log** of every type and certification, notifications outside the console, a second reviewer for poisoning resistance |
 | Share switch | Gates processing: unshared reports get a verdict but are not stored, grouped, counted or shown to analysts | Consent wording and retention in the nFADP notice; an "I changed my mind, share it" action on the verdict card |
-| Calls and voice | Out of scope | Call / voicemail transcripts as a new input channel |
+| Calls and voice | Simulated call only (section 17): scripted transcript, synthetic voices, no call evaluation set, Swiss German untested | Pilot: one Swiss guard number per member, TCS app over data, speech-to-text in Switzerland, legal review first; at scale a carrier partnership (section 17.1). Voicemail later |
 | Learning | Types learn only from analyst decisions (type from a campaign, certification) | **Feedback from certified verdicts**: re-tune thresholds and rules from analyst decisions; certificates looping back to the app, as the TCS expert suggested |
 | Grouping | Near-synonym families can merge online | **Near-synonym grouping fix**: stricter semantic threshold or a pretext-level check before merging; analyst split / merge of campaigns |
 | UI language | English | DE / FR / IT member UI and reasons |
@@ -677,3 +677,135 @@ Screenshots ([OCR-RESULTS.md](../prototype/eval/OCR-RESULTS.md)): median body ch
 | `LLM_TIMEOUT_MS` | — | Code default 15 000 ms; `.env.example` shows 8000, prototype README example 20000 | The code default |
 | `/` route | — | Serves the engine dev page until a `public/index.html` exists; the analyst console's "Member page" link opens `/member.html` | Member page is `/member.html` (making `/` serve it is a proposed change) |
 | Endpoints | Six REST endpoints | Those six plus health, report list, campaigns, insight, signals, stats, simulator and demo reset | All of them (section 7) |
+| Calls | "SMS / calls out of scope" | Channel `call` with call-only signals, a simulated call in the member page and call campaigns (section 17) | Simulated call in scope for the demo; real call routing is the pilot design (section 17.1) |
+
+---
+
+## 17. Call Guard (phone calls)
+
+Fake police calls are among the most reported frauds in Switzerland. The Call Guard extends the same checks and the same loop to phone calls: an announced AI listener warns the member **during** the call, and after the call the member can report it like a message.
+
+**What exists today, and what does not.** The prototype plays a **simulated call**: synthetic voices, a written script, and a transcript replayed from that script in step with the audio. There is no telephony, no live speech recognition and no call evaluation set. The page says so on screen ("Simulated call · synthetic voices · transcript replayed"). Sections 17.2–17.6 describe what runs; section 17.1 is the design for a pilot and is **not built**.
+
+### 17.1 Real-life architecture (pilot design, not built)
+
+A third-party app cannot hear a normal phone call on iPhone or Android. The call therefore has to pass through something TCS controls.
+
+```
+caller ─phone network─> member's number ─(unconditional forwarding, set once)─> TCS guard number (one per member, Swiss)
+  1. push to the TCS app with the displayed number; the app checks the contacts ON THE PHONE
+       contact or "never guard" number -> connect straight through: no announcement, no listening
+       anything else                   -> guard (also the default when the app does not answer in 400 ms)
+  2. the caller hears the announcement while the member's phone rings (no extra wait for the member)
+  3. the member answers on the call screen: "Answer with guard" / "Answer without guard"
+  4. the call reaches the TCS app over mobile data; two audio tracks (caller, member), in memory only
+       -> speech-to-text in Switzerland -> rules on every caller sentence -> risk level
+       -> screen, vibration, whisper on the member's leg only
+  5. after the call: "Report to TCS?" -> displayed number + masked caller words -> campaign -> analyst -> early warning
+```
+
+| Topic | Design |
+|---|---|
+| Guard number | One Swiss number per member; it identifies the member even when forwarding headers are lost. The app leg runs over data, so forwarding cannot loop, and it gives a private audio path for whispers and one track per speaker. |
+| Contacts skipped | Calls from the member's contacts and "never guard" numbers are connected straight through, unheard. The contact list stays on the phone. A spoofed contact number skips the guard; "Add guard now" on a skipped call covers that. |
+| Opt-out | Global switch (the app guides the member to remove the forwarding; iOS does not let apps dial `*`/`#` codes), pause for 24 h, per contact, and per call ("Guard off for this call": both sides hear "Der TCS Anrufschutz hat den Anruf verlassen."). |
+| Caller objects | The guard stops listening and says so; the member sees a static card. An unknown caller who wants the guard off is shown to the member as a warning sign. |
+| Never blocks, fails open | No automatic hang-up, no rejected call. If the guard platform or speech-to-text fails, the call is connected without the guard ("Guard unavailable for this call"). Emergency, hospital and doctor numbers are skipped. Outgoing calls, including 112/117/118/144, are never touched (forwarding is incoming only). |
+| All legs in Switzerland | Every call leg must start in Switzerland: since 2026, calls from abroad that show a Swiss number are marked or blocked, so a foreign bridge would itself look spoofed. |
+| Not coverable | WhatsApp, Signal, Telegram and FaceTime calls never pass the phone network. The guard warns when a caller asks to switch to one (`call_switch_channel`). |
+| Weak points (said openly) | Guard platform down while forwarding is on = member unreachable (needs carrier failover); app without data = guard mailbox + SMS; the forwarded leg may cost the member, especially when roaming; bridging calls may make TCS a telecom service provider (to ask OFCOM). |
+| Latency | End of a caller sentence → warning in about 1–1.6 s (speech-to-text 0.4–1.2 s, rules under 50 ms, whispers pre-recorded). Apertus (3–9 s) runs beside the rules and can only raise the level. |
+| Cost (estimates from public list prices, not re-checked) | About 2–4 Rp. per guarded minute with the app leg; about 20 Rp. per minute if bridged to a second mobile number instead; plus about CHF 1 per member and month for the guard number. |
+| Scale path: carrier partnership | For 1.6 million members and for landlines, the target is network-side, with a Swiss carrier (like the carriers' existing call filters): no forwarding, no app in the audio path, no guard number per member, and it fails open (TCS down = a normal call). |
+
+**Deterrence.** A scammer who hangs up at the announcement is a success. "Hang-ups within 10 s of the announcement, per displayed number" is an early-warning signal that needs no content at all.
+
+### 17.2 Announcement and what each side hears
+
+The caller is always told, before any of their speech is processed. The announcement plays while the member's phone rings; a short tone repeats every few minutes.
+
+| | Announcement (to the caller and the member) |
+|---|---|
+| DE | Grüezi. Dieser Anruf wird vom TCS Anrufschutz begleitet: Eine KI hört mit, um vor Betrug zu warnen. Es wird nichts aufgezeichnet. Wenn Sie das nicht möchten, sagen Sie es bitte jetzt. |
+| FR | Bonjour. Cet appel est accompagné par la protection d'appel du TCS : une IA écoute pour prévenir les arnaques. Rien n'est enregistré. Si vous ne le souhaitez pas, dites-le maintenant. |
+| IT | Buongiorno. Questa chiamata è accompagnata dalla protezione chiamate del TCS: un'IA ascolta per prevenire le truffe. Nulla viene registrato. Se non è d'accordo, lo dica ora. |
+| EN | Hello. This call is accompanied by TCS Call Guard: an AI is listening to warn about scams. Nothing is recorded. If you do not agree, please say so now. |
+
+After the announcement the caller hears nothing more from the guard. Everything else goes to the member only:
+
+| Level | Member gets | Caller gets |
+|---|---|---|
+| 0 listening | shield "Call Guard active · caller was told · nothing is recorded" | the announcement, once |
+| 1 notice | amber meter step, one reason, a tip | nothing |
+| 2 warning | orange card, vibration, reasons; whisper `pressure` | nothing |
+| 3 alarm | red card, chime, spoken whisper `handover` or `alarm`, button **End call** | nothing |
+
+**Whispers** are fixed, pre-recorded sentences per class and language, heard only on the member's own earpiece leg (not on speakerphone). Each starts with "only you can hear me". Nothing from the call (names, amounts, numbers, codes) is ever repeated by voice or on screen, model output is never spoken, and the guard never follows anything said in the call. At most 3 whispers per call, at least 8 s apart. The guard never says "scam" to the caller and never says "this call is safe" to the member: the best state is "no warning signs so far".
+
+| Class | When | DE | EN |
+|---|---|---|---|
+| `pressure` | level rises to 2 | Nur Sie hören mich: Vorsicht. Die echte Polizei verlangt nie Geheimhaltung. Sie dürfen auflegen. | Only you can hear me: careful. Real police never ask for secrecy. You may hang up. |
+| `handover` | level rises to 3 with `fake_authority_money` or `call_cash_handover` | Nur Sie hören mich: Stopp, sehr wahrscheinlich Betrug. Die Polizei holt nie Geld ab. Legen Sie auf. | Only you can hear me: stop, this is very likely a scam. Police never collect money. Hang up. |
+| `alarm` | level rises to 3 otherwise | Nur Sie hören mich: Stopp, sehr wahrscheinlich Betrug. Geben Sie nichts heraus. Legen Sie auf. | Only you can hear me: stop, this is very likely a scam. Give nothing. Hang up. |
+
+French and Italian whisper texts are in the page's call strings (`public/call-i18n.js`).
+
+After the call the member sees: "Well done. Do you want to report the call to TCS? Only the number and the caller's words are shared."
+
+### 17.3 Privacy
+
+- **No audio stored**, in the pilot design and in the demo. The transcript lives in memory for the call only.
+- Only the **caller's** words are analysed. The member's words are never sent, never shared; in the demo they are shown greyed, marked "stays on your phone", and never leave the page.
+- During the call every check is **private** (`share_with_tcs:false`): verdict only, nothing stored, grouped or counted (PS-2).
+- After the call the member sees an exact preview and decides: **Report to TCS** shares the displayed number, the claimed identity and the caller's words, **masked** by `src/privacy/mask.ts` like any message (PS-5). **Don't report** shares nothing. Shared call reports follow the same 30-day retention (PS-11).
+- A displayed number can be faked: it is a grouping key and a warning ("can be faked"), never an automatic block.
+- Pilot: speech-to-text and hosting in Switzerland; a data-protection impact assessment (nFADP Art. 22) before any pilot.
+
+### 17.4 Legal (not legal advice; needs lawyer review)
+
+- **Swiss Criminal Code (StGB) Art. 179bis** makes it an offence to listen in with a listening device on a non-public conversation between others without the consent of all participants ([fedlex, SR 311.0](https://www.fedlex.admin.ch/eli/cc/54/757_781_799/de#art_179_bis)). Wording checked on fedlex on 4 Dec 2026 (consolidation "Stand am 1. Januar 2026"): «Wer ein fremdes nichtöffentliches Gespräch, ohne die Einwilligung aller daran Beteiligten, mit einem Abhörgerät abhört oder auf einen Tonträger aufnimmt, …» (on complaint; up to three years or a monetary penalty). A cloud listener with only the member's consent fits that wording, even with nothing stored. Art. 179ter (a participant recording on a sound carrier without consent) should not be engaged while nothing is recorded; that is our reading, not a legal opinion.
+- Design answer: the caller is told **before** any of their speech is processed, can object, and the guard then leaves.
+- **Open:** whether an announcement plus continuing the call counts as consent under criminal law is unsettled (no case law on transient machine listening); the telecom-law status of a TCS bridge; the data-protection impact assessment. A stronger alternative for the lawyer: keypad consent (1 = agree, 2 = no AI) before any listening, at the cost of 15–25 s per call.
+- We never say "compliant". Legal review before any pilot.
+
+### 17.5 Detection for calls
+
+`channel: "call"` on `POST /api/reports`; no new endpoint and no new body field. The text is the caller's words so far, joined by newlines; `sender` carries the claimed identity (`name`) and the displayed number (`handle_or_number`).
+
+- The call signals (`src/engine/patterns-call.ts`) run **only** for `channel: "call"`; text channels and the evaluation numbers are unchanged.
+- Caller ID can be faked, so for calls the official-sender hits (`official_number`, `official_handle`, `official_sender_domain`) are removed before scoring: a call is **never "legit"**.
+- For calls, `share_with_tcs` must be explicitly `true` to share; omitted means private.
+- A private call check runs **rules only** (no model, no embeddings, no investigator), so it answers in well under a second. The shared end report runs the full pipeline, as for messages.
+
+| Signal | Weight | Class | Example cue |
+|---|---:|---|---|
+| `call_authority_claim` | 1 | — | Kantonspolizei, Staatsanwalt, police cantonale, fraud department |
+| `call_secrecy` | 2 | pressure | "Sprechen Sie mit niemandem darüber, auch nicht mit Ihrer Bank" |
+| `call_stay_on_line` | 1.5 | pressure | "Legen Sie nicht auf", "ne raccrochez pas" |
+| `call_caller_id_proof` | 2 | pressure | "Schauen Sie auf Ihr Display" |
+| `call_bank_distrust` | 2 | pressure | "Ein Bankmitarbeiter gehört zur Bande" |
+| `call_switch_channel` | 1 | pressure | "auf WhatsApp weiter" |
+| `call_shock_story` | 1.5 | pressure | grandchild after an accident, bail |
+| `call_emergency_caller_id` | 3 | pressure | displayed number is 117, 112, 118, 144 or 1414 (emergency numbers do not call out with that ID) |
+| `call_cash_handover` | 3 | critical | "Ein Kollege in Zivil holt Ihr Bargeld ab" |
+| `call_safe_account` | 3 | critical | "sicheres Konto", "safe account" |
+| `call_code_readout` | 2.5 | critical | "Lesen Sie mir den Code vor" |
+
+Existing signals also fire on calls, e.g. `fake_authority_money`, `remote_access_request`, `verification_code_request`, `gift_card_payment`, `urgency`, `known_type_match`.
+
+**Level (member page, `public/call-guard-lib.js`)**, computed after each caller turn from the cumulative check; it latches (never goes down during a call):
+
+- 3 alarm: verdict scam with a critical signal or a known type;
+- 2 warning: verdict scam, or two or more pressure signals;
+- 1 notice: score ≥ 1, or any pressure signal;
+- 0 listening: otherwise.
+
+Dialect: speech recognisers usually output Standard German, which the rules read; a few Swiss German spellings are in the cue lists. Dialect accuracy is untested. The German demo call uses Swiss Standard German; the stage version is English.
+
+### 17.6 The demo (simulated call)
+
+- **Member page:** an "Incoming call (demo)" card with **Answer with Call Guard**; `member.html?call=<id>` opens it ringing (on stage: `fake-police.en.stage`, English, the hackathon language). Choices: English, German and French stage cuts (about 30 s each) and the German full call (about 80 s). The panel shows the number, the claimed identity, the shield, the transcript (caller left, member right and greyed), a four-step risk meter (word and colour), "What we heard", the whisper card, and after the call the share preview with **Report to TCS** / **Don't report**. "Play without sound" runs the same timeline on a timer, whispers as cards.
+- **Scenario:** fake police, displayed number `+41 58 000 00 17` (a fictional range), claimed "Kantonspolizei Zürich" (French: "police cantonale vaudoise"); script sources in `prototype/data/calls/`, rendered audio and timelines in `prototype/public/calls/` (renderer `scripts/voice-call.ts`). Expected levels after the caller turns of the stage cut: 1 (police claim, gang story), 2 (secrecy, don't hang up), 3 (cash and jewellery pick-up).
+- **Timeline file** (`prototype/public/calls/<id>.timeline.json`): the contract between the audio and the page: `id`, `lang`, `audio`, `duration_ms`, `transcript_source: "script"`, `caller {number, claimed}`, `turns[]` (`speaker` system / guard / caller / member, `start_ms`, `end_ms`, `text`), `whisper_slots[]` (a whisper clip plays only inside a slot; outside it is a card) and `expect[]` (the levels a test asserts).
+- **Voices:** synthetic, produced once per turn with a text-to-speech service and mixed locally (phone-line filter on the caller). Whispers are separate clips played by the page, not baked into the call audio.
+- **Analyst side:** two call reports with the same displayed number join one campaign (wording similarity still links calls from other numbers). The campaign insight adds `caller_numbers` and `claimed_identities`; the console shows "☎ call", "Displayed number … · reported N× · can be faked". "Seed 2 earlier calls" in Demo control posts two earlier shared call reports, so the live report is the third and raises one burst alert.

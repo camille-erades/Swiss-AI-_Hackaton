@@ -11,6 +11,8 @@ Wording rules for every slide and answer (from the review committee):
 - The AI is **auditable rules + a bounded Apertus check**: the model can add suspicion, it can never reassure on its own.
 - The automation is the **loop**: report → campaign → alert → new type → recognised. A human is needed **only for new types**.
 - Say only what runs today. Anything else is "next".
+- The call guard demo is a **simulated call**: synthetic voices, transcript from the script. Say so; never imply a real phone call.
+- **Language:** English is the hackathon language. Everything Serge says is in English; the member page is shown in English, with one quick switch to German (DE, then EN) as the multilingual moment. The live call is the **English** stage cut (Swiss context kept); the German and French versions are the proof of multilingual coverage. Frame the multilingual wave as a feature: "Scammers switch languages; we group them anyway."
 
 ## Slide 1: The problem (0:00–0:25)
 
@@ -57,11 +59,11 @@ Demo: the investigator is on only with `INVESTIGATOR=on` (see [DEMO.md](DEMO.md)
 
 **Title:** One human decision per new scam type
 
-- A wave in four languages → **one** alert, not five tickets
+- Scammers switch languages; we group them anyway: a wave in four languages → **one** alert, not five tickets
 - Analyst adds the type once → reporters see "Confirmed by TCS", every member gets an early warning
 - Next variant: recognised automatically (rehearsal counter: 9 reports · 6 automatic · 3 needed a human)
 
-**Say:** "In our rehearsal, a scam we had held out arrived in German, then a wave in French, Italian and English. The analyst got one alert for one campaign, made one decision, and every reporter saw 'Confirmed by TCS'. The next variant, a day later in French, needed no human. Nothing reaches members without an analyst decision, so one fake report cannot poison the system. That is how this scales to 1.6 million members."
+**Say:** "In our rehearsal, a scam we had held out arrived in German, then a wave in French, Italian and English. Scammers switch languages to slip past filters; we group them anyway. The analyst got one alert for one campaign, made one decision, and every reporter saw 'Confirmed by TCS'. The next variant, a day later in French, needed no human. Nothing reaches members without an analyst decision, so one fake report cannot poison the system. That is how this scales to 1.6 million members."
 
 ## Slide 5: Does it work? (1:50–2:15)
 
@@ -87,19 +89,33 @@ Source: [RESULTS.md](../prototype/eval/RESULTS.md) (summary and the "Real TCS sa
 
 If asked about limits: masking is pattern-based (a name outside a greeting or label can stay), and a screenshot image goes to the screenshot reader before masking (SPEC.md PS-5).
 
-## Slide 7: Roadmap and calls (2:40–3:00)
+## Slide 7: Calls — demo today, pilot next (2:40–3:00)
 
 **Picture:** [`roadmap-call-guard.svg`](../slides/assets/roadmap-call-guard.svg) and the hosted-demo QR code:
 
 ![QR code for the hosted demo](qr-hosted-demo.png)
 
-**Title:** From prototype to 1.6 million members, calls included
+**Title:** TCS Call Guard: demo today, pilot next
 
-- Production: TCS-run link sandbox, Swiss hosting, native app Share target
-- **AI call guard:** the member adds the TCS guard to a call (cloud-telephony pilot); it announces itself to the caller, then checks the live transcript with the same loop
-- Swiss law (Art. 179bis StGB) requires the consent of all participants for listening in, hence the announcement (**verify wording on fedlex.admin.ch before the slide is final**)
+- **Demo today (simulated):** a fake-police call (English on stage; German and French versions too) with synthetic voices and a transcript replayed from the script, labelled "Simulated call" on screen. The real engine checks every caller sentence: notice → warning → alarm, a whisper only the member hears, and the reported call joins the same campaign loop
+- **Pilot next:** one Swiss guard number per member; calls from unknown numbers are forwarded to it and the TCS app answers over mobile data. Contacts skipped, opt-out at any time (global, per contact, per call), fails open, never blocks a call, emergency numbers never touched, every call leg in Switzerland
+- **Scale:** a carrier partnership guards calls in the network, landlines included: no forwarding, no number per member
+- Production for messages: TCS-run link sandbox, Swiss hosting, native app Share target
 
-**Say:** "Next: TCS runs the link sandbox behind our interface, everything is hosted in Switzerland, and the native app puts TCS Scam Check in the Share menu. Then calls: a member adds the TCS guard to a suspicious call. It announces itself to both sides, as Swiss law requires consent from everyone on the call, and a scammer who hangs up is already a success. Same checks, same loop. Scan the code to try it yourself."
+**Legal line on the slide (exact):** "The caller is told an AI is listening. Swiss Criminal Code Art. 179bis protects calls unless everyone on the call consents. Nothing is recorded. Legal review before any pilot." Never say "compliant". Wording of Art. 179bis checked on [fedlex](https://www.fedlex.admin.ch/eli/cc/54/757_781_799/de#art_179_bis) on 4 Dec 2026 (consolidation of 1 Jan 2026): «ohne die Einwilligung aller daran Beteiligten». Not legal advice; needs lawyer review.
+
+**Announcement (slide footnote or speaker notes; played to the caller while the member's phone rings):**
+
+| | Text |
+|---|---|
+| DE | Grüezi. Dieser Anruf wird vom TCS Anrufschutz begleitet: Eine KI hört mit, um vor Betrug zu warnen. Es wird nichts aufgezeichnet. Wenn Sie das nicht möchten, sagen Sie es bitte jetzt. |
+| FR | Bonjour. Cet appel est accompagné par la protection d'appel du TCS : une IA écoute pour prévenir les arnaques. Rien n'est enregistré. Si vous ne le souhaitez pas, dites-le maintenant. |
+| IT | Buongiorno. Questa chiamata è accompagnata dalla protezione chiamate del TCS: un'IA ascolta per prevenire le truffe. Nulla viene registrato. Se non è d'accordo, lo dica ora. |
+| EN | Hello. This call is accompanied by TCS Call Guard: an AI is listening to warn about scams. Nothing is recorded. If you do not agree, please say so now. |
+
+**Say:** "You saw the call guard in the demo: a simulated call, in English here and also in German and French, but real checks on every sentence the caller says. Next is a pilot: each member gets a Swiss guard number, unknown callers are forwarded to it, and the TCS app answers. Contacts are never listened to, the member can switch it off at any time, and if anything fails the call simply goes through. The caller is always told first: Swiss law protects calls unless everyone consents, so a lawyer reviews this before any pilot. And a scammer who hangs up at the announcement is already a success. At 1.6 million members, the route is a carrier partnership. Scan the code to try the message check yourself."
+
+Details and sources: [SPEC.md §17](SPEC.md#17-call-guard-phone-calls), call step in [DEMO.md](DEMO.md#the-call-step-in-detail-215252).
 
 Hosted demo: https://addiscentis-tcs-scam-check.hf.space/member.html (the first check after a pause can take up to a minute while Apertus wakes up; open it once before 16:00).
 
@@ -113,6 +129,7 @@ As of 4 December, 23:35, on `main`:
 | Masking before storage and model calls (#39), 30-day retention (#41) | merged | slide 6 |
 | Real TCS sample counts (#40, re-run #48) | merged: 32 / 18 / 0 on 50 e-mails | slide 5 |
 | Member page in DE/FR/IT/EN (#47) | merged | slide 2 (mention if asked) |
+| Call Guard: call signals, simulated call panel, call campaigns + seed | in progress (5 Dec, night) | slide 7, demo 2:15–2:52 |
 
 If RESULTS.md gets a newer real-sample run, update slide 5 from its "Real TCS samples" block.
 
@@ -128,7 +145,7 @@ If RESULTS.md gets a newer real-sample run, update slide 5 from its "Real TCS sa
 | Shared early warning, protecting reporters | 4, 6 |
 | Reliability, explaining uncertainty | 2, 5 |
 | Privacy | 6 |
-| Calls | 7 |
+| Calls | 7 (and the live demo, 2:15–2:52) |
 | Best Use of Apertus | 3, 6 |
 
 ## Q&A cheat sheet (2 minutes)
@@ -145,6 +162,10 @@ One line each; the full answers are in [DEMO.md → Q&A preparation](DEMO.md#qa-
 | "The expert said share everything." | Members expect their report to be used; the other people named in a message did not agree, so we designed it to work with less. |
 | "Is 'unseen' really unseen?" | Four families held out; one was helped by a rule fix after a demo miss, and RESULTS.md says so. None of the held-out scams was called legitimate. |
 | "Why Apertus?" | Swiss, open, hostable by TCS; matched the other online model on held-out attacks (87.5 %, 0 false alarms). |
-| "Calls?" | Roadmap: an announced call guard, same checks on the transcript. Consent of all participants under Swiss law. |
+| "Is the call real?" | No, and the screen says so: simulated call, synthetic voices, transcript replayed from the script. The checks on each caller sentence are real. |
+| "Is this legal?" | Art. 179bis StGB protects a call unless everyone on it consents, so the caller is always told first and can object; nothing is recorded. Whether an announcement is enough is unsettled: lawyer review before any pilot. Never "compliant". |
+| "Won't scammers just hang up?" | That's a success. Hang-ups right after the announcement, per number, are an early-warning signal without any content. |
+| "WhatsApp calls?" | Not coverable (they never pass the phone network). The guard warns when a caller asks to switch to WhatsApp. |
+| "Cost per member?" | Estimates from public list prices: about 2–4 Rp. per guarded minute plus about CHF 1 per member and month for the number; contacts not guarded. At scale: carrier partnership. |
 | "Links?" | Never opened; string checks today; TCS's own sandbox plugs into the existing interface. |
 | "Is it safe if it's green?" | We never say safe: "No warning signs found", plus a reminder that TCS never asks for codes by message. |

@@ -40,6 +40,7 @@ flowchart LR
 - **Reacts to unseen attacks.** New scam types are caught by wording and behaviour signals, not only by lists of known scams.
 - **A human only for new types.** Everything else is automatic, so it scales to 1.6 million members.
 - **Explains uncertainty instead of guessing.** "Can't tell" is a valid answer, with reasons.
+- **Calls too (TCS Call Guard, simulated).** An announced AI listener warns the member during a fake-police call (synthetic voices, transcript replayed from the script) and the reported call joins the same campaign loop; design, privacy and legal notes in [docs/SPEC.md §17](docs/SPEC.md#17-call-guard-phone-calls).
 - **An agent for the unclear cases.** A bounded investigator agent handles the unclear cases, with a visible trace (`INVESTIGATOR=on`).
 - **Privacy by design.** We don't ask who the reporter is: no account, no cookie, no IP log. Sharing is an explicit switch; with it off, nothing is stored. Personal details in a message (names, IBAN, phone, address, plate, member number) are masked before it is stored or sent to a model, and shared reports are deleted after 30 days (`RETENTION_DAYS`). Links are never opened.
 
