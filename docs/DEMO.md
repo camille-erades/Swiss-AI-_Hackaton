@@ -86,7 +86,7 @@ answers in under 1 s (the wave then takes interval × 7).
 
 **Short extras if there is time or a question** (all rehearsed online):
 
-- **"Can't tell"** — paste `Hallo, hier ist Ihr TCS Team. Bitte rufen Sie uns kurz zurueck, es geht um Ihre Mitgliedschaft. Danke.`, sender `+1 202 555 0147`, SMS → **Can't tell yet — TCS is checking, 45 %**: not an official number; foreign number (+1); too little content to judge (≈ 3 s). ([08](../prototype/docs/rehearsal/08-member-cant-tell.png))
+- **"Can't tell"** — paste `Hallo, hier ist Ihr TCS Team. Bitte rufen Sie uns kurz zurueck, es geht um Ihre Mitgliedschaft. Danke.`, sender `+1 202 555 0147`, SMS → **Can't tell yet** ("We'll let you know if TCS confirms it"): not an official number; foreign number (+1); too little content to judge (≈ 3 s). ([08](../prototype/docs/rehearsal/08-member-cant-tell.png))
 - **"Let me type TCS as the sender"** — paste the opening scam (the SMS-code message) with sender `TCS`, SMS → **never "Looks legitimate"**: a message that asks for a code, card, password, fee or personal data is at most "can't tell", whatever the sender says (since 4 Dec 2026, `decide()` in `engine/index.ts`). Say: "A typed sender is a stand-in; with Share-to-app or a forwarded e-mail the sender comes from the message itself."
 - **Screenshot** — Member page → Screenshot tab → `prototype/data/synthetic/screenshots/shot-14-whatsapp-breakdown-verification-code.png` → Check screenshot (≈ 9 s). After the analyst step it shows **"Scam — confirmed by TCS"** with the type. Before it (or with `shot-08-sms-parking-fine.png`): **Likely scam** with reasons read from the picture. ([09](../prototype/docs/rehearsal/09-member-screenshot.png))
 - **Jury-typed message** — Demo control → "Jury message (typed live)" → paste → **Send as unseen attack**, then **Send wave**. Mode Offline: instant, variants change names/numbers and add an invisible character (no language switch); all land in one campaign → burst alert. Mode Online: the model writes DE/FR/IT/EN variants, **≈ 30 s** to generate (fill the time with a sentence); the jury's text is sent first as typed.
@@ -114,10 +114,11 @@ The AI answers are cached in memory, so a second run of the same scenario is fas
    with these differences (rehearsed):
    - First message: **Likely scam, 68 %** (SMS-code rule + unofficial number).
    - The wave does **not** become one campaign: without the multilingual model, each language
-     forms its own campaign. There is **no burst alert**; the only alert is a **new-type alert**
-     for the German "Kundenbewertung" variant (can't tell). Add the type there (Use the
-     suggestion from Demo control). The French next variant is still recognised automatically
-     (thanks to the keywords in four languages). Counter 9 · 8 · 1.
+     forms its own campaign. There is **no alert**: every variant is flagged scam on its own, and
+     the lone German "Kundenbewertung" variant (can't tell) is only watched. Open the biggest
+     campaign (DE ×2) and add the type there (Use the suggestion from Demo control). The French
+     next variant is still recognised automatically (thanks to the keywords in four languages).
+     Counter 9 · 9 · 0. For an alert offline, use the e-Charging scenario below.
    - Say: "Offline, grouping across languages is weaker; that's what the AI layer adds."
    - Alternative offline scenario with a burst alert: **"e-Charging card refund"** (all
      variants flagged scam with reasons; the German variants group → burst alert → type →
@@ -183,17 +184,20 @@ now honoured (switch off = verdict only, nothing stored or grouped).
   a campaign, so a type made from it can also catch the neighbour (8 such cases on the dev
   stream in the simulated loop). The analyst sees all examples before adding a type. Offline,
   languages are not linked at all.
-- **Counter semantics.** A report counts as "needed a human" when the engine said "can't tell"
-  or its campaign had an open alert. It is not rewritten after the analyst acts, so the counter
+- **Counter semantics.** A report counts as "needed a human" when its campaign had an open alert.
+  A lone "can't tell" is kept in the queue as "watching" without an alert; the analyst is alerted
+  once a second similar report joins it (or at 3 reports, the burst alert). It is not rewritten after the analyst acts, so the counter
   shows the real cost of the first wave.
 - **Privacy.** We don't ask who the reporter is: no account, no cookie, no IP log (a `reporter`
   field is dropped). Screenshots are read in memory and not stored. With **Share with TCS** off,
   the member gets the verdict only: nothing is stored, grouped, counted or shown to analysts.
-  With it on, TCS keeps the message **as pasted**, including any names or numbers in it (masking
-  before storage and a retention limit are next steps). The lists of shared reports, alerts,
+  Personal details in the message (names, IBAN, card, phone, address, plate, member number, birth
+  date) are replaced by placeholders before anything is stored or sent to a model
+  (`src/privacy/mask.ts`); the sender, link domains, amounts and brands stay as evidence. Shared
+  reports are deleted after `RETENTION_DAYS` (default 30). The lists of shared reports, alerts,
   campaigns and types need the analyst password on the hosted demo, and report ids are random.
-  When the AI check is on, the message text also goes to the model (our own Apertus Space),
-  even with sharing off. Links are never opened by the app.
+  When the AI check is on, the masked text also goes to the model (our own Apertus Space), even
+  with sharing off; a screenshot image goes to the screenshot reader before masking. Links are never opened by the app.
 - **Link checking.** In this prototype, links are only judged by their text (shorteners, look-
   alike domains, …). The link sandbox is an interface only: no sandbox is connected in the
   prototype; in production TCS runs its own or licenses one.

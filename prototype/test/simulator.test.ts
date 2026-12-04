@@ -81,7 +81,18 @@ for (const [name] of Object.entries(SCENARIOS)) {
     assert.equal(legit.length, 2);
     for (const m of legit) assert.notEqual(m.verdict, 'scam', 'no false alarm on genuine messages');
     for (const m of st.sent.filter((x) => x.role !== 'legit')) assert.notEqual(m.verdict, 'legit', 'no scam variant passes as legit');
-    assert.ok(svc.listAlerts('open').length >= 1, 'the analyst is alerted');
+    // The analyst is alerted when similar reports pile up (burst, or 2+ similar "can't tell"). Offline, a
+    // wave can scatter over single-report campaigns: a lone "can't tell" is then watched, not alerted.
+    const alerted = new Set(svc.listAlerts('open').map((a) => a.campaign_id));
+    for (const m of st.sent.filter((x) => x.verdict === 'uncertain')) {
+      const r = svc.getReport(m.report_id!);
+      if (alerted.has(r.verdict.campaign_id!)) assert.equal(r.status, 'needs_review');
+      else {
+        assert.equal(r.status, 'watching', `${name}: unalerted "can't tell" is watched`);
+        assert.equal(svc.getCampaign(r.verdict.campaign_id!).report_ids.length, 1, 'only lone reports stay unalerted');
+      }
+    }
+    if (name === 'unseen-echarging-refund') assert.ok(alerted.size >= 1, 'offline burst alert (DEMO.md backup scenario)');
 
     // Analyst: type from the biggest campaign of the attack.
     const counts = new Map<string, number>();

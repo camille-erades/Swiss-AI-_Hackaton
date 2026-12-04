@@ -253,14 +253,22 @@ function verdictView(r) {
   if (r.status === 'confirmed_safe') return { cls: 'legit', icon: '✓', title: 'Genuine — confirmed by TCS' };
   if (v.verdict === 'scam') return { cls: 'scam', icon: '!', title: r.status === 'confirmed_scam' ? 'Scam — confirmed by TCS' : 'Likely scam' };
   if (v.verdict === 'legit') return { cls: 'legit', icon: '✓', title: 'Looks legitimate' };
-  return { cls: 'uncertain', icon: '?', title: r.share_with_tcs ? 'Can’t tell yet — TCS is checking' : 'Can’t tell yet' };
+  if (tooShort(r)) return { cls: 'uncertain', icon: '?', title: 'Too little to judge — paste the whole message' };
+  return { cls: 'uncertain', icon: '?', title: 'Can’t tell yet' };
+}
+
+/** "Can't tell" because the message is too short to judge (engine signal insufficient_context). */
+function tooShort(r) {
+  return r.verdict.verdict === 'uncertain' && (r.verdict.signals || []).includes('insufficient_context');
 }
 
 function statusLine(r) {
   if (r.status === 'confirmed_scam') return 'A TCS analyst confirmed this type of scam.';
   if (r.status === 'confirmed_safe') return 'A TCS analyst checked this message: it is genuine.';
   if (r.status === 'needs_review' && r.share_with_tcs) return 'A TCS analyst is looking at messages like this one. We will update this screen.';
+  if (tooShort(r)) return 'Paste the whole message, with the sender, and check again.';
   if (r.verdict.verdict === 'uncertain' && !r.share_with_tcs) return 'Turn on "Share with TCS" so an analyst can check it.';
+  if (r.verdict.verdict === 'uncertain') return 'We’ll let you know if TCS confirms it.';
   return '';
 }
 

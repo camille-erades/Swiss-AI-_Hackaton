@@ -107,9 +107,22 @@ export function createService(deps: ServiceDeps) {
     // message could otherwise teach the type to flag the genuine one (poisoning).
     if (campaign.status === 'certified_scam') report.status = 'confirmed_scam';
     const openAlert = alert ?? Object.values(store.data.alerts).find((a) => a.campaign_id === campaign.id && a.status === 'open');
-    if (report.verdict.verdict === 'uncertain' || openAlert) {
+    if (openAlert) {
       report.handled_by = 'human';
       if (report.status === 'auto') report.status = 'needs_review';
+      // Reports that were only watched in this campaign now go to the analyst too.
+      if (alert) {
+        for (const id of campaign.report_ids) {
+          const r = store.data.reports[id];
+          if (r?.status === 'watching') {
+            r.status = 'needs_review';
+            r.handled_by = 'human';
+          }
+        }
+      }
+    } else if (report.verdict.verdict === 'uncertain' && report.status === 'auto') {
+      // A lone "can't tell": kept in the queue and watched; an analyst is alerted once similar reports arrive.
+      report.status = 'watching';
     }
     store.save();
     return report;
