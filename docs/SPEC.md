@@ -270,7 +270,7 @@ All types are in [`prototype/src/types.ts`](../prototype/src/types.ts). Field na
 | `links` | `LinkRef[]` | `{text, href, host, href_safe, source?}`; `href` is hostile data, `href_safe` is host + `.invalid` |
 | `attachments` | `{name, mime?}[]` | names only, no content |
 | `screenshot?` | `{filename?, mime?, size_bytes?}` | metadata only; the image bytes are not stored |
-| `share_with_tcs` | boolean | the member's switch (default false in the API) |
+| `share_with_tcs` | boolean | the member's switch. Only an explicit `false` makes a private check (not stored, see PS-2); omitted = shared |
 | `verdict` | `Verdict` | below |
 | `status` | `auto` \| `needs_review` \| `confirmed_scam` \| `confirmed_safe` | |
 | `handled_by` | `automatic` \| `human` | feeds the live counter |
@@ -317,7 +317,7 @@ JSON over HTTP, served by `src/server.ts`. All routes allow CORS (`*`). Errors a
 | Method | Path | Request | Response |
 |---|---|---|---|
 | GET | `/api/health` | — | `{ok: true, llm: "online"\|"offline", ocr: "off"\|"vision-model"\|"on-device"\|"vision-model+on-device"}` |
-| POST | `/api/reports` | `ReportInput` as JSON; or multipart (fields `channel`, `text`, `raw_email`, `subject`, `sender` (JSON or plain), `links` (space-separated), `share_with_tcs`, file `screenshot`/`image`/`file`); or a raw `image/*` body | 201, the stored `Report` with its `verdict` |
+| POST | `/api/reports` | `ReportInput` as JSON; or multipart (fields `channel`, `text`, `raw_email`, `subject`, `sender` (JSON or plain), `links` (space-separated), `share_with_tcs`, file `screenshot`/`image`/`file`); or a raw `image/*` body | 201, the stored `Report` with its `verdict` (with `share_with_tcs: false`: the verdict only, id `private-…`, nothing stored) |
 | GET | `/api/reports` | — | all reports, newest first |
 | GET | `/api/reports/:id` | — | one `Report` (404 if unknown) |
 | GET | `/api/alerts?status=open\|resolved\|all` | default `open` | alerts, newest first, each with `campaign` and `report` embedded |
@@ -520,7 +520,7 @@ Until the adapter lands, verdicts rely on the local link checks (section 8.2).
 | ID | Measure | Status |
 |---|---|---|
 | PS-1 | Reporter identity is never stored: a `reporter` field is dropped; the member's own name and number are never asked for. Of a raw e-mail, the engine reads the sender-side headers (From, Reply-To, Return-Path, authentication results), and the stored report keeps only the sender's name, address and Reply-To, the subject and the body; recipient headers (To, Cc, Delivered-To) are not stored. | Implemented |
-| PS-2 | Explicit **Share with TCS (anonymous)** switch, stored as `share_with_tcs` on each report | Partial: see note below |
+| PS-2 | Explicit **Share with TCS (anonymous)** switch. An unshared report gets a verdict for the member only: it is not stored, grouped, alerted, counted, put in the feed or learned as a type example | Implemented: see note below |
 | PS-3 | Screenshot bytes are processed in memory and **not stored**; only filename, type and size are kept. Readers never log image content or read text. | Implemented |
 | PS-4 | Links shown as non-clickable, defanged text on every screen; message content rendered with `textContent`, never HTML | Implemented |
 | PS-5 | The analyst sees examples with e-mail addresses, IBANs and phone numbers masked | Implemented (display only; the API returns the stored text) |
@@ -530,7 +530,7 @@ Until the adapter lands, verdicts rely on the local link checks (section 8.2).
 | PS-9 | Generated attacks use only reserved domains and fiction phone ranges | Implemented |
 | PS-10 | Demo reset is off in production | Implemented |
 
-**Note on PS-2.** On `main` the switch changes what the member page says ("TCS is checking" vs "turn on Share with TCS"), but the server groups and counts every report the same way, whether shared or not. The page has the switch on by default; the API default is off. Making the switch gate what reaches the campaigns and the analyst is part of the production path (section 14).
+**Note on PS-2.** With the switch off (`share_with_tcs: false`), `POST /api/reports` answers with a verdict (known scam types are still recognised, so the member gets the analyst's warning) and an id starting with `private-`, but nothing is stored: `GET /api/reports/:id` answers 404, and the report is not in campaigns, alerts, counters, the feed or type examples. The page has the switch on by default and always sends its value. In the API only an explicit `false` opts out; an omitted flag counts as shared, so API clients such as the simulator, the demo CLI and the evaluation behave as before.
 
 **Swiss data protection (nFADP / revDSG).** A production service would need: a clear notice of what is collected and why (scam detection and warning other members), who receives it (TCS; the sandbox and model hosts as processors), how long it is kept, and how to ask for access or deletion. Model and sandbox hosting in Switzerland, or with adequate safeguards, would simplify this. This prototype is not a production service and processes synthetic data only.
 
@@ -611,7 +611,7 @@ Screenshots ([OCR-RESULTS.md](../prototype/eval/OCR-RESULTS.md)): median body ch
 | LLM | Any OpenAI-compatible endpoint, open-weight models | **Apertus** via the Public AI Inference Utility, or self-hosted in Switzerland |
 | Store | One JSON file; semantic profiles in memory only (after a restart, older reports fall back to text similarity) | Persistent database with retention rules and persisted embeddings |
 | Analyst | No login; alerts only inside the console | Analyst authentication, roles, an **audit log** of every type and certification, notifications outside the console, a second reviewer for poisoning resistance |
-| Share switch | Recorded, does not gate processing | Unshared reports get a verdict but are not grouped, counted or shown to analysts |
+| Share switch | Gates processing: unshared reports get a verdict but are not stored, grouped, counted or shown to analysts | Consent wording and retention in the nFADP notice; an "I changed my mind, share it" action on the verdict card |
 | Calls and voice | Out of scope | Call / voicemail transcripts as a new input channel |
 | Learning | Recognised variants become type examples | **Feedback from certified verdicts**: re-tune thresholds and rules from analyst decisions; certificates looping back to the app, as the TCS expert suggested |
 | Grouping | Near-synonym families can merge online | **Near-synonym grouping fix**: stricter semantic threshold or a pretext-level check before merging; analyst split / merge of campaigns |
@@ -650,9 +650,9 @@ Screenshots ([OCR-RESULTS.md](../prototype/eval/OCR-RESULTS.md)): median body ch
 | Topic | PLAN.md says | Code on `main` does | This spec documents |
 |---|---|---|---|
 | Link sandbox | Prototype uses a free sandbox service with private scans and a "pending" state | Interface and engine hook only; default provider is off; `LINK_SANDBOX` in `.env.example` is not read | The design, plus status "interface present, provider connection pending" (section 9.3) |
-| Share switch | Explicit "share with TCS" switch | Stored per report, changes member-page wording only; page default on, API default off | Partial (PS-2) |
+| Share switch | Explicit "share with TCS" switch | Honoured: switch off = verdict for the member only, nothing stored or grouped; page default on; API: only an explicit `false` opts out | Implemented (PS-2) |
 | SMS | "SMS / calls out of scope" | `sms` channel, SMS sender ids and number checks exist; SMS is pasted or sent as a screenshot | SMS treated as text, in scope; calls out of scope |
 | `wording_engine` | — | `types.ts` comment says `llm:<model>`, but the code writes `llm+offline-rules` and never names the model | The code's behaviour |
 | `LLM_TIMEOUT_MS` | — | Code default 15 000 ms; `.env.example` shows 8000, prototype README example 20000 | The code default |
-| `/` route | — | Serves the engine dev page until a `public/index.html` exists; the analyst console's "Member page" link points to `/` | Member page is `/member.html` (may change; small fixes are in progress) |
+| `/` route | — | Serves the engine dev page until a `public/index.html` exists; the analyst console's "Member page" link opens `/member.html` | Member page is `/member.html` (making `/` serve it is a proposed change) |
 | Endpoints | Six REST endpoints | Those six plus health, report list, campaigns, insight, signals, stats, simulator and demo reset | All of them (section 7) |

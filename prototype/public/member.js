@@ -378,6 +378,7 @@ function startPolling() {
 }
 
 function trackReport(r) {
+  if (!r.share_with_tcs) return; // private check: not kept by TCS, nothing to wait for
   tracked.set(r.id, { status: r.status, type_id: r.verdict.type_id || '' });
   saved.set(r.id, { id: r.id, created_at: r.created_at || '', dismissed: false });
   storeSaved();

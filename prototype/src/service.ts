@@ -4,6 +4,7 @@ import type { Alert, Campaign, Counters, FeedItem, Report, ReportInput, ScamType
 import type { Store } from './store.ts';
 import type { CampaignEngine } from './campaigns/index.ts';
 import { createDefaultCampaignEngine } from './campaigns/index.ts';
+import { randomUUID } from 'node:crypto';
 import { analyze } from './engine/index.ts';
 import type { EngineOptions } from './engine/index.ts';
 
@@ -59,9 +60,16 @@ export function createService(deps: ServiceDeps) {
     // Privacy: anything about the reporting member is dropped here and never stored.
     const { reporter: _dropped, ...clean } = input;
 
+    // Privacy: the member's "Share with TCS" switch. Only an explicit `false` makes a private check:
+    // the member gets a verdict (known types included), but the report is not stored, grouped into a
+    // campaign, alerted, counted, put in the feed or used as an example of a type. Omitted = shared
+    // (the member page always sends the value; API clients such as the simulator, the CLI and the
+    // evaluation have always been grouped).
+    const shared = clean.share_with_tcs !== false;
+
     const { parsed, verdict } = await analyze(clean, { types: types(), ...(deps.engine ?? {}) });
     const report: Report = {
-      id: store.nextId('rep'),
+      id: shared ? store.nextId('rep') : `private-${randomUUID()}`,
       created_at: now().toISOString(),
       channel: parsed.channel,
       subject: parsed.subject,
@@ -75,11 +83,12 @@ export function createService(deps: ServiceDeps) {
       links: parsed.links,
       attachments: parsed.attachments,
       screenshot: clean.screenshot ? { filename: clean.screenshot.filename, mime: clean.screenshot.mime, size_bytes: clean.screenshot.size_bytes } : undefined,
-      share_with_tcs: Boolean(clean.share_with_tcs),
+      share_with_tcs: shared,
       verdict,
       status: 'auto',
       handled_by: 'automatic',
     };
+    if (!shared) return report; // answered to the member only; GET /api/reports/:id answers 404
     store.data.reports[report.id] = report;
 
     const { campaign, alert } = campaigns.assign(report, store);
