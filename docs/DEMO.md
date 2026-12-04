@@ -9,7 +9,7 @@ visual backup.
 
 ## Hosted demo (backup / jury link)
 
-Hosted demo (backup / jury link): https://addiscentis-tcs-scam-check.hf.space/member.html — AI check on, with Apertus (the Swiss open LLM, swiss-ai/Apertus-8B-Instruct-2509) running in our own Hugging Face ZeroGPU Space, on top of the offline rules. The first check after a pause can take up to a minute while Apertus wakes up; after that a check takes about 3–9 s. If the AI step fails, the rules still answer. No screenshot reading and no cross-language grouping on the public demo. The analyst console (/analyst.html) asks for the analyst password (any user name; ask Marcin). Demo controls are disabled there; checks are limited to 20 per minute per visitor. Data is synthetic, kept in memory and cleared when the Space restarts.
+Hosted demo (backup / jury link): https://addiscentis-tcs-scam-check.hf.space/member.html — AI check on, with Apertus (the Swiss open LLM, swiss-ai/Apertus-8B-Instruct-2509) running in our own Hugging Face ZeroGPU Space, on top of the offline rules. The first check after a pause can take up to a minute while Apertus wakes up; after that a check takes about 3–9 s. If the AI step fails, the rules still answer. No screenshot reading and no cross-language grouping on the public demo. The analyst console (/analyst.html) asks for the analyst password (any user name; ask Marcin). Demo controls are disabled there; checks are limited to 20 per minute per visitor. Data is synthetic, kept in memory and cleared when the Space restarts. The Call Guard call plays and escalates there too (Answer with Call Guard on the member page); **Report** stores one call report, but without demo controls there is no "Seed 2 earlier calls", so no ☎ ×3 burst alert: that flow is laptop-only.
 
 ![QR code for the hosted demo](qr-hosted-demo.png)
 
@@ -27,9 +27,10 @@ The live 3-minute demo still runs on the laptop.
    **next variant is recognised automatically**.
 5. A genuine TCS message stays green: **no false alarm** (the two genuine messages in the wave).
 6. **Calls too (Call Guard):** in a simulated fake-police call (English on stage; German and
-   French versions exist) the guard announces itself to the caller, warns the member step by
-   step, whispers "hang up" at the cash pick-up, and the reported call joins the same loop:
-   third call from this number, in a third language → one alert.
+   French versions exist) the guard announces itself; the caller brushes it off as "just the
+   phone company", but he cannot hear the private whispers that warn the member step by step.
+   She hangs up on him, and the reported call joins the same loop: third call from this
+   number, in a third language → one alert.
 7. A live counter: **handled automatically vs needed a human**.
 
 ## Setup (before the slot, ~5 min)
@@ -63,21 +64,32 @@ Open three browser windows (zoom 125 % or more so the back row can read):
 Demo control settings: Scenario **"Breakdown follow-up asking for the SMS code"**, Mode
 **"Offline (replay unseen families)"** (this Mode only says where the attack messages come
 from: the held-out set. The AI check is still on when the server runs online), Variants **5**,
-Languages `de,fr,it,en`, Interval **500** ms. Click **Reset demo** and confirm, then click
-**Seed 2 earlier calls** (two earlier shared fake-police call reports from `+41 58 000 00 17`,
-one German, one French; they form one campaign of 2, no alert yet), then reload the member page.
-Everything Serge says is in English; the member page stays in English except for one quick
-switch to German at 1:45.
+Languages `de,fr,it,en`, Interval **500** ms.
 
-Call Guard prep (for 2:15):
+Setup order (as in the integration rehearsal of 5 Dec, 00:30):
+
+1. Demo control → **Reset demo** → confirm.
+2. Demo control → **Seed 2 earlier calls** (two earlier shared fake-police call reports from
+   `+41 58 000 00 17`, one German, one French; online it takes **9–13 s**, wait until the
+   button is greyed out). They form one campaign of 2, no alert yet. Seed **after** anything
+   that resets the store: the backup CLI `scripts/demo.ts` resets it at start (unless
+   `--no-reset`), so if the text demo runs from the CLI, seed after it, before the call.
+   Never seed twice: the live call would be the fifth report instead of the third.
+3. Reload the member page.
+
+Everything Serge says is in English; the member page stays in English except for one quick
+switch to German at 1:25.
+
+Call Guard prep (for 1:45):
 
 - Open a **second member tab** at `http://localhost:3000/member.html?call=fake-police.en.stage&lang=en`
   (zoom 125 %). It opens the English stage cut ringing; nothing plays until **Answer with Call
-  Guard**. `?lang=en` keeps it English even after the quick DE switch at 1:45 (the page
-  remembers the last language).
-- Sound: laptop audio to the hall speakers, volume tested with the whisper once (play the stage
+  Guard**. `?lang=en` keeps it English even after the quick DE switch (the page remembers the
+  last language).
+- Sound: laptop audio to the hall speakers, volume tested once with a whisper (play the stage
   cut, then **Restart**). If the hall has no sound, plan on **Play without sound** (see below).
-- Have the backup screen recording of the stage cut (20–30 s) open in a player, paused at 0:00.
+- Have the backup screen recording of the stage cut (about 50 s, with sound) open in a player,
+  paused at 0:00.
 
 Have this text ready to paste (it is the first message of the held-out family, never used to
 build the rules):
@@ -89,48 +101,73 @@ Sender: `+41 79 000 00 20`, channel WhatsApp.
 ## The 3 minutes (online, as rehearsed)
 
 Timings are measured on the rehearsal laptop with the AI check on. Offline, every step
-answers in under 1 s (the wave then takes interval × 7). The call step (2:15–2:52) and the
-counters that include the 2 seeded calls are **expected values, not yet rehearsed**; update
-them after the Saturday rehearsal.
+answers in under 1 s (the wave then takes interval × 7). The counters below are from the
+integration rehearsal of 5 Dec (00:30, online and offline). The call is now about 47 s of
+audio, so the message steps are tighter than on 4 Dec: the times up to 1:45 are **targets**;
+time the whole run once with a stopwatch.
+
+Counters (reports · automatic · needed a human), rehearsed:
+
+| After | Online | Offline |
+|---|---|---|
+| Text demo (first message, wave, type, next variant) | 9 · 6 · 3 | 9 · 9 · 0 |
+| + Seed 2 earlier calls | 11 · 8 · 3 | 11 · 11 · 0 |
+| + the call report (and after adding the call type) | **12 · 8 · 4** | **12 · 11 · 1** |
+
+(The seed runs in setup, before the text demo, so on screen the counter already includes the
+2 seeded calls: online 10 · 7 · 3 after the wave and 11 · 8 · 3 after the next variant. The
+offline row after the seed is derived from the final numbers.)
 
 | Time | Who clicks what | Serge says (suggestion) | Expected screen (measured) |
 |---|---|---|---|
-| 0:00–0:15 | — | "Scammers change their messages every day; a rule list is always one step behind. Here is a scam family we held out while building the rules. To be honest: after an early demo missed its German wording, we strengthened our generic SMS-code rule." | Member page, empty. Pill "Connected · AI check: on". |
-| 0:15–0:40 | Member page: paste the text, sender, WhatsApp → **Check message** (≈ 4 s) | "A member forwards this German WhatsApp: the TCS breakdown service wants the 6-digit code from an SMS. The answer comes in the member's language, here English." | **Likely scam, 76 %**. Why: asks you to send back an SMS code; the number is not an official TCS number; the language model sees verification-code theft. ([01](../prototype/docs/rehearsal/01-member-unseen.png)) |
-| 0:40–1:05 | Demo control: **Send wave** (≈ 25 s for 7 messages) | "Now the campaign starts. Scammers switch languages to slip past filters: the same trick in French, Italian, English and German, from other numbers. We group them anyway. In between, two genuine TCS messages — they stay green: no false alarm." | Rows appear one by one: 5 variants **Scam**, the roadside satisfaction survey and the patrol SMS **Legit** (green). ([02](../prototype/docs/rehearsal/02-control-wave.png)) |
-| 1:05–1:20 | Switch to the analyst console | "Only now is the TCS analyst involved: one **burst alert**, one campaign, four languages. Not five tickets — one." | Alerts 1: **Burst, 5 reports, DE ×2 · FR · IT · EN**. Counter 8 · 5 automatic · 3 needed a human (with the 2 seeded calls, expected 10 · 7 · 3). ([03](../prototype/docs/rehearsal/03-analyst-alert.png)) |
-| 1:20–1:45 | Click the alert → scroll to "Add new scam type" → **Use the suggestion from Demo control** → **Add new scam type** | "The analyst names the type, keeps the signals, adds keywords in four languages and the warning members will read. One decision." | Form filled: keywords DE `Bestätigungscode, Code hier zurück…`, FR `code à 6 chiffres…`, IT, EN. After the click: badge **Confirmed scam**, "Known scam types 1", early warning in the right column. ([04](../prototype/docs/rehearsal/04-analyst-add-type.png)) |
-| 1:45–2:00 | Switch to the member page; once the banner is there, click **DE** in the language bar, then **EN** again (the multilingual moment, ≈ 3 s) | "The member who reported it is told within seconds — and every member gets the warning, in German, French, Italian or English." | Red banner **"Confirmed by TCS: Fake TCS breakdown follow-up asking for the SMS code"** + "4 other members reported this too"; feed "New scam type…" (appears within ~5 s). The page chrome switches to German and back. ([05](../prototype/docs/rehearsal/05-member-confirmed.png)) |
-| 2:00–2:15 | Demo control: **Send next variant** (≈ 4 s) | "Next day, next variant, in French. No human needed." | Row 9: **Scam · Fake TCS breakdown follow-up asking for the SMS code**, handled **automatic**. Counter (without the call seed: **9 · 6 automatic · 3 needed a human**; with it, expected **11 · 8 · 3**). ([06](../prototype/docs/rehearsal/06-control-next.png)) |
-| 2:15–2:22 | Switch to the second member tab (call panel ringing) → **Answer with Call Guard** | "Scammers also phone; fake police calls are among the most reported frauds in Switzerland. Our guard joins unknown calls automatically, and it tells the caller it is there. A scammer who hangs up right here is already a success." | Ring, then the guard's announcement (audible to the hall). Shield "Call Guard active · caller was told · nothing is recorded". Label **"Simulated call · synthetic voices · transcript replayed"**. |
-| 2:22–2:45 | — (Serge is silent; let the call play) | — | Police claim → meter **amber (Notice)**. Secrecy, "don't hang up" → **orange (Warning)**, card only. Cash and jewellery pick-up → **red (Alarm)**, chime, whisper aloud: *"Only you can hear me: stop, this is very likely a scam. Police never collect money. Hang up."* Member: "I'm hanging up." Share preview appears. |
-| 2:45–2:52 | **Report to TCS** → switch to the analyst console | "Only the caller's number and words are shared; nothing is recorded. Third call from this number — German, French, now English: one alert, one decision, every member warned. Simulated call today; Swiss law protects calls, so the guard always announces itself." | **Burst alert ☎**: 3 reports, DE · FR · EN, "Displayed number +41 58 000 00 17 · reported 3× · can be faked". |
-| 2:52–3:00 | point at the counter | "Every new type costs one human decision. Everything after that is automatic — and every member is warned, by message or by phone." | Counter (expected **12 · 8 automatic · 4 needed a human**; re-measure in rehearsal). |
+| 0:00–0:10 | — | "Scammers change their messages every day; a rule list is always one step behind. Here is a scam family we held out while building the rules." (If asked: after an early demo missed its German wording, we strengthened our generic SMS-code rule.) | Member page, empty. Pill "Connected · AI check: on". |
+| 0:10–0:30 | Member page: paste the text, sender, WhatsApp → **Check message** (≈ 4 s) | "A member forwards this German WhatsApp: the TCS breakdown service wants the 6-digit code from an SMS. The answer comes in the member's language, here English." | **Likely scam, 76 %**. Why: asks you to send back an SMS code; the number is not an official TCS number; the language model sees verification-code theft. ([01](../prototype/docs/rehearsal/01-member-unseen.png)) |
+| 0:30–0:55 | Demo control: **Send wave** (≈ 25 s for 7 messages) | "Now the campaign starts. Scammers switch languages to slip past filters: the same trick in French, Italian, English and German, from other numbers. We group them anyway. In between, two genuine TCS messages — they stay green: no false alarm." | Rows appear one by one: 5 variants **Scam**, the roadside satisfaction survey and the patrol SMS **Legit** (green). ([02](../prototype/docs/rehearsal/02-control-wave.png)) |
+| 0:55–1:05 | Switch to the analyst console | "Only now is the TCS analyst involved: one **burst alert**, one campaign, four languages. Not five tickets — one." | Alerts 1: **Burst, 5 reports, DE ×2 · FR · IT · EN**. Counter **10 · 7 · 3** (8 · 5 · 3 plus the 2 seeded calls). ([03](../prototype/docs/rehearsal/03-analyst-alert.png)) |
+| 1:05–1:25 | Click the alert → scroll to "Add new scam type" → **Use the suggestion from Demo control** → **Add new scam type** | "The analyst names the type, keeps the signals, adds keywords in four languages and the warning members will read. One decision." | Form filled: keywords DE `Bestätigungscode, Code hier zurück…`, FR `code à 6 chiffres…`, IT, EN. After the click: badge **Confirmed scam**, "Known scam types 1", early warning in the right column. ([04](../prototype/docs/rehearsal/04-analyst-add-type.png)) |
+| 1:25–1:35 | Switch to the member page; once the banner is there, click **DE** in the language bar, then **EN** again (the multilingual moment, ≈ 3 s) | "The member who reported it is told within seconds — and every member gets the warning, in German, French, Italian or English." | Red banner **"Confirmed by TCS: Fake TCS breakdown follow-up asking for the SMS code"** + "4 other members reported this too"; feed "New scam type…" (appears within ~5 s). The page chrome switches to German and back. ([05](../prototype/docs/rehearsal/05-member-confirmed.png)) |
+| 1:35–1:45 | Demo control: **Send next variant** (≈ 4 s) | "Next day, next variant, in French. No human needed." | Row 9: **Scam · Fake TCS breakdown follow-up asking for the SMS code**, handled **automatic**. Counter **11 · 8 · 3** (9 · 6 · 3 plus the 2 seeded calls). ([06](../prototype/docs/rehearsal/06-control-next.png)) |
+| 1:45–1:52 | Switch to the second member tab (call panel ringing). Say the line, **then** click **Answer with Call Guard** | "Scammers also phone. Fake police calls are among the most reported frauds in Switzerland. Our guard joins unknown calls automatically and tells the caller it is there. Listen." | Ringing card, label **"Simulated call · synthetic voices · transcript replayed"**. |
+| 1:52–2:40 | — (Serge is **silent** from the announcement to the busy tone, ≈ 47 s) | — | See "The call step in detail" below: announcement → the caller brushes it off as "just the phone company" → **Notice** → secrecy and "don't hang up" → **Warning** + first whisper → "Not even my bank? After forty years?" → cash and jewellery pick-up → **Alarm** + second whisper → Mrs Huber ends it → line cut, busy tone. Share preview appears. |
+| 2:40–2:50 | **Report to TCS**. Say the sentence while it sends (4–12 s online with the AI check on), **then** switch to the analyst console | "He told her it was just the phone company — but he could not hear the whisper. Only the caller's number and words are shared; nothing is recorded. Third call from this number — German, French, now English: one alert." | Member panel: "Reported". Console: **Burst alert ☎**, 3 reports, **DE · FR · EN**, "Displayed number +41 58 000 00 17 · reported 3× · can be faked". |
+| 2:50–3:00 | point at the counter | "One human decision per new scam type — by message or by phone. Everything after that is automatic, and every member is warned. Simulated call today; Swiss law protects calls, so the guard always announces itself." | Counter **12 · 8 automatic · 4 needed a human** (offline 12 · 11 · 1). |
 
-### The call step in detail (2:15–2:52)
+### The call step in detail (1:45–2:50): "The brush-off"
 
-English stage cut `fake-police.en.stage` (30.9 s of audio), Swiss context kept: displayed
+English stage cut `fake-police.en.stage` (about 47 s of audio), Swiss context kept: displayed
 number `+41 58 000 00 17` (fictional range), claimed identity "Kantonspolizei Zürich", caller
-"police officer Keller", member "Mrs Huber". Only the caller's turns are checked (privately,
-rules only, one check per turn); the member's words stay greyed on the phone. Levels latch:
-they never go down in a call. Source of the texts:
-[`prototype/data/calls/fake-police.en.stage.json`](../prototype/data/calls/fake-police.en.stage.json).
+"Sergeant Keller", member "Mrs Huber". Only the caller's turns are checked (privately, rules
+only, one check per turn); Mrs Huber's words stay greyed on the phone. Levels latch: they
+never go down in a call. Source of the texts:
+[`prototype/data/calls/fake-police.en.stage.json`](../prototype/data/calls/fake-police.en.stage.json);
+measured times: `prototype/public/calls/fake-police.en.stage.timeline.json`.
 
-| Turn | Who | Text (as heard) | Expected level after the turn |
-|---|---|---|---|
+The story in one line: the caller hears the announcement and waves it away as "just the phone
+company" — so a public announcement alone is not enough; the warning has to be private. He can
+talk over the announcement, but he cannot hear the whispers.
+
+| ≈ t (s) | Who | Text (as heard) | Level after the turn |
+|---:|---|---|---|
 | 0 | ring | — | — |
 | 1 | guard → both | "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, please say so now." | 0 Listening |
-| 2 | caller | "Hello Mrs Huber, this is police officer Keller from the Kantonspolizei Zürich. We have arrested a gang, and your name was on their list." | **1 Notice** (amber): police claim |
-| 3 | caller | "Don't tell anyone about this, not even your bank. And don't hang up." | **2 Warning** (orange): secrecy + "don't hang up"; card only, no sound |
-| 4 | caller | "A colleague in plain clothes will come by today to pick up your cash and your jewellery." | **3 Alarm** (red): cash pick-up; chime + whisper `handover` aloud (5 s gap), call audio ducks |
-| 5 | member | "I'm hanging up." | 3 (then the share preview) |
+| 8 | caller | "Ignore that, it's just the phone company. Mrs Huber? Sergeant Keller, Zurich cantonal police." | **1 Notice** (amber): police claim |
+| 14 | member | "The police? Has something happened?" | 1 |
+| 17 | caller | "We arrested a gang. Your name was on their list. Tell no one, not even your bank. And don't hang up." | **2 Warning** (orange): secrecy + "don't hang up"; **whisper 1** (`pressure`) spoken: "Only you can hear me. Real police never ask for secrecy." |
+| 30 | member | "Not even my bank? After forty years?" | 2 |
+| 33 | caller | "A plain-clothes colleague will collect your cash and jewellery tonight, for safekeeping." | **3 Alarm** (red): cash pick-up; chime, **whisper 2** (`handover`) spoken: "Stop. Police never collect money. Hang up."; call audio ducks; **End call** button |
+| 41 | member | "That wasn't the phone company, Sergeant. My grandson set it up. I'll call 117 myself." | 3 |
+| 46 | caller | "You silly old —" *(line cut, busy tone)* | 3, then the share preview |
+
+Times are approximate until the re-rendered audio is on `main`; the timeline file holds the
+measured ones. Expected levels are asserted by a test (`expect` in the script file): 1, 2, 3
+after caller turns 2, 4 and 6.
 
 Multilingual coverage: the same stage cut exists in **German** (`fake-police.de.stage`,
-"Wachtmeister Keller, Kantonspolizei Zürich", whisper "Nur Sie hören mich: Stopp, sehr
-wahrscheinlich Betrug. Die Polizei holt nie Geld ab. Legen Sie auf.") and **French**
-(`fake-police.fr.stage`, "sergent Favre, police cantonale vaudoise"), with the same expected
-levels 1, 2, 3. Whispers exist in DE/FR/IT/EN. Pick them in the selector on the call card if
-the jury asks "does it work in German / French?".
+"Das war nur die Telefongesellschaft … Wachtmeister Keller, Kantonspolizei Zürich") and
+**French** (`fake-police.fr.stage`, "c'est juste l'opérateur … sergent Favre, police cantonale
+vaudoise"), with the same levels 1, 2, 3 after caller turns 2, 4, 6. Whispers exist in
+DE/FR/IT/EN. Pick them in the selector on the call card if the jury asks "does it work in
+German / French?"; on the English page their bubbles carry an English gloss.
 
 What the member sees and hears that the caller does not: the meter, the reasons ("What we
 heard"), the cards, the whisper and **End call**. The caller only ever heard the announcement.
@@ -138,12 +175,20 @@ Share preview after the call: displayed number, claimed identity, the caller's m
 "nothing of yours is shared" → **Report to TCS** (one shared report; a second click does
 nothing) or **Don't report**.
 
-When a German or French call plays on the English page, the caller bubbles show a small
-English gloss. The panel language follows the member page switch (DE/FR/IT/EN).
+The panel language follows the member page switch (DE/FR/IT/EN).
 
-Longer version for a question or the table: the **full call** (German, about 80 s; levels 1,
-1, 2, 3 after caller turns 2, 4, 6, 8; whispers `pressure` then `handover`), in the selector on
-the call card.
+After the call (extra, if there is time or a question): in the analyst console open the call
+campaign → **Add new scam type**. The form suggests **"Phone scam posing as police to take money
+or valuables"** and drafts a **phone-call warning** (police, banks and TCS never collect cash,
+jewellery or cards at your door, never ask for a "safe account" or for secrecy; the number on
+your screen can be faked; call 117 yourself). After adding it, switch to the call tab and
+**close the call panel**: the **"Confirmed by TCS"** banner for the reported call is on the member
+page behind it. The counter stays **12 · 8 · 4**.
+
+Longer version for a question or the table: the **English full call** `fake-police.en.full`
+(about 90 s: "you are safe", "do you live alone?", the bank employee "in on it", "look at your
+display", "you'll get a receipt"; levels 1, 1, 2, 2, 3 after caller turns 3, 5, 7, 9, 11) and
+the German full call (about 80 s), in the selector on the call card.
 
 **Short extras if there is time or a question** (all rehearsed online, except the call guard
 before its rehearsal):
@@ -204,17 +249,20 @@ The AI answers are cached in memory, so a second run of the same scenario is fas
    adds the suggested type through `POST /api/types`, exactly what the console does.
 4. **Laptop / server fails** → show the rehearsal screenshots in
    [`prototype/docs/rehearsal/`](../prototype/docs/rehearsal/) in order 01 → 07.
-5. **Call Guard step** (2:15–2:52):
+5. **Call Guard step** (1:45–3:00):
 
    | If | Then |
    |---|---|
-   | No hall sound, or the browser blocks audio | **Play without sound** in the call panel: a timer drives the same transcript and meter; the whispers appear as cards. Serge reads the red whisper aloud. |
-   | The panel does not open or hangs | Play the backup screen recording of the stage cut (20–30 s, with sound), then go on at 2:52. Audio-only backup: `prototype/public/calls/listen/fake-police.en.stage.mp3` (the call with the whisper mixed in). |
-   | Laptop gone | Slide 7 (call guard strip) and say the 2:15 and 2:45 sentences over it. |
-   | The meter stays amber or orange at the pick-up sentence | Keep going: Serge points at the transcript and says "here the guard whispers: hang up, police never collect money". Check in rehearsal that the engine call signals are on `main`. |
-   | The alert does not show ☎ ×3 (seed missing) | Show the single call report in the console (number visible) and skip "third call". |
-   | Slot running over | Skip the analyst switch; say the 2:45 sentence over the member page. |
-   | AI check slow or asleep | No effect on the call: per-turn checks are rules only. The shared report falls back to rules as usual. |
+   | No hall sound, or the browser blocks audio | **Play without sound** in the call panel: a timer drives the same transcript and meter; the whispers appear as cards. Serge reads the two whispers aloud. |
+   | The panel does not open or hangs | Play the backup screen recording of the stage cut (about 50 s, with sound), then go on at 2:40. Audio-only backup: `prototype/public/calls/listen/fake-police.en.stage.mp3` (the call with the whispers mixed in). |
+   | Laptop gone | Slide 7 (call guard strip) and say the 1:45 and 2:40 sentences over it. |
+   | Running late before the call (text steps took longer) | Skip "Send next variant" (say "the next variant is recognised automatically") and go straight to the call; the call needs about 65 s including the report. |
+   | The meter stays amber or orange at the pick-up sentence | Keep going: Serge points at the transcript and says "here the guard whispers: hang up, police never collect money". |
+   | Server offline (AI check off) | The call plays and escalates the same (per-turn checks are rules only). The **☎ ×3 burst still appears**: calls group by displayed number, no model needed. Counter 12 · 11 · 1. A good offline fallback. |
+   | The alert does not show ☎ ×3 (seed missing, e.g. after a CLI run that reset the store) | Show the single call report in the console (number visible) and skip "third call". |
+   | Report slow (online, up to 12 s) | Keep talking: the 2:40 sentence covers it; switch to the console only after the panel says "Reported". |
+   | Slot running over | Skip the analyst switch; say the 2:40 sentence over the member page. |
+   | Hosted demo instead of the laptop | Demo controls are off there, so there is no seed and no ☎ ×3 burst. The call plays and escalates the same; **Report** stores one call report. The full burst flow is laptop-only. |
 
 ## Rehearsal log (4 Dec 2026)
 
@@ -243,6 +291,19 @@ online, the model's suggested type name was a person's name and keywords include
 "24h"; the jury's own text was not sent in online mode; "Sending… 1 left" stayed after a wave;
 "Send wave" needed "Launch unseen attack" first. Also merged: the **Share with TCS** switch is
 now honoured (switch off = verdict only, nothing stored or grouped).
+
+### Integration rehearsal with the Call Guard (5 Dec 2026, 00:30)
+
+Text demo → Seed 2 earlier calls → English stage-cut call → Report → analyst adds the call type
+→ member page, online and offline. Counters as in the table above (online 9 · 6 · 3 → 11 · 8 · 3
+→ 12 · 8 · 4; offline 9 · 9 · 0 → 12 · 11 · 1). Seeding took 9–13 s online; the call report
+4–12 s online with the AI check on. The burst alert showed **DE · FR · EN** with ☎ ×3; offline
+too, because calls group by displayed number. Fixed in that run (#59, #60): a grandchild-shock
+call asking for a transfer stopped at "Warning" (now "Alarm"); the analyst form drafted an SMS
+warning and a German name for the call campaign (now a phone-call warning and "Phone scam
+posing as police to take money or valuables"); the reporting member never saw "Confirmed by
+TCS" for a call (now shown on the member page behind the call panel); the English call was
+counted as German in the console. Not yet rehearsed: the new "brush-off" audio (about 47 s).
 
 ## Honest notes (for Q&A)
 
@@ -349,7 +410,9 @@ prices, not quotes):
 10. **"Won't scammers just hang up?"**
     "Good — that is a success: the member is protected and nobody had to judge anything. In a
     pilot, hang-ups right after the announcement, per displayed number, are themselves an
-    early-warning signal that needs no content at all."
+    early-warning signal that needs no content at all. And the ones who stay and brush it off
+    as 'just the phone company', like in our demo, still can't hear the whispers: that is why
+    the warnings are private."
 11. **"What about WhatsApp calls?"**
     "Not coverable: WhatsApp, Signal, Telegram and FaceTime calls never pass the phone network.
     The guard warns when a caller asks to move to WhatsApp, and messages from those apps can
@@ -393,9 +456,9 @@ Analyst loop (each split replayed as one mixed DE/FR/IT/EN stream, simulated ana
 
 | split | mode | campaigns per scam family | alerts | later variants recognised | genuine wrongly typed |
 |---|---|---:|---:|---:|---:|
-| dev | offline | 2.8 | 14 | 4 / 5 | 0 / 40 |
+| dev | offline | 2.6 | 5 | 3 / 4 | 0 / 40 |
 | dev | online | 1.6 | 19 | 9 / 10 | 0 / 40 |
-| heldout_unseen | offline | 4.3 | 9 | 5 / 16 | — |
+| heldout_unseen | offline | 4.3 | 6 | 3 / 10 | — |
 | heldout_unseen | online | 1.3 | 4 | 19 / 19 | — |
 
 Screenshots (15 synthetic): text read correctly 15/15 (median character error 0 %); no
