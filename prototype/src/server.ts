@@ -12,6 +12,7 @@ import { createService, HttpError } from './service.ts';
 import type { Service, ServiceDeps } from './service.ts';
 import type { ReportInput } from './types.ts';
 import { parseMultipart } from './multipart.ts';
+import { llmMode } from './engine/llm.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const PROTOTYPE_DIR = resolve(HERE, '..');
@@ -118,7 +119,7 @@ type Handler = (req: IncomingMessage, params: string[], url: URL) => Promise<[nu
 
 export function createApp(svc: Service): Server {
   const routes: Array<[string, RegExp, Handler]> = [
-    ['GET', /^\/api\/health$/, async () => [200, { ok: true }]],
+    ['GET', /^\/api\/health$/, async () => [200, { ok: true, llm: llmMode() }]],
     ['POST', /^\/api\/reports$/, async (req) => [201, await svc.submitReport(await readReportInput(req))]],
     ['GET', /^\/api\/reports$/, async () => [200, svc.listReports()]],
     ['GET', /^\/api\/reports\/([^/]+)$/, async (_q, p) => [200, svc.getReport(p[0])]],
@@ -169,7 +170,17 @@ export function startServer(deps?: Partial<ServiceDeps>, port = Number(process.e
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Env files: `node --env-file=a --env-file=b src/server.ts` (Node loads them), or
+  // `npm start -- --env-file=a --env-file=b` (loaded here), plus prototype/.env if present.
+  // Values already set are not overwritten. File contents are never logged.
+  for (const arg of process.argv.slice(2)) {
+    const m = arg.match(/^--env-file=(.+)$/);
+    if (!m) continue;
+    if (existsSync(m[1])) process.loadEnvFile(m[1]);
+    else console.warn('[env] env file not found (ignored)');
+  }
   const envFile = join(PROTOTYPE_DIR, '.env');
   if (existsSync(envFile)) process.loadEnvFile(envFile);
   startServer();
+  console.log(`LLM wording check: ${llmMode()}`);
 }

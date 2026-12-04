@@ -1,13 +1,45 @@
 // Detection engine entry point (workstream B).
-// analyze(input, ctx) → { parsed, verdict }. Pure apart from the optional LLM call.
-import type { ParsedMessage, ReportInput, ScamType, Verdict } from '../types.ts';
+//
+//   analyze(input, ctx) → { parsed, verdict }
+//
+// Pipeline: parse → sender checks → link checks → wording (LLM if configured, else offline rules;
+// offline rules always run) → optional link-reputation provider → known-type matching → combine.
+//
+// Combination: every signal has a weight (signals.ts). score = sum of weights of distinct signals.
+//   known type matched                     → scam
+//   score >= SCAM_THRESHOLD                → scam
+//   score <= LEGIT_THRESHOLD and the sender is verified official (domain+auth, number, handle) → legit
+//   otherwise                              → uncertain ("can't tell")
+import type { ParsedMessage, Reason, ReportInput, ScamType, Verdict, VerdictLabel } from '../types.ts';
 import { parseInput } from './parse.ts';
+import { loadBrands, officialBrandOfHost } from './brands.ts';
+import { senderChecks } from './sender.ts';
+import { linkChecks } from './links.ts';
+import { contentChecks } from './content.ts';
+import { matchKnownTypes } from './knownTypes.ts';
+import { analyzerFromEnv } from './llm.ts';
+import type { WordingAnalyzer } from './llm.ts';
+import { noLinkReputation, noOcr } from './providers.ts';
+import type { LinkReputationProvider, OcrProvider } from './providers.ts';
+import { SIGNALS, textOf, weightOf } from './signals.ts';
+import type { Hit } from './signals.ts';
+import { hasZeroWidth } from './text.ts';
 
-export const ENGINE_VERSION = '0.1.0-skeleton';
+export const ENGINE_VERSION = '0.2.0';
+export const SCAM_THRESHOLD = 3;
+export const LEGIT_THRESHOLD = 0.5;
+/** LLM-only signals count a bit less than rule signals. */
+export const LLM_WEIGHT_FACTOR = 0.75;
 
 export interface EngineOptions {
-  /** Set false to force the offline wording rules (eval, tests). */
+  /** Set false to force the offline wording rules (eval, tests). Default: use LLM if configured. */
   useLlm?: boolean;
+  /** Override the wording analyzer (tests, other providers). Default: from env LLM_*. */
+  wording?: WordingAnalyzer;
+  linkReputation?: LinkReputationProvider;
+  ocr?: OcrProvider;
+  /** Reference "now" (for expired-offer checks); default: message received_at or the current time. */
+  now?: Date;
 }
 
 export interface EngineContext extends EngineOptions {
@@ -18,21 +50,120 @@ export interface EngineContext extends EngineOptions {
 export interface AnalyzeResult {
   parsed: ParsedMessage;
   verdict: Verdict;
+  hits: Hit[];
 }
 
-export async function analyze(input: ReportInput, _ctx: EngineContext): Promise<AnalyzeResult> {
-  const parsed = parseInput(input);
-  const verdict: Verdict = {
-    verdict: 'uncertain',
-    confidence: 0.2,
-    reasons: [
-      { signal: 'engine_stub', text_en: 'Detection engine is still being built; this is a placeholder verdict.', weight: 0 },
-      ...(parsed.has_screenshot ? [{ signal: 'ocr_not_connected', text_en: 'Screenshot received, but reading text from images (OCR) is not connected yet. Please paste the message text instead.', weight: 0 }] : []),
-    ],
-    signals: [],
-    score: 0,
-    wording_engine: 'none',
+const BENIGN_EVIDENCE = new Set(['official_sender_domain', 'official_number', 'official_handle']);
+const REQUEST_SIGNALS = new Set(['payment_card_request', 'credential_request', 'verification_code_request', 'small_fee_request', 'personal_data_request', 'advance_fee_reply']);
+
+function round(n: number, d = 2): number {
+  const f = 10 ** d;
+  return Math.round(n * f) / f;
+}
+
+export function decide(score: number, hasBenignEvidence: boolean, typeMatched: boolean): { verdict: VerdictLabel; confidence: number } {
+  if (typeMatched) return { verdict: 'scam', confidence: round(Math.min(0.99, 0.85 + Math.max(0, score) / 60)) };
+  if (score >= SCAM_THRESHOLD) return { verdict: 'scam', confidence: round(Math.min(0.99, 0.6 + (score - SCAM_THRESHOLD) * 0.08)) };
+  if (score <= LEGIT_THRESHOLD && hasBenignEvidence) return { verdict: 'legit', confidence: round(Math.min(0.97, 0.6 + (LEGIT_THRESHOLD - score) * 0.1)) };
+  // uncertain: confidence = how sure we are that it really is unclear (low near the thresholds)
+  const mid = (SCAM_THRESHOLD + LEGIT_THRESHOLD) / 2;
+  const half = (SCAM_THRESHOLD - LEGIT_THRESHOLD) / 2;
+  return { verdict: 'uncertain', confidence: round(0.35 + 0.25 * (1 - Math.min(1, Math.abs(score - mid) / half))) };
+}
+
+export async function analyze(input: ReportInput, ctx: EngineContext): Promise<AnalyzeResult> {
+  const hits: Hit[] = [];
+  let effective = input;
+
+  // Screenshot: OCR (interface only for now)
+  if (input.screenshot) {
+    const ocr = ctx.ocr ?? noOcr;
+    const res = await ocr.extract(input.screenshot).catch(() => null);
+    if (res && res.text.trim()) effective = { ...input, text: [input.text, res.text].filter(Boolean).join('\n') };
+    else hits.push({ signal: 'ocr_not_connected' });
+  }
+
+  const parsed = parseInput(effective);
+  const db = loadBrands();
+  const sender = senderChecks(parsed, db);
+  hits.push(...sender.hits);
+  hits.push(...linkChecks(parsed, db, sender.facts));
+
+  if (hasZeroWidth(`${parsed.from_name} ${parsed.subject} ${parsed.body}`)) hits.push({ signal: 'zero_width_chars' });
+
+  const linksOfficialOrNone = parsed.links.every((l) => officialBrandOfHost(db, l.host));
+  const now = ctx.now ?? (parsed.received_at ? new Date(parsed.received_at) : new Date());
+  const ruleHits = contentChecks(parsed, { linksOfficialOrNone, now });
+  hits.push(...ruleHits);
+
+  // LLM wording check (optional). Rule hits always stay; the LLM can add signals.
+  let wordingEngine = 'offline-rules';
+  const wording = ctx.useLlm === false ? undefined : (ctx.wording ?? analyzerFromEnv());
+  if (wording && parsed.body_clean.trim()) {
+    try {
+      const res = await wording.analyze(parsed);
+      wordingEngine = `${res.engine}+offline-rules`;
+      for (const h of res.hits) {
+        if (!hits.some((x) => x.signal === h.signal)) hits.push({ ...h, weight: weightOf(h) * LLM_WEIGHT_FACTOR, detail: h.detail ?? 'language model' });
+      }
+      if (res.opinion === 'scam') hits.push({ signal: 'llm_suspicious_wording', detail: res.rationale });
+    } catch (err) {
+      wordingEngine = `offline-rules (LLM failed: ${(err as Error).message})`;
+    }
+  }
+
+  // Link reputation / sandbox (workstream E). Off by default.
+  const rep = ctx.linkReputation ?? noLinkReputation;
+  if (parsed.links.length) hits.push(...(await rep.check(parsed.links).catch(() => [])));
+
+  // Context signals
+  const ids = new Set(hits.map((h) => h.signal));
+  const wordCount = parsed.body_clean.replace(/https?:\/\/\S+/g, ' ').split(/\s+/).filter((w) => /\p{L}{2,}/u.test(w)).length;
+  if (wordCount < 25 && ![...ids].some((s) => REQUEST_SIGNALS.has(s))) hits.push({ signal: 'insufficient_context' });
+  if (!sender.facts.claimedBrand) hits.push({ signal: 'no_brand_claim' });
+  if (!sender.facts.officialSender && !sender.facts.claimedBrand) hits.push({ signal: 'unknown_sender' });
+
+  // Distinct signals only (first occurrence wins)
+  const distinct: Hit[] = [];
+  for (const h of hits) if (!distinct.some((d) => d.signal === h.signal)) distinct.push(h);
+
+  const signalIds = distinct.map((h) => h.signal);
+  const match = matchKnownTypes(parsed, signalIds, ctx.types);
+  if (match) distinct.unshift({ signal: 'known_type_match', detail: `${match.type.name}; ${match.detail}` });
+
+  const score = round(distinct.reduce((a, h) => a + weightOf(h), 0));
+  const hasBenign = distinct.some((h) => BENIGN_EVIDENCE.has(h.signal));
+  const { verdict, confidence } = decide(score, hasBenign, Boolean(match));
+
+  const reasons: Reason[] = distinct
+    .filter((h) => weightOf(h) !== 0 || h.signal === 'ocr_not_connected' || (h.signal === 'insufficient_context' && verdict === 'uncertain'))
+    .map((h) => ({ signal: h.signal, text_en: textOf(h), weight: round(weightOf(h)) }))
+    .sort((a, b) => {
+      // For a scam verdict show risk first; for legit show reassuring reasons first.
+      const dir = verdict === 'legit' ? 1 : -1;
+      if (a.signal === 'known_type_match') return -1;
+      if (b.signal === 'known_type_match') return 1;
+      if (a.signal === 'ocr_not_connected') return -1;
+      if (b.signal === 'ocr_not_connected') return 1;
+      return dir * (a.weight - b.weight);
+    })
+    .slice(0, 10);
+
+  const v: Verdict = {
+    verdict,
+    confidence,
+    reasons,
+    signals: [...new Set(distinct.map((h) => h.signal))],
+    score,
+    wording_engine: wordingEngine,
     engine_version: ENGINE_VERSION,
   };
-  return { parsed, verdict };
+  if (match) {
+    v.type_id = match.type.id;
+    v.type_name = match.type.name;
+    v.warning_text = match.type.warning_text;
+  }
+  return { parsed, verdict: v, hits: distinct };
 }
+
+export { SIGNALS };

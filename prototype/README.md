@@ -7,9 +7,26 @@ One Node/TypeScript app: JSON API + static files from `public/`. No dependencies
 
 ```sh
 cd prototype
-cp .env.example .env      # optional: add an LLM key; without it the offline rules are used
+node --version            # needs Node >= 23.6 (24 recommended); no npm install needed
 npm start                 # → http://localhost:3000  (no npm? use: node src/server.ts)
 ```
+
+Without any configuration the app runs fully **offline** (rules only); the whole
+demo works that way. `GET /api/health` reports `llm: "offline"` or `"online"`.
+
+**Optional LLM wording check.** Start with one or more env files kept
+**outside the repo** (see [`.env.example`](.env.example) for the variable names:
+`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, or `LLM_API_KEY_ENV` = the *name* of
+another variable that holds the key):
+
+```sh
+node --env-file=/path/outside/repo/secrets.env --env-file=/path/outside/repo/llm.env src/server.ts
+# or
+npm start -- --env-file=/path/outside/repo/secrets.env --env-file=/path/outside/repo/llm.env
+```
+
+A gitignored `prototype/.env` is also read if present. Keys are never logged or
+returned by the API.
 
 - `npm test` — unit + API tests (`node:test`, no network)
 - `npm run eval` — offline evaluation on the synthetic set → `eval/RESULTS.md`
