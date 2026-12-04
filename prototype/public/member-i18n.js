@@ -642,6 +642,11 @@ globalThis.MEMBER_I18N = (() => {
       'Fordert Sie auf, Karten- oder Zahlungsdaten einzugeben oder zu bestätigen.',
       'Vous demande de saisir ou confirmer vos données de carte ou de paiement.',
       'Le chiede di inserire o confermare i dati della carta o di pagamento.'),
+    money_transfer_request: r(
+      'Asks you to send or transfer money{q}. Check with the person on a number you already know before you pay.',
+      'Fordert Sie auf, Geld zu schicken oder zu überweisen{q}. Fragen Sie unter einer Nummer nach, die Sie schon kennen, bevor Sie bezahlen.',
+      'Vous demande d’envoyer ou de virer de l’argent{q}. Vérifiez auprès de la personne à un numéro que vous connaissez déjà avant de payer.',
+      'Le chiede di inviare o trasferire denaro{q}. Verifichi con la persona a un numero che già conosce prima di pagare.'),
     payment_request_link: r(
       'Asks you to pay through a link that does not go to an official website.',
       'Fordert Sie auf, über einen Link zu bezahlen, der nicht auf eine offizielle Website führt.',
@@ -980,6 +985,16 @@ globalThis.MEMBER_I18N = (() => {
     return m;
   }
 
+  // Evidence that is the AI model's own English note ("language model: small fee request", or the model's
+  // scam-type label on llm_suspicious_wording) is not shown on DE/FR/IT pages: only text quoted from the
+  // message itself is kept. Nothing is invented (no amounts, no paraphrase).
+  const MODEL_NOTE_SIGNALS = new Set(['llm_suspicious_wording', 'llm_benign_wording']);
+  function evidenceFor(signal, q) {
+    if (!MODEL_NOTE_SIGNALS.has(signal) && !/^language model\b/i.test(q)) return q;
+    const quoted = /["“«„]([^"“”«»„]{1,80})["”»“]/.exec(q);
+    return quoted && !MODEL_NOTE_SIGNALS.has(signal) ? `"${quoted[1]}"` : '';
+  }
+
   /** Translated reason text, or text_en unchanged when there is no matching template. Plain text only. */
   function reasonText(reason, lang) {
     const en = String((reason && reason.text_en) || '');
@@ -990,7 +1005,8 @@ globalThis.MEMBER_I18N = (() => {
       if (!entry || !entry[lang]) continue;
       const m = matcherFor(entry.en).exec(en);
       if (!m) continue;
-      const q = m[1] !== undefined && m[1] !== '' ? ` (${m[1]})` : '';
+      const ev = m[1] !== undefined && m[1] !== '' ? evidenceFor(reason.signal, m[1]) : '';
+      const q = ev ? ` (${ev})` : '';
       return entry[lang].split('{q}').join(q);
     }
     return en;

@@ -34,6 +34,12 @@ const PRESSURE_IN_REASON = /\b(pay\w*|deadline|expir\w*|block\w*|suspend\w*|lose
 const BENIGN_DATA_REASON = /\b(survey|feedback|satisf\w*|rating|rate|opinion|questionnaire|how (happy|pleased|satisfied))\b/;
 const DATA_IN_REASON = /\b(address|birth|id|identity|passport|iban|bank|card|phone|mobile|e-?mail|name|password|code|account|personal|details|data|number|ahv|social security|licen[cs]e|plate|signature|photo|selfie|payment|pay)\b/;
 
+// The model often files "send me 1500 francs" under payment_card_request. When the rules already found a
+// money-transfer ask (or the family "new number" money pattern) and their own card check did not fire, an
+// LLM-only card request is that same ask in the wrong words (its reason only echoes the prompt's definition):
+// it is dropped so the member reads the right reason.
+const MONEY_ASK_SIGNALS = ['money_transfer_request', 'family_new_number_money'];
+
 /** True when an LLM-only hit describes harmless service wording (see above). */
 export function benignLlmHit(signal: string, reason: string | undefined): boolean {
   const r = (reason ?? '').toLowerCase();
@@ -51,6 +57,7 @@ export function llmHits(ruleHits: Hit[], res: WordingResult, opts: { short?: boo
   for (const h of res.hits) {
     if (have.has(h.signal) || add.some((x) => x.signal === h.signal)) continue;
     if (benignLlmHit(h.signal, h.detail)) continue;
+    if (h.signal === 'payment_card_request' && MONEY_ASK_SIGNALS.some((s) => have.has(s))) continue;
     add.push({ signal: h.signal, weight: weightOf({ signal: h.signal }) * LLM_WEIGHT_FACTOR, detail: h.detail ? `language model: ${h.detail}` : 'language model' });
   }
   const conf = res.confidence ?? (res.opinion ? 0.8 : 0);

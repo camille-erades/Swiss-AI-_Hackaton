@@ -159,6 +159,12 @@ export function splitSentences(s: string): string[] {
 
 const PAY_VERB = /\b(pay|payment|settle|pay now|zahlen|bezahlen|begleichen|zahlung|einzahlen|payer|paiement|reglez|regler|acquitter|paga|pagare|paghi|pagamento|saldare|salda)\b/;
 
+// A person asks YOU to send them money ("schick mir bitte 1500 Franken", "peux-tu me virer 800 francs",
+// "mandami 500 franchi", "can you send me 300 CHF"): informal first-person ask + an amount in a currency.
+// Formal invoices ("überweisen Sie den Betrag") are not matched: they need the "me/mir/moi/mi" form.
+const MONEY_TRANSFER_ASK = /\b(schick\w* (du )?(mir|uns)|send\w* (du )?(mir|uns)|uberweis\w* (du )?(mir|uns)|(kannst|konntest|chasch|chunnsch) du mir|leih\w* (du )?(mir|uns)|envoie[sz]?[- ](moi|nous)|vire[sz]?[- ](moi|nous)|prete[sz]?[- ](moi|nous)|(peux|pourrais|peut)[- ]tu me (virer|envoyer|preter|faire un virement)|mandami|inviami|prestami|mi (mandi|invii|presti|fai un bonifico)|(puoi|potresti) (mandarmi|inviarmi|prestarmi|farmi un bonifico)|send me|transfer me|wire me|lend me|(can|could) you (send|transfer|wire|lend)( me)?)\b/;
+const MONEY_AMOUNT = /\b\d[\d'’.,]*\s?(franken|stutz|fr\.?|chf|francs?|franchi|euro|eur|dollars?)(?![a-z])|\b(chf|fr\.|eur)\s?\d[\d'’.,]*/;
+
 export interface ContentOptions {
   /** True when every link is on an official domain (or there are no links). */
   linksOfficialOrNone: boolean;
@@ -183,6 +189,9 @@ export function contentChecks(p: ParsedMessage, opts: ContentOptions): Hit[] {
   const t = anyMatch(THREAT, posText);
   if (t) add('threat_of_loss', `"${t[0]}"`);
   if (anyMatch(CARD, posText)) add('payment_card_request');
+  const transferAsk = posText.match(MONEY_TRANSFER_ASK);
+  const transferAmount = transferAsk ? posText.match(MONEY_AMOUNT) : null;
+  if (transferAsk && transferAmount) add('money_transfer_request', `"${transferAsk[0]}" + "${transferAmount[0].trim()}"`);
   if (anyMatch(CREDENTIAL, posText)) add('credential_request');
   if (asksForCode(positive)) add('verification_code_request');
 
@@ -240,7 +249,7 @@ export function contentChecks(p: ParsedMessage, opts: ContentOptions): Hit[] {
 
   // Benign wording
   if (NEVER_ASK.test(full) || (opts.linksOfficialOrNone && OWN_APP.test(full))) add('points_to_official_app');
-  const requests = ['payment_card_request', 'payment_request_link','credential_request', 'verification_code_request', 'small_fee_request', 'personal_data_request', 'advance_fee_reply'];
+  const requests = ['payment_card_request', 'money_transfer_request', 'payment_request_link','credential_request', 'verification_code_request', 'small_fee_request', 'personal_data_request', 'advance_fee_reply'];
   if (!hits.some((h) => requests.includes(h.signal))) add('no_sensitive_request');
   return hits;
 }

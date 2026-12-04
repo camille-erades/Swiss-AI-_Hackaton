@@ -3,6 +3,8 @@
 // A bounded loop: a planner picks the next tool from a fixed list (TOOL_NAMES), at most MAX_STEPS steps,
 // stopping early once the evidence is decisive. Online, the planner is the language model answering strict
 // JSON {"tool": "<name>" | "stop"}; an invalid answer falls back to the fixed order. Offline, the fixed order.
+// Latency cap: at most MAX_MODEL_CALLS model call(s) per report (see below); the wording tool reuses the
+// report's first AI wording answer instead of asking again.
 //
 // Outcome: "scam" when (a) the message is close to an analyst-confirmed type or certified scam campaign, or
 // (b) it asks for something sensitive AND the sender impersonates a brand or a link is risky. Otherwise
@@ -29,9 +31,20 @@ export interface InvestigateInput {
   similar?: SimilarCampaignFn;
   /** One LLM question (wording tool and planner). Undefined = offline. */
   ask?: AskFn;
+  /** Signals of the report's first AI wording check (reused by ask_wording_model instead of a new call). */
+  wording?: { hits: Hit[] };
   sandbox?: boolean;
   maxSteps?: number;
+  /** Model calls the investigator may make per report (planner + wording question). Default MAX_MODEL_CALLS. */
+  maxModelCalls?: number;
 }
+
+/**
+ * At most one model call per report (latency: each call on the hosted model costs ~1–3 s). The wording
+ * question gets it when there is no first wording answer to reuse; otherwise the planner uses it to pick
+ * the first step and the remaining steps follow the fixed order.
+ */
+export const MAX_MODEL_CALLS = 1;
 
 type Strength = ToolFinding['strength'];
 
@@ -78,18 +91,26 @@ export function decideOutcome(steps: Array<{ tool: ToolName; strength: Strength 
 
 export async function investigate(i: InvestigateInput): Promise<Investigation> {
   const max = Math.min(i.maxSteps ?? MAX_STEPS, MAX_STEPS);
-  const ctx = { parsed: i.parsed, hits: i.hits, types: i.types, similar: i.similar, ask: i.ask, sandbox: i.sandbox };
   const done: Array<{ tool: ToolName; strength: Strength; input_summary: string; finding: string }> = [];
-  let planner: Investigation['planner'] = i.ask ? 'model' : 'fixed-order';
+  const budget = Math.max(0, i.maxModelCalls ?? MAX_MODEL_CALLS);
+  let calls = 0;
+  // Count every model call against the budget; past it, the tools answer without the model.
+  const ask: AskFn | undefined = i.ask && ((system, user) => (calls++, (i.ask as AskFn)(system, user)));
+  // Keep one call for the wording question when there is no first wording answer to reuse.
+  const plannerBudget = budget - (ask && !i.wording ? 1 : 0);
+  let plannerCalls = 0;
+  let planner: Investigation['planner'] = 'fixed-order';
   const tooShort = i.hits.some((h) => h.signal === 'insufficient_context');
   while (done.length < max) {
     const remaining = fixedOrder(i).filter((t) => !done.some((d) => d.tool === t));
     if (!remaining.length) break;
     let next: ToolName | 'stop' | undefined;
-    if (i.ask) {
+    if (ask && plannerCalls < plannerBudget) {
+      plannerCalls++;
+      if (planner === 'fixed-order') planner = 'model';
       const so_far = done.map((d) => `${d.tool}: ${d.finding}`).join('\n') || '(nothing yet)';
       try {
-        next = parsePlannerReply(await i.ask(PLANNER_PROMPT, `Remaining tools: ${remaining.join(', ')}\nFindings so far:\n${so_far}`), remaining);
+        next = parsePlannerReply(await ask(PLANNER_PROMPT, `Remaining tools: ${remaining.join(', ')}\nFindings so far:\n${so_far}`), remaining);
       } catch {
         next = undefined;
       }
@@ -99,6 +120,7 @@ export async function investigate(i: InvestigateInput): Promise<Investigation> {
     }
     if (next === 'stop') break;
     const tool = next ?? remaining[0];
+    const ctx = { parsed: i.parsed, hits: i.hits, types: i.types, similar: i.similar, ask: calls < budget ? ask : undefined, wording: i.wording, sandbox: i.sandbox };
     const f = await runTool(tool, ctx);
     done.push({ tool, ...f });
     if (decideOutcome(done, tooShort) === 'scam') break; // decisive: stop early
