@@ -37,6 +37,9 @@ const MIME: Record<string, string> = {
   '.jpeg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.wav': 'audio/wav',
 };
 
 function send(res: ServerResponse, status: number, body: unknown): void {

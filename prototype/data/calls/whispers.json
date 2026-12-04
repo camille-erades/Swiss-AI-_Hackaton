@@ -1,0 +1,25 @@
+{
+  "classes": {
+    "pressure": {
+      "de": "Nur Sie hören mich: Vorsicht. Die echte Polizei verlangt nie Geheimhaltung. Sie dürfen auflegen.",
+      "fr": "Vous seul·e m'entendez : attention. La vraie police n'exige jamais le secret. Vous pouvez raccrocher.",
+      "it": "Solo lei mi sente: attenzione. La vera polizia non chiede mai il segreto. Può riattaccare.",
+      "en": "Only you can hear me: careful. Real police never ask for secrecy. You may hang up."
+    },
+    "handover": {
+      "de": "Nur Sie hören mich: Stopp, sehr wahrscheinlich Betrug. Die Polizei holt nie Geld ab. Legen Sie auf.",
+      "fr": "Vous seul·e m'entendez : stop, c'est très probablement une arnaque. La police ne vient jamais chercher d'argent. Raccrochez.",
+      "it": "Solo lei mi sente: stop, molto probabilmente è una truffa. La polizia non ritira mai denaro. Riattacchi.",
+      "en": "Only you can hear me: stop, this is very likely a scam. Police never collect money. Hang up."
+    },
+    "alarm": {
+      "de": "Nur Sie hören mich: Stopp, sehr wahrscheinlich Betrug. Geben Sie nichts heraus. Legen Sie auf.",
+      "fr": "Vous seul·e m'entendez : stop, c'est très probablement une arnaque. Ne donnez rien. Raccrochez.",
+      "it": "Solo lei mi sente: stop, molto probabilmente è una truffa. Non dia nulla. Riattacchi.",
+      "en": "Only you can hear me: stop, this is very likely a scam. Give nothing. Hang up."
+    }
+  },
+  "spoken_overrides": {
+    "fr": [["seul·e", "seule"]]
+  }
+}

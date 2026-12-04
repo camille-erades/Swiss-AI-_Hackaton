@@ -1,0 +1,23 @@
+{
+  "id": "fake-police.en.stage",
+  "lang": "en",
+  "variant": "stage",
+  "max_duration_ms": 31000,
+  "caller": { "number": "+41 58 000 00 17", "claimed": "Kantonspolizei Zürich" },
+  "turns": [
+    { "i": 0, "speaker": "system", "kind": "ring", "ms": 1000 },
+    { "i": 1, "speaker": "guard", "kind": "announcement", "audience": "both", "gap_before_ms": 100,
+      "text": "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, please say so now." },
+    { "i": 2, "speaker": "caller", "kind": "speech", "gap_before_ms": 400,
+      "text": "Hello Mrs Huber, this is police officer Keller from the Kantonspolizei Zürich. We have arrested a gang, and your name was on their list." },
+    { "i": 3, "speaker": "caller", "kind": "speech", "gap_before_ms": 350,
+      "text": "Don't tell anyone about this, not even your bank. And don't hang up." },
+    { "i": 4, "speaker": "caller", "kind": "speech", "gap_before_ms": 350,
+      "text": "A colleague in plain clothes will come by today to pick up your cash and your jewellery." },
+    { "i": 5, "speaker": "member", "kind": "speech", "gap_before_ms": 300,
+      "text": "I'm hanging up." }
+  ],
+  "whisper_slots": [ { "after_turn": 4, "class": "handover", "gap_ms": 5000 } ],
+  "end": "hangup",
+  "expect": [ { "after_turn": 2, "level": 1 }, { "after_turn": 3, "level": 2 }, { "after_turn": 4, "level": 3 } ]
+}

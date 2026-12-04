@@ -1,0 +1,28 @@
+{
+  "id": "fake-police.fr.stage",
+  "lang": "fr",
+  "variant": "stage",
+  "max_duration_ms": 31000,
+  "caller": { "number": "+41 58 000 00 17", "claimed": "Police cantonale vaudoise" },
+  "turns": [
+    { "i": 0, "speaker": "system", "kind": "ring", "ms": 1000 },
+    { "i": 1, "speaker": "guard", "kind": "announcement", "audience": "both", "gap_before_ms": 100,
+      "text": "Cet appel est accompagné par la protection d'appel du TCS : une IA écoute. Si vous ne le souhaitez pas, dites-le maintenant.",
+      "gloss_en": "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, say so now." },
+    { "i": 2, "speaker": "caller", "kind": "speech", "gap_before_ms": 400,
+      "text": "Bonjour Madame Rochat, sergent Favre, police cantonale vaudoise. Nous avons arrêté une bande, votre nom était sur leur liste.",
+      "gloss_en": "Hello Mrs Rochat, Sergeant Favre, Vaud cantonal police. We have arrested a gang; your name was on their list." },
+    { "i": 3, "speaker": "caller", "kind": "speech", "gap_before_ms": 350,
+      "text": "N'en parlez à personne, pas même à votre banque. Et surtout, ne raccrochez pas.",
+      "gloss_en": "Do not tell anyone, not even your bank. And above all, do not hang up." },
+    { "i": 4, "speaker": "caller", "kind": "speech", "gap_before_ms": 350,
+      "text": "Un collègue en civil passera chercher aujourd'hui votre argent liquide et vos bijoux.",
+      "gloss_en": "A plain-clothes colleague will come today to collect your cash and your jewellery." },
+    { "i": 5, "speaker": "member", "kind": "speech", "gap_before_ms": 300,
+      "text": "Je raccroche.",
+      "gloss_en": "I am hanging up." }
+  ],
+  "whisper_slots": [ { "after_turn": 4, "class": "handover", "gap_ms": 5000 } ],
+  "end": "hangup",
+  "expect": [ { "after_turn": 2, "level": 1 }, { "after_turn": 3, "level": 2 }, { "after_turn": 4, "level": 3 } ]
+}
