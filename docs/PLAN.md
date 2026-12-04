@@ -30,7 +30,7 @@ TCS challenge "Building Switzerland's Collective Digital Defense". A member shar
 | Hosting | Laptop first; AWS only if the account is ready |
 | Data | Synthetic data in `prototype/data/synthetic/`; held-out "unseen" families never used to design rules; real TCS samples never in this repo |
 | Presentation & pitch | Serge |
-| Deadline | Everything done by midnight Fri 4 Dec; code freeze / submission Sat 5 Dec 14:00; pitch 16:15 |
+| Deadline | Midnight Fri 4 Dec: code complete and working demo. Slides and pitch: Sat morning (Serge), ready for the 09:00 pitch briefing. Code freeze/submission Sat 5 Dec 14:00, pitch 16:15. |
 
 ## 4. Team & roles
 
@@ -40,6 +40,8 @@ TCS challenge "Building Switzerland's Collective Digital Defense". A member shar
 | Camille | (open) | _ |
 | Clement | (open) | _ |
 | Marcin | (open; can run AI coding agents) | _ |
+
+**Proposal (to confirm):** Camille A; Clement C + D; Marcin + AI agents B, E, F; Serge G.
 
 ## 5. Workstreams
 
@@ -62,9 +64,10 @@ TCS challenge "Building Switzerland's Collective Digital Defense". A member shar
 | Fri 19:00 | Member app + engine end-to-end on text | _ |
 | Fri 21:00 | Campaigns + alert + analyst console + loop back | _ |
 | Fri 22:30 | Sandbox + screenshots + attack simulator; **feature freeze** | _ |
-| Fri 23:30 | Full demo dry run; README | _ |
-| Fri 24:00 | Done | _ |
-| Sat 09:00 | Pitch briefing, rehearsal, backup video | _ |
+| Fri 23:30 | Full technical demo run-through (not the pitch), README | _ |
+| Fri 24:00 | Code complete + working demo | _ |
+| Sat 09:00 | Slides and pitch ready (Serge), rehearsal | _ |
+| Sat 09:00 | Pitch briefing, backup video | _ |
 | Sat 14:00 | Submit (pitch at 16:15) | _ |
 
 ## 7. Interfaces to agree first (proposal, adjust)
@@ -113,4 +116,4 @@ TCS challenge "Building Switzerland's Collective Digital Defense". A member shar
 - [ ] Where does the demo run on Saturday (which laptop / hosting so the jury can open it)? Answer: _
 - [ ] How is the analyst alerted (in-app banner only)? Answer: _
 - [ ] Work on main with small commits, or short branches? Answer: _
-- [ ] Is "midnight" code-complete only, or also slides ready? Answer: _
+- [x] Is "midnight" code-complete only, or also slides ready? Answer: code and working demo; slides on Saturday morning.
