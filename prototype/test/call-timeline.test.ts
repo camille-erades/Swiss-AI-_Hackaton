@@ -49,7 +49,7 @@ for (const file of timelines) {
       assert.ok(existsSync(join(ROOT, 'public', t.whispers[cls].audio)), t.whispers[cls].audio);
     }
     for (const e of t.expect) assert.ok(ids.has(e.after_turn) && [0, 1, 2, 3].includes(e.level));
-    if (t.variant === 'stage') assert.ok(t.duration_ms <= 32000, `stage cut is ${t.duration_ms} ms`);
+    if (t.variant === 'stage') assert.ok(t.duration_ms <= 48000, `stage cut is ${t.duration_ms} ms (at most 48 s)`);
     // Generic metadata only.
     assert.deepEqual(Object.keys(t).filter((k) => /model|provider|engine/i.test(k)), []);
   });

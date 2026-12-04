@@ -61,19 +61,22 @@ const LANG_WORDS: Record<string, string[]> = {
   en: ['the', 'and', 'you', 'your', 'our', 'are', 'this', 'that', 'with', 'have', 'please', 'from', 'here', 'to', 'we', 'us', 'of', 'is', 'for', 'it'],
 };
 
-export function guessLanguage(text: string): string {
+function languageCounts(text: string): [string, number][] {
   const words = text.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
-  let best = 'other';
-  let bestN = 0;
-  for (const [lang, list] of Object.entries(LANG_WORDS)) {
-    const set = new Set(list);
-    const n = words.filter((w) => set.has(w)).length;
-    if (n > bestN) {
-      bestN = n;
-      best = lang;
-    }
-  }
+  return Object.entries(LANG_WORDS)
+    .map(([lang, list]): [string, number] => { const set = new Set(list); return [lang, words.filter((w) => set.has(w)).length]; })
+    .sort((a, b) => b[1] - a[1]);
+}
+
+export function guessLanguage(text: string): string {
+  const [best, bestN] = languageCounts(text)[0];
   return bestN >= 2 ? best : 'other';
+}
+
+/** The word guess only when it is clear (at least 6 common words, three times the runner-up), else null. */
+export function clearLanguage(text: string): string | null {
+  const [[best, n1], [, n2]] = languageCounts(text);
+  return n1 >= 6 && n1 >= 3 * n2 ? best : null;
 }
 
 // Words that say nothing about the scam (stop words, greetings, the brand itself).
@@ -113,7 +116,9 @@ export function frequentWords(texts: string[], max = 5): string[] {
 export function campaignInsight(c: Campaign & { reports: Report[] }, semantic: SemanticIndex = defaultSemanticIndex) {
   const reports = c.reports.map((r) => {
     const p = semantic.get(semanticKey(r.subject, r.text));
-    const lang = (p?.language && p.language !== 'other' ? p.language : guessLanguage(`${r.subject}\n${r.text}`)).toLowerCase();
+    // A clear word count wins over the model's label: an English call full of Swiss names was labelled "de".
+    const text = `${r.subject}\n${r.text}`;
+    const lang = (clearLanguage(text) ?? (p?.language && p.language !== 'other' ? p.language : guessLanguage(text))).toLowerCase();
     return { id: r.id, language: lang, channel: r.channel, fingerprint: p?.fingerprint, scam_type: p?.scam_type };
   });
   const count = (xs: string[]) => {

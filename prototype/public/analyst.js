@@ -370,7 +370,7 @@ function decisionForm(c, ins) {
       ];
     }),
   );
-  const warning = h('textarea', { id: 'f-warning', rows: 3, value: draftWarning(), oninput: dirty });
+  const warning = h('textarea', { id: 'f-warning', rows: 3, value: draftWarning(c, ins), oninput: dirty });
   const msg = h('span', { id: 'f-msg', class: 'small' });
 
   const safeBtn = h('button', { class: 'safe', type: 'button' }, 'Mark campaign safe');
