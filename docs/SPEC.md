@@ -72,7 +72,7 @@ The analyst is deliberately not in the loop for every report. Everything that ma
 |---|---|---|
 | `scam` | **Likely scam** | none |
 | `scam` + status `confirmed_scam` | **Scam — confirmed by TCS** | "A TCS analyst confirmed this type of scam." |
-| `legit` | **Looks legitimate** | none |
+| `legit` | **No warning signs found** | none |
 | status `confirmed_safe` | **Genuine — confirmed by TCS** | "A TCS analyst checked this message: it is genuine." |
 | `uncertain`, too short (`insufficient_context`) | **Too little to judge — paste the whole message** | "Paste the whole message, with the sender, and check again." |
 | `uncertain`, shared, status `needs_review` (its campaign has an analyst alert) | **Can't tell yet** | "A TCS analyst is looking at messages like this one. We will update this screen." |

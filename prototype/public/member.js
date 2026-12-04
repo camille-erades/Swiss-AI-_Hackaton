@@ -11,6 +11,62 @@ function el(tag, cls, text) {
   return e;
 }
 
+// ---------- language (DE / FR / IT / EN, strings in member-i18n.js) ----------
+
+const I18N = globalThis.MEMBER_I18N;
+const LANG_KEY = 'tcsScamCheck.lang';
+let lang = pickLang();
+
+/** ?lang=xx wins, then the remembered choice, then the browser language, else English. */
+function pickLang() {
+  const ok = (l) => (I18N.LANGS.includes(l) ? l : '');
+  let fromUrl = '';
+  try { fromUrl = ok(new URLSearchParams(location.search).get('lang') || ''); } catch { /* no URL */ }
+  if (fromUrl) return fromUrl;
+  let stored = '';
+  try { stored = ok(localStorage.getItem(LANG_KEY) || ''); } catch { /* storage blocked */ }
+  if (stored) return stored;
+  for (const l of navigator.languages || [navigator.language || '']) {
+    const base = ok(String(l).slice(0, 2).toLowerCase());
+    if (base) return base;
+  }
+  return 'en';
+}
+
+/** UI string in the active language; "{name}" placeholders filled from vars. Falls back to English. */
+function t(key, vars) {
+  const s = (I18N.ui[lang] && I18N.ui[lang][key]) ?? I18N.ui.en[key] ?? key;
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
+}
+
+const reasonText = (x) => I18N.reasonText(x, lang);
+
+function applyStaticText() {
+  document.documentElement.lang = lang;
+  for (const n of document.querySelectorAll('[data-i18n]')) n.textContent = t(n.dataset.i18n);
+  for (const n of document.querySelectorAll('[data-i18n-ph]')) n.placeholder = t(n.dataset.i18nPh);
+  for (const n of document.querySelectorAll('[data-i18n-aria]')) n.setAttribute('aria-label', t(n.dataset.i18nAria));
+  for (const n of document.querySelectorAll('[data-i18n-title]')) n.title = t(n.dataset.i18nTitle);
+  for (const n of document.querySelectorAll('[data-i18n-alt]')) n.alt = t(n.dataset.i18nAlt);
+  for (const b of document.querySelectorAll('.lang-btn')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+}
+
+function setLang(l) {
+  if (!I18N.LANGS.includes(l)) return;
+  lang = l;
+  try { localStorage.setItem(LANG_KEY, l); } catch { /* storage blocked: choice lasts for this page only */ }
+  applyStaticText();
+  updateSubmitLabel();
+  updateDropText();
+  showFormError('');
+  renderHealth();
+  if (current) renderResult(current, false);
+  renderBanners();
+  renderFeed();
+}
+
+for (const b of document.querySelectorAll('.lang-btn')) b.addEventListener('click', () => setLang(b.dataset.lang));
+
 // ---------- helpers ----------
 
 /** "https://x.example/a" → "hxxps://x[.]example/a" (never resolvable, never clickable). */
@@ -22,20 +78,20 @@ function defang(url) {
 
 /** Defang any URL or domain-looking token inside free text (reasons may quote domains). */
 /** Collapsible "How we checked" trace of the investigator agent (only on "can't tell" / upgraded verdicts). */
-const TOOL_LABELS = {
-  sender_check: 'Sender',
-  link_check: 'Links',
-  ask_wording_model: 'Wording',
-  known_type_lookup: 'Known scam types',
-  similar_campaign_lookup: 'Similar reports',
+const TOOL_LABELS = { // UI string keys in member-i18n.js
+  sender_check: 'toolSender',
+  link_check: 'toolLinks',
+  ask_wording_model: 'toolWording',
+  known_type_lookup: 'toolKnownTypes',
+  similar_campaign_lookup: 'toolSimilar',
 };
 function investigationTrace(inv) {
   const d = el('details', 'v-section investigation');
-  d.append(el('summary', '', inv.outcome === 'scam' ? 'How we checked (this upgraded the result to scam)' : 'How we checked'));
+  d.append(el('summary', '', t(inv.outcome === 'scam' ? 'howCheckedUpgraded' : 'howChecked')));
   const ol = el('ol', 'reasons');
   for (const s of inv.steps) {
     const li = el('li', 'neutral');
-    li.append(el('b', '', `${TOOL_LABELS[s.tool] || s.tool}: `), document.createTextNode(defangText(s.finding)));
+    li.append(el('b', '', `${TOOL_LABELS[s.tool] ? t(TOOL_LABELS[s.tool]) : s.tool}: `), document.createTextNode(defangText(s.finding)));
     ol.append(li);
   }
   d.append(ol);
@@ -50,17 +106,17 @@ function defangText(text) {
 }
 
 function confidenceWords(c) {
-  if (c >= 0.85) return 'high confidence';
-  if (c >= 0.65) return 'medium confidence';
-  return 'low confidence';
+  if (c >= 0.85) return t('confHigh');
+  if (c >= 0.65) return t('confMed');
+  return t('confLow');
 }
 
 function timeAgo(iso) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(iso).toLocaleDateString();
+  if (s < 60) return t('justNow');
+  if (s < 3600) return t('minAgo', { n: Math.round(s / 60) });
+  if (s < 86400) return t('hAgo', { n: Math.round(s / 3600) });
+  return new Date(iso).toLocaleDateString(lang + '-CH');
 }
 
 async function getJson(path, opts) {
@@ -80,22 +136,25 @@ async function getJson(path, opts) {
 const health = { reachable: false, ai: false, ocr: 'off' };
 
 async function refreshHealth() {
-  const pill = $('#health');
   try {
     const h = await getJson('/api/health');
     health.reachable = true;
     health.ai = h.llm === 'online';
     health.ocr = h.ocr || 'off';
-    pill.className = 'status-pill ok';
-    $('#health-text').textContent = `Connected · AI check: ${health.ai ? 'on' : 'off'}`;
   } catch {
     health.reachable = false;
-    pill.className = 'status-pill down';
-    $('#health-text').textContent = 'No connection';
   }
-  $('#ocr-hint').textContent = health.ocr === 'off'
-    ? 'Screenshot reading is switched off in this demo. For the best result, also paste the text.'
-    : 'We read the text in the picture. QR codes are never opened.';
+  health.checked = true;
+  renderHealth();
+}
+
+function renderHealth() {
+  if (!health.checked) return; // still "Connecting…"
+  $('#health').className = `status-pill ${health.reachable ? 'ok' : 'down'}`;
+  $('#health-text').textContent = health.reachable
+    ? t('connected', { state: t(health.ai ? 'aiOn' : 'aiOff') })
+    : t('noConnection');
+  $('#ocr-hint').textContent = health.ocr === 'off' ? t('ocrOff') : t('ocrOn');
 }
 
 // ---------- tabs + screenshot preview ----------
@@ -109,9 +168,20 @@ for (const btn of document.querySelectorAll('.tab')) {
       b.setAttribute('aria-selected', String(b === btn));
     }
     for (const p of document.querySelectorAll('.pane')) p.hidden = p.dataset.pane !== activeTab;
-    $('#submit').textContent = activeTab === 'screenshot' ? 'Check screenshot' : activeTab === 'email' ? 'Check e-mail' : 'Check message';
+    updateSubmitLabel();
     showFormError('');
   });
+}
+
+let checking = false;
+function updateSubmitLabel() {
+  $('#submit').textContent = checking ? t('checking')
+    : t(activeTab === 'screenshot' ? 'checkScreenshot' : activeTab === 'email' ? 'checkEmail' : 'checkMessage');
+}
+
+function updateDropText() {
+  const f = $('#s-file').files[0];
+  $('#drop-text').textContent = f && !$('#s-preview').hidden ? t('shotChange', { name: f.name }) : t('chooseShot');
 }
 
 let previewUrl = '';
@@ -120,9 +190,9 @@ $('#s-file').addEventListener('change', () => {
   const img = $('#s-preview');
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = '';
-  if (!f) { img.hidden = true; $('#drop-text').textContent = 'Choose a screenshot (PNG or JPEG)'; return; }
+  if (!f) { img.hidden = true; updateDropText(); return; }
   if (!/^image\/(png|jpeg)$/.test(f.type)) {
-    showFormError('Please choose a PNG or JPEG image.');
+    showFormError('errImageType');
     $('#s-file').value = '';
     img.hidden = true;
     return;
@@ -131,13 +201,14 @@ $('#s-file').addEventListener('change', () => {
   previewUrl = URL.createObjectURL(f); // local file chosen by the member, not a URL from a message
   img.src = previewUrl;
   img.hidden = false;
-  $('#drop-text').textContent = `${f.name} · tap to change`;
+  updateDropText();
 });
 
-function showFormError(msg) {
+/** Shows the form error for a UI string key ('' hides it). */
+function showFormError(key) {
   const p = $('#form-error');
-  p.textContent = msg;
-  p.hidden = !msg;
+  p.textContent = key ? t(key) : '';
+  p.hidden = !key;
 }
 
 // ---------- submit ----------
@@ -147,7 +218,7 @@ function buildRequest() {
   const share = $('#share').checked;
   if (activeTab === 'message') {
     const text = $('#m-text').value.trim();
-    if (!text) return { error: 'Please paste the message text.' };
+    if (!text) return { error: 'errNoText' };
     const channel = $('#m-channel').value;
     const s = $('#m-sender').value.trim();
     const body = { channel, text, share_with_tcs: share };
@@ -162,11 +233,11 @@ function buildRequest() {
   }
   if (activeTab === 'email') {
     const raw = $('#e-raw').value.trim();
-    if (!raw) return { error: 'Please paste the e-mail including its headers.' };
+    if (!raw) return { error: 'errNoEmail' };
     return { json: { channel: 'email', raw_email: raw, share_with_tcs: share } };
   }
   const f = $('#s-file').files[0];
-  if (!f) return { error: 'Please choose a screenshot first.' };
+  if (!f) return { error: 'errNoShot' };
   const fd = new FormData();
   fd.append('channel', $('#s-channel').value);
   fd.append('share_with_tcs', share ? 'true' : 'false');
@@ -177,18 +248,18 @@ function buildRequest() {
 let progressTimer = null;
 function showProgress(isScreenshot) {
   const steps = isScreenshot
-    ? ['Reading screenshot…', 'Checking sender and links…', 'Checking the wording…']
-    : ['Checking…', 'Checking sender and links…', 'Checking the wording…'];
+    ? ['progReading', 'progSenderLinks', 'progWording']
+    : ['checking', 'progSenderLinks', 'progWording'];
   const box = $('#result');
   box.replaceChildren();
   const card = el('div', 'card progress');
   card.append(el('div', 'spinner'));
-  const label = el('span', '', steps[0]);
+  const label = el('span', '', t(steps[0]));
   card.append(label);
   box.append(card);
   let i = 0;
   clearInterval(progressTimer);
-  progressTimer = setInterval(() => { i = Math.min(i + 1, steps.length - 1); label.textContent = steps[i]; }, 1400);
+  progressTimer = setInterval(() => { i = Math.min(i + 1, steps.length - 1); label.textContent = t(steps[i]); }, 1400);
   scrollToCard(card);
 }
 
@@ -205,9 +276,9 @@ $('#form').addEventListener('submit', async (e) => {
   if (req.error) { showFormError(req.error); return; }
   showFormError('');
   const btn = $('#submit');
-  const label = btn.textContent;
   btn.disabled = true;
-  btn.textContent = 'Checking…';
+  checking = true;
+  updateSubmitLabel();
   showProgress(Boolean(req.form));
   try {
     const opts = req.form
@@ -223,23 +294,25 @@ $('#form').addEventListener('submit', async (e) => {
     renderError(err);
   } finally {
     btn.disabled = false;
-    btn.textContent = label;
+    checking = false;
+    updateSubmitLabel();
   }
 });
 
 function renderError(err) {
+  current = null;
   const box = $('#result');
   box.replaceChildren();
   const card = el('div', 'card error-card');
-  card.append(el('h2', '', 'We could not check this message'));
+  card.append(el('h2', '', t('errTitle')));
   let msg;
-  if (err && err.status === 400) msg = 'Please paste a message, an e-mail or add a screenshot, then try again.';
-  else if (err && err.status === 413) msg = 'The screenshot is too large (max 12 MB). Try a smaller one.';
-  else if (err && err.status === 429) msg = 'Too many checks from your connection in the last minute. Please wait a minute and try again.';
-  else if (!health.reachable || (err && !err.status)) msg = 'No connection to TCS right now. Check your internet connection and try again.';
-  else msg = 'Something went wrong on our side. Please try again in a moment.';
-  card.append(el('p', '', msg));
-  card.append(el('p', 'hint', 'Until then: do not click links, do not reply and never share codes.'));
+  if (err && err.status === 400) msg = 'err400';
+  else if (err && err.status === 413) msg = 'err413';
+  else if (err && err.status === 429) msg = 'err429';
+  else if (!health.reachable || (err && !err.status)) msg = 'errOffline';
+  else msg = 'errServer';
+  card.append(el('p', '', t(msg)));
+  card.append(el('p', 'hint', t('errUntil')));
   box.append(card);
   refreshHealth();
 }
@@ -250,11 +323,11 @@ let current = null;
 
 function verdictView(r) {
   const v = r.verdict;
-  if (r.status === 'confirmed_safe') return { cls: 'legit', icon: '✓', title: 'Genuine — confirmed by TCS' };
-  if (v.verdict === 'scam') return { cls: 'scam', icon: '!', title: r.status === 'confirmed_scam' ? 'Scam — confirmed by TCS' : 'Likely scam' };
-  if (v.verdict === 'legit') return { cls: 'legit', icon: '✓', title: 'Looks legitimate' };
-  if (tooShort(r)) return { cls: 'uncertain', icon: '?', title: 'Too little to judge — paste the whole message' };
-  return { cls: 'uncertain', icon: '?', title: 'Can’t tell yet' };
+  if (r.status === 'confirmed_safe') return { cls: 'legit', icon: '✓', title: t('vConfirmedSafe') };
+  if (v.verdict === 'scam') return { cls: 'scam', icon: '!', title: t(r.status === 'confirmed_scam' ? 'vConfirmedScam' : 'vScam') };
+  if (v.verdict === 'legit') return { cls: 'legit', icon: '✓', title: t('vLegit') };
+  if (tooShort(r)) return { cls: 'uncertain', icon: '?', title: t('vTooShort') };
+  return { cls: 'uncertain', icon: '?', title: t('vUnsure') };
 }
 
 /** "Can't tell" because the message is too short to judge (engine signal insufficient_context). */
@@ -263,35 +336,24 @@ function tooShort(r) {
 }
 
 function statusLine(r) {
-  if (r.status === 'confirmed_scam') return 'A TCS analyst confirmed this type of scam.';
-  if (r.status === 'confirmed_safe') return 'A TCS analyst checked this message: it is genuine.';
-  if (r.status === 'needs_review' && r.share_with_tcs) return 'A TCS analyst is looking at messages like this one. We will update this screen.';
-  if (tooShort(r)) return 'Paste the whole message, with the sender, and check again.';
-  if (r.verdict.verdict === 'uncertain' && !r.share_with_tcs) return 'Turn on "Share with TCS" so an analyst can check it.';
-  if (r.verdict.verdict === 'uncertain') return 'We’ll let you know if TCS confirms it.';
+  if (r.status === 'confirmed_scam') return t('stConfirmedScam');
+  if (r.status === 'confirmed_safe') return t('stConfirmedSafe');
+  if (r.status === 'needs_review' && r.share_with_tcs) return t('stReview');
+  if (tooShort(r)) return t('stTooShort');
+  if (r.verdict.verdict === 'uncertain' && !r.share_with_tcs) return t('stTurnOnShare');
+  if (r.verdict.verdict === 'uncertain') return t('stWatching');
   return '';
 }
 
 function nextSteps(r) {
   const label = r.status === 'confirmed_safe' ? 'legit' : r.verdict.verdict;
-  if (label === 'legit') {
-    return [
-      'TCS never asks for SMS codes, passwords or card details by message.',
-      'If in doubt, open the TCS app or call TCS on the number on your membership card — not the one in the message.',
-    ];
-  }
-  const steps = [
-    'Don’t click any link and don’t scan QR codes in the message.',
-    'Don’t reply and don’t call back the number in the message.',
-    'Never share codes, passwords or card details.',
-    'Delete the message and block the sender.',
-    'Already paid or shared details? Call your bank now to block your card.',
-  ];
-  if (label === 'uncertain') steps.unshift('Until TCS confirms, treat it as suspicious.');
+  if (label === 'legit') return [t('nsLegit1'), t('nsLegit2')];
+  const steps = ['ns1', 'ns2', 'ns3', 'ns4', 'ns5'].map((k) => t(k));
+  if (label === 'uncertain') steps.unshift(t('nsUnsure'));
   return steps;
 }
 
-function renderResult(r) {
+function renderResult(r, scroll = true) {
   const box = $('#result');
   box.replaceChildren();
   const v = r.verdict;
@@ -312,10 +374,10 @@ function renderResult(r) {
   card.append(head);
 
   if (v.type_name) {
-    const t = el('div', 'v-type');
-    t.append(el('b', '', `Known scam: ${v.type_name}`));
-    if (v.warning_text) t.append(el('span', '', v.warning_text));
-    card.append(t);
+    const vt = el('div', 'v-type');
+    vt.append(el('b', '', t('knownScam', { name: v.type_name })));
+    if (v.warning_text) vt.append(el('span', '', v.warning_text));
+    card.append(vt);
   }
 
   const st = statusLine(r);
@@ -328,15 +390,15 @@ function renderResult(r) {
   const reasons = shown.filter((x) => x.decisive !== false)
     .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight)).slice(0, 6);
   const rs = el('div', 'v-section');
-  rs.append(el('h3', '', 'Why'));
+  rs.append(el('h3', '', t('why')));
   const ul = el('ul', 'reasons');
-  if (!reasons.length) ul.append(el('li', 'neutral', 'No clear warning signs found.'));
-  for (const x of reasons) ul.append(el('li', x.weight < 0 ? 'good' : x.weight === 0 ? 'neutral' : '', defangText(x.text_en)));
+  if (!reasons.length) ul.append(el('li', 'neutral', t('noSigns')));
+  for (const x of reasons) ul.append(el('li', x.weight < 0 ? 'good' : x.weight === 0 ? 'neutral' : '', defangText(reasonText(x))));
   rs.append(ul);
   if (minor.length) {
-    rs.append(el('h3', 'minor', 'Also noticed (not decisive)'));
+    rs.append(el('h3', 'minor', t('alsoNoticed')));
     const mu = el('ul', 'reasons minor');
-    for (const x of minor) mu.append(el('li', 'neutral', defangText(x.text_en)));
+    for (const x of minor) mu.append(el('li', 'neutral', defangText(reasonText(x))));
     rs.append(mu);
   }
   card.append(rs);
@@ -345,11 +407,11 @@ function renderResult(r) {
   // Links: plain text only, defanged, never clickable.
   if (r.links && r.links.length) {
     const ls = el('div', 'v-section');
-    ls.append(el('h3', '', 'Links in the message (do not open)'));
+    ls.append(el('h3', '', t('linksTitle')));
     const lu = el('ul', 'links');
     for (const l of r.links.slice(0, 5)) {
       const li = el('li', '', defang(l.href || l.text));
-      if (l.source === 'qr-image') li.append(el('span', 'note', ' · inside a QR code'));
+      if (l.source === 'qr-image') li.append(el('span', 'note', t('inQr')));
       lu.append(li);
     }
     ls.append(lu);
@@ -357,15 +419,16 @@ function renderResult(r) {
   }
 
   const ns = el('div', 'v-section');
-  ns.append(el('h3', '', 'What to do now'));
+  ns.append(el('h3', '', t('todoTitle')));
   const tu = el('ul', 'todo');
   for (const s of nextSteps(r)) tu.append(el('li', '', s));
   ns.append(tu);
   card.append(ns);
 
-  const again = el('button', 'secondary', 'Check another message');
+  const again = el('button', 'secondary', t('again'));
   again.type = 'button';
   again.addEventListener('click', () => {
+    current = null;
     $('#m-text').value = '';
     $('#m-sender').value = '';
     $('#e-raw').value = '';
@@ -377,7 +440,7 @@ function renderResult(r) {
   card.append(again);
 
   box.append(card);
-  scrollToCard(card);
+  if (scroll) scrollToCard(card);
 }
 
 // ---------- status updates (poll my reports) ----------
@@ -477,47 +540,71 @@ async function campaignSize(r) {
   }
 }
 
+const confirmations = []; // { r, others }, newest first; re-rendered when the language changes
+
 async function showConfirmation(r) {
   const n = await campaignSize(r);
   const others = Math.max(0, n - 1);
+  const i = confirmations.findIndex((c) => c.r.id === r.id);
+  if (i >= 0) confirmations.splice(i, 1);
+  confirmations.unshift({ r, others });
+  renderBanners();
+  $('#scroll').scrollTo({ top: 0, behavior: 'smooth' });
+  refreshFeed();
+}
+
+function renderBanners() {
+  const banners = $('#banners');
+  banners.replaceChildren();
+  for (const c of confirmations) banners.append(bannerFor(c));
+}
+
+function bannerFor(c) {
+  const { r, others } = c;
   const safe = r.status === 'confirmed_safe';
   const b = el('div', `banner ${safe ? 'safe' : 'confirmed'}`);
   const close = el('button', '', '×');
   close.type = 'button';
-  close.setAttribute('aria-label', 'Dismiss');
+  close.setAttribute('aria-label', t('dismiss'));
   close.addEventListener('click', () => {
     b.remove();
+    const i = confirmations.indexOf(c);
+    if (i >= 0) confirmations.splice(i, 1);
     const entry = saved.get(r.id);
     if (entry) { entry.dismissed = true; storeSaved(); }
   });
   b.append(close);
   if (safe) {
-    b.append(el('span', 'b-title', 'Checked by TCS: this message is genuine'));
+    b.append(el('span', 'b-title', t('bSafe')));
   } else {
-    const name = r.verdict.type_name || 'scam';
-    b.append(el('span', 'b-title', `Confirmed by TCS: ${name}`));
-    b.append(el('span', '', r.verdict.warning_text || 'Do not click links, do not reply and never share codes.'));
+    const name = r.verdict.type_name || t('bScamDefault');
+    b.append(el('span', 'b-title', t('bScam', { name })));
+    b.append(el('span', '', r.verdict.warning_text || t('bDefaultWarn')));
   }
-  if (others > 0) b.append(el('span', 'b-sub', `${others} other member${others === 1 ? '' : 's'} reported this too.`));
-  const banners = $('#banners');
-  banners.prepend(b);
-  $('#scroll').scrollTo({ top: 0, behavior: 'smooth' });
-  refreshFeed();
+  if (others > 0) b.append(el('span', 'b-sub', others === 1 ? t('bOthersOne') : t('bOthersMany', { n: others })));
+  return b;
 }
 
 // ---------- early-warning feed ----------
 
+let feedData = null;
+
 async function refreshFeed() {
-  let data;
   try {
-    data = await getJson('/api/feed');
+    feedData = await getJson('/api/feed');
   } catch {
     return; // keep the last list; the health pill shows "No connection"
   }
+  renderFeed();
+}
+
+function renderFeed() {
+  const data = feedData;
+  if (!data) return;
   const items = (data.items || []).slice(0, 6);
   const ul = $('#feed');
   ul.replaceChildren();
-  if (!items.length) ul.append(el('li', 'muted', 'No warnings yet.'));
+  if (!items.length) ul.append(el('li', 'muted', t('noWarnings')));
   for (const it of items) {
     const li = el('li');
     const safe = it.kind === 'certified_safe';
@@ -525,18 +612,21 @@ async function refreshFeed() {
     if (it.warning_text) li.append(el('span', '', it.warning_text));
     let meta = timeAgo(it.created_at);
     const n = it.report_count || 0;
-    if (n > 0) meta += ` · reported by ${n} member${n === 1 ? '' : 's'}`;
+    if (n > 0) meta += n === 1 ? t('reportedOne') : t('reportedMany', { n });
     li.append(el('span', 'f-meta', meta));
     ul.append(li);
   }
   const c = data.counters;
   $('#feed-counter').textContent = c && c.reports
-    ? `${c.reports} message${c.reports === 1 ? '' : 's'} checked · ${c.automatic} answered automatically`
+    ? t(c.reports === 1 ? 'counterOne' : 'counterMany', { n: c.reports, a: c.automatic })
     : '';
 }
 
 // ---------- start ----------
 
+applyStaticText();
+updateSubmitLabel();
+updateDropText();
 refreshHealth();
 refreshFeed();
 restoreReports();
