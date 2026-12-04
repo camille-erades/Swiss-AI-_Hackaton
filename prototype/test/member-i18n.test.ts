@@ -54,6 +54,8 @@ test('every key used by member.html and member.js exists', () => {
   }
   const js = read('member.js');
   for (const m of js.matchAll(/\bt\('([A-Za-z0-9]+)'/g)) assert.ok(m[1] in ui.en, `member.js uses unknown key ${m[1]}`);
+  // Keys passed indirectly (investigation trace labels, form errors, error card, next steps).
+  for (const m of js.matchAll(/'((?:tool|howChecked|err|ns)[A-Za-z0-9]*)'/g)) assert.ok(m[1] in ui.en, `member.js uses unknown key ${m[1]}`);
 });
 
 test('reason templates match the engine text for every signal and translate with the quoted evidence', () => {

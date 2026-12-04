@@ -129,6 +129,7 @@ h2 { font-size: 18px; margin: 0 0 8px; }
 .reasons li.good::before { content: "✓"; background: var(--legit); }
 .reasons li.neutral::before { content: "i"; background: var(--muted); }
 .v-section h3.minor { margin-top: 12px; color: var(--muted); font-weight: 600; }
+.investigation summary { min-height: 44px; padding: 10px 0; font-size: 16px; font-weight: 700; cursor: pointer; }
 .reasons.minor { color: var(--muted); }
 .todo li::before { content: "→"; flex: none; font-weight: 800; color: var(--navy); }
 .links { margin: 0; padding: 0; list-style: none; }

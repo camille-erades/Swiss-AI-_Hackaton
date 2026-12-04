@@ -78,20 +78,20 @@ function defang(url) {
 
 /** Defang any URL or domain-looking token inside free text (reasons may quote domains). */
 /** Collapsible "How we checked" trace of the investigator agent (only on "can't tell" / upgraded verdicts). */
-const TOOL_LABELS = {
-  sender_check: 'Sender',
-  link_check: 'Links',
-  ask_wording_model: 'Wording',
-  known_type_lookup: 'Known scam types',
-  similar_campaign_lookup: 'Similar reports',
+const TOOL_LABELS = { // UI string keys in member-i18n.js
+  sender_check: 'toolSender',
+  link_check: 'toolLinks',
+  ask_wording_model: 'toolWording',
+  known_type_lookup: 'toolKnownTypes',
+  similar_campaign_lookup: 'toolSimilar',
 };
 function investigationTrace(inv) {
   const d = el('details', 'v-section investigation');
-  d.append(el('summary', '', inv.outcome === 'scam' ? 'How we checked (this upgraded the result to scam)' : 'How we checked'));
+  d.append(el('summary', '', t(inv.outcome === 'scam' ? 'howCheckedUpgraded' : 'howChecked')));
   const ol = el('ol', 'reasons');
   for (const s of inv.steps) {
     const li = el('li', 'neutral');
-    li.append(el('b', '', `${TOOL_LABELS[s.tool] || s.tool}: `), document.createTextNode(defangText(s.finding)));
+    li.append(el('b', '', `${TOOL_LABELS[s.tool] ? t(TOOL_LABELS[s.tool]) : s.tool}: `), document.createTextNode(defangText(s.finding)));
     ol.append(li);
   }
   d.append(ol);
