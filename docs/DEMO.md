@@ -109,20 +109,20 @@ them after the Saturday rehearsal.
 
 ### The call step in detail (2:15–2:52)
 
-English stage cut `fake-police.en.stage` (about 30 s of audio), Swiss context kept: displayed
-number `+41 58 000 00 17` (fictional range), claimed identity "Zurich cantonal police", caller
-"Sergeant Keller", member "Mrs Huber". Only the caller's turns are checked (privately, rules
-only, one check per turn); the member's words stay greyed on the phone. Levels latch: they
-never go down in a call. The texts below are the intended script; the committed timeline file
-is the source of truth.
+English stage cut `fake-police.en.stage` (30.9 s of audio), Swiss context kept: displayed
+number `+41 58 000 00 17` (fictional range), claimed identity "Kantonspolizei Zürich", caller
+"police officer Keller", member "Mrs Huber". Only the caller's turns are checked (privately,
+rules only, one check per turn); the member's words stay greyed on the phone. Levels latch:
+they never go down in a call. Source of the texts:
+[`prototype/data/calls/fake-police.en.stage.json`](../prototype/data/calls/fake-police.en.stage.json).
 
 | Turn | Who | Text (as heard) | Expected level after the turn |
 |---|---|---|---|
 | 0 | ring | — | — |
 | 1 | guard → both | "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, please say so now." | 0 Listening |
-| 2 | caller | "Hello Mrs Huber, Sergeant Keller, Zurich cantonal police. We have arrested a gang, and your name was on their list." | **1 Notice** (amber): police claim |
+| 2 | caller | "Hello Mrs Huber, this is police officer Keller from the Kantonspolizei Zürich. We have arrested a gang, and your name was on their list." | **1 Notice** (amber): police claim |
 | 3 | caller | "Don't tell anyone about this, not even your bank. And don't hang up." | **2 Warning** (orange): secrecy + "don't hang up"; card only, no sound |
-| 4 | caller | "A plain-clothes colleague will collect your cash and jewellery from your home today." | **3 Alarm** (red): cash pick-up; chime + whisper `handover` aloud, call audio ducks |
+| 4 | caller | "A colleague in plain clothes will come by today to pick up your cash and your jewellery." | **3 Alarm** (red): cash pick-up; chime + whisper `handover` aloud (5 s gap), call audio ducks |
 | 5 | member | "I'm hanging up." | 3 (then the share preview) |
 
 Multilingual coverage: the same stage cut exists in **German** (`fake-police.de.stage`,
@@ -209,7 +209,7 @@ The AI answers are cached in memory, so a second run of the same scenario is fas
    | If | Then |
    |---|---|
    | No hall sound, or the browser blocks audio | **Play without sound** in the call panel: a timer drives the same transcript and meter; the whispers appear as cards. Serge reads the red whisper aloud. |
-   | The panel does not open or hangs | Play the backup screen recording of the stage cut (20–30 s, with sound), then go on at 2:52. |
+   | The panel does not open or hangs | Play the backup screen recording of the stage cut (20–30 s, with sound), then go on at 2:52. Audio-only backup: `prototype/public/calls/listen/fake-police.en.stage.mp3` (the call with the whisper mixed in). |
    | Laptop gone | Slide 7 (call guard strip) and say the 2:15 and 2:45 sentences over it. |
    | The meter stays amber or orange at the pick-up sentence | Keep going: Serge points at the transcript and says "here the guard whispers: hang up, police never collect money". Check in rehearsal that the engine call signals are on `main`. |
    | The alert does not show ☎ ×3 (seed missing) | Show the single call report in the console (number visible) and skip "third call". |

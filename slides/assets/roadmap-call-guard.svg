@@ -54,7 +54,7 @@
     <!-- 1 Caller -->
     <rect x="70" y="510" width="200" height="130" rx="16" fill="#ffffff" stroke="#c9d0da" stroke-width="2"/>
     <text x="170" y="548" font-size="20" font-weight="700" fill="#1b2430">Caller</text>
-    <text x="170" y="574" font-size="15" fill="#5b6675">"Zurich cantonal police …</text>
+    <text x="170" y="574" font-size="15" fill="#5b6675">"Kantonspolizei Zürich …</text>
     <text x="170" y="594" font-size="15" fill="#5b6675">don't tell anyone …"</text>
     <text x="170" y="620" font-size="14" fill="#1f5fae">hears the announcement</text>
     <line x1="270" y1="575" x2="320" y2="575" stroke="#5b6675" stroke-width="3" marker-end="url(#arr)"/>
