@@ -107,3 +107,35 @@ export function textOf(h: Hit): string {
   const def = SIGNALS[h.signal];
   return def ? def.text(h.detail) : h.detail ?? h.signal;
 }
+
+/**
+ * Neutral wording for a risk signal that did not decide the verdict (the message was judged legit anyway).
+ * Shown under "Also noticed (not decisive)": it states what the message contains, not a warning.
+ */
+const SOFT_TEXT: Record<string, (d?: string) => string> = {
+  urgency: (d) => `Mentions a time or a deadline${q(d)}; common in genuine service messages too.`,
+  threat_of_loss: (d) => `Mentions that something could end or change${q(d)}.`,
+  generic_greeting: () => 'Uses a general greeting rather than your name.',
+  credential_request: () => 'Mentions logging in, but sends you to the official app or website.',
+  payment_card_request: () => 'Mentions a card or payment method, but sends you to the official app or website.',
+  unexpected_booking: () => 'Mentions a booking or reservation.',
+  unexpected_invoice: () => 'Mentions an invoice or order.',
+  pretext_recent_service: () => 'Refers to a recent service, as genuine follow-ups do.',
+  refund_lure: () => 'Mentions a refund or credit.',
+  money_amount_large: (d) => `Mentions an amount of money${q(d)}.`,
+  fine_threat: () => 'Mentions a fee, fine or surcharge.',
+  emoji_heavy: () => 'Uses several emoji.',
+  all_caps_subject: () => 'The subject is written in capital letters.',
+  link_only: () => 'Short message with a link.',
+  unknown_link_domain: (d) => `Has a link to a website we do not know${q(d)}.`,
+  freemail_sender: (d) => `Sent from a free mailbox${q(d)}.`,
+  foreign_number: (d) => `Sent from a foreign phone number${q(d)}.`,
+  language_mismatch: () => 'The language is unusual for this sender.',
+  llm_suspicious_wording: () => 'The language model had some doubts about the wording, but the other checks outweigh them.',
+};
+
+/** Reason text for a risk signal that the verdict did not rest on (see SOFT_TEXT). */
+export function softTextOf(h: Hit): string {
+  const soft = SOFT_TEXT[h.signal];
+  return soft ? soft(h.detail) : textOf(h);
+}

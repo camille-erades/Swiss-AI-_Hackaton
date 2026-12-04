@@ -292,8 +292,11 @@ function renderResult(r) {
   const st = statusLine(r);
   if (st) card.append(el('div', 'v-status', st));
 
-  // Reasons (plain language). Biggest contributions first.
-  const reasons = (v.reasons || []).filter((x) => x.weight !== 0 || v.verdict === 'uncertain')
+  // Reasons (plain language). Biggest contributions first. Risk points that did not decide the verdict
+  // (decisive: false, only on "legit") go under their own neutral heading, never as warnings.
+  const shown = (v.reasons || []).filter((x) => x.weight !== 0 || v.verdict === 'uncertain');
+  const minor = shown.filter((x) => x.decisive === false).slice(0, 3);
+  const reasons = shown.filter((x) => x.decisive !== false)
     .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight)).slice(0, 6);
   const rs = el('div', 'v-section');
   rs.append(el('h3', '', 'Why'));
@@ -301,6 +304,12 @@ function renderResult(r) {
   if (!reasons.length) ul.append(el('li', 'neutral', 'No clear warning signs found.'));
   for (const x of reasons) ul.append(el('li', x.weight < 0 ? 'good' : x.weight === 0 ? 'neutral' : '', defangText(x.text_en)));
   rs.append(ul);
+  if (minor.length) {
+    rs.append(el('h3', 'minor', 'Also noticed (not decisive)'));
+    const mu = el('ul', 'reasons minor');
+    for (const x of minor) mu.append(el('li', 'neutral', defangText(x.text_en)));
+    rs.append(mu);
+  }
   card.append(rs);
 
   // Links: plain text only, defanged, never clickable.

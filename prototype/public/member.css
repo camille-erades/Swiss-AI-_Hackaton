@@ -120,6 +120,8 @@ h2 { font-size: 16px; margin: 0 0 8px; }
 .reasons li::before { content: "!"; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--scam); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
 .reasons li.good::before { content: "✓"; background: var(--legit); }
 .reasons li.neutral::before { content: "i"; background: var(--muted); }
+.v-section h3.minor { margin-top: 12px; color: var(--muted); font-weight: 600; }
+.reasons.minor { color: var(--muted); }
 .todo li::before { content: "→"; flex: none; font-weight: 800; color: var(--navy); }
 .links { margin: 0; padding: 0; list-style: none; }
 .links li { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; margin: 4px 0; overflow-wrap: anywhere; user-select: text; }
