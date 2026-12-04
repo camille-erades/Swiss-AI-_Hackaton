@@ -29,7 +29,7 @@ The live 3-minute demo still runs on the laptop.
 6. **Calls too (Call Guard):** in a simulated fake-police call (English on stage; German and
    French versions exist) the guard announces itself; the caller brushes it off as "just the
    phone company", but he cannot hear the private whispers that warn the member step by step.
-   She hangs up on him, and the reported call joins the same loop: third call from this
+   She ends the call herself, and the reported call joins the same loop: third call from this
    number, in a third language → one alert.
 7. A live counter: **handled automatically vs needed a human**.
 
@@ -128,13 +128,13 @@ offline row after the seed is derived from the final numbers.)
 | 1:25–1:35 | Switch to the member page; once the banner is there, click **DE** in the language bar, then **EN** again (the multilingual moment, ≈ 3 s) | "The member who reported it is told within seconds — and every member gets the warning, in German, French, Italian or English." | Red banner **"Confirmed by TCS: Fake TCS breakdown follow-up asking for the SMS code"** + "4 other members reported this too"; feed "New scam type…" (appears within ~5 s). The page chrome switches to German and back. ([05](../prototype/docs/rehearsal/05-member-confirmed.png)) |
 | 1:35–1:45 | Demo control: **Send next variant** (≈ 4 s) | "Next day, next variant, in French. No human needed." | Row 9: **Scam · Fake TCS breakdown follow-up asking for the SMS code**, handled **automatic**. Counter **11 · 8 · 3** (9 · 6 · 3 plus the 2 seeded calls). ([06](../prototype/docs/rehearsal/06-control-next.png)) |
 | 1:45–1:52 | Switch to the second member tab (call panel ringing). Say the line, **then** click **Answer with Call Guard** | "Scammers also phone. Fake police calls are among the most reported frauds in Switzerland. Our guard joins unknown calls automatically and tells the caller it is there. Listen." | Ringing card, label **"Simulated call · synthetic voices · transcript replayed"**. |
-| 1:52–2:40 | — (Serge is **silent** from the announcement to the busy tone, ≈ 47 s) | — | See "The call step in detail" below: announcement → the caller brushes it off as "just the phone company" → **Notice** → secrecy and "don't hang up" → **Warning** + first whisper → "Not even my bank? After forty years?" → cash and jewellery pick-up → **Alarm** + second whisper → Mrs Huber ends it → line cut, busy tone. Share preview appears. |
+| 1:52–2:40 | — (Serge is **silent** from the announcement to the busy tone, 48 s) | — | See "The call step in detail" below: announcement → the caller brushes it off as "just the phone company" → **Notice** → secrecy and "don't hang up" → **Warning** + first whisper → "Someone at my bank? I've banked there for forty years!" → cash and jewellery pick-up → **Alarm** + second whisper → Mrs Huber ends it → line cut, busy tone. Share preview appears. |
 | 2:40–2:50 | **Report to TCS**. Say the sentence while it sends (4–12 s online with the AI check on), **then** switch to the analyst console | "He told her it was just the phone company — but he could not hear the whisper. Only the caller's number and words are shared; nothing is recorded. Third call from this number — German, French, now English: one alert." | Member panel: "Reported". Console: **Burst alert ☎**, 3 reports, **DE · FR · EN**, "Displayed number +41 58 000 00 17 · reported 3× · can be faked". |
 | 2:50–3:00 | point at the counter | "One human decision per new scam type — by message or by phone. Everything after that is automatic, and every member is warned. Simulated call today; Swiss law protects calls, so the guard always announces itself." | Counter **12 · 8 automatic · 4 needed a human** (offline 12 · 11 · 1). |
 
 ### The call step in detail (1:45–2:50): "The brush-off"
 
-English stage cut `fake-police.en.stage` (about 47 s of audio), Swiss context kept: displayed
+English stage cut `fake-police.en.stage` (47.9 s of audio), Swiss context kept: displayed
 number `+41 58 000 00 17` (fictional range), claimed identity "Kantonspolizei Zürich", caller
 "Sergeant Keller", member "Mrs Huber". Only the caller's turns are checked (privately, rules
 only, one check per turn); Mrs Huber's words stay greyed on the phone. Levels latch: they
@@ -146,20 +146,22 @@ The story in one line: the caller hears the announcement and waves it away as "j
 company" — so a public announcement alone is not enough; the warning has to be private. He can
 talk over the announcement, but he cannot hear the whispers.
 
-| ≈ t (s) | Who | Text (as heard) | Level after the turn |
+| t (s) | Who | Text (as heard) | Level after the turn |
 |---:|---|---|---|
-| 0 | ring | — | — |
-| 1 | guard → both | "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, please say so now." | 0 Listening |
-| 8 | caller | "Ignore that, it's just the phone company. Mrs Huber? Sergeant Keller, Zurich cantonal police." | **1 Notice** (amber): police claim |
-| 14 | member | "The police? Has something happened?" | 1 |
-| 17 | caller | "We arrested a gang. Your name was on their list. Tell no one, not even your bank. And don't hang up." | **2 Warning** (orange): secrecy + "don't hang up"; **whisper 1** (`pressure`) spoken: "Only you can hear me. Real police never ask for secrecy." |
-| 30 | member | "Not even my bank? After forty years?" | 2 |
-| 33 | caller | "A plain-clothes colleague will collect your cash and jewellery tonight, for safekeeping." | **3 Alarm** (red): cash pick-up; chime, **whisper 2** (`handover`) spoken: "Stop. Police never collect money. Hang up."; call audio ducks; **End call** button |
-| 41 | member | "That wasn't the phone company, Sergeant. My grandson set it up. I'll call 117 myself." | 3 |
-| 46 | caller | "You silly old —" *(line cut, busy tone)* | 3, then the share preview |
+| 0.0 | ring | — | — |
+| 1.1 | guard → both | "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, please say so now." | 0 Listening |
+| 7.0 | caller | "Ignore that, it's just the phone company. Mrs Huber? Sergeant Keller, Zurich cantonal police." | **1 Notice** (amber): police claim |
+| 11.7 | member | "The police? Has something happened?" | 1 |
+| 13.9 | caller | "We arrested a gang. Your name was on their list, and someone at your bank is helping them. So tell no one, not even your bank. And don't hang up." | **2 Warning** (orange): secrecy, bank distrust, "don't hang up" |
+| 21.1 | guard → member only | **Whisper 1** (`pressure`): "Only you can hear me. Real police never ask for secrecy." | 2 |
+| 25.6 | member | "Someone at my bank? I've banked there for forty years!" | 2 |
+| 29.0 | caller | "A plain-clothes colleague will collect your cash and jewellery tonight, for safekeeping." | **3 Alarm** (red): cash pick-up; chime; **End call** button |
+| 32.7 | guard → member only | **Whisper 2** (`handover`): "Stop. Police never collect money. Hang up." (call audio ducks) | 3 |
+| 36.2 | member | "That wasn't the phone company, Sergeant. That was my TCS Call Guard. My grandson set it up. I'll call 117 myself." | 3 |
+| 45.1 | caller | "You listen to me, old lady —" *(line cut at 46.7 s, busy tone; audio ends at 47.9 s)* | 3, then the share preview |
 
-Times are approximate until the re-rendered audio is on `main`; the timeline file holds the
-measured ones. Expected levels are asserted by a test (`expect` in the script file): 1, 2, 3
+Times are measured from the rendered audio (timeline file). Expected levels are asserted by a
+test (`expect` in each timeline, replayed through the offline engine and `step()`): 1, 2, 3
 after caller turns 2, 4 and 6.
 
 Multilingual coverage: the same stage cut exists in **German** (`fake-police.de.stage`,
@@ -186,9 +188,10 @@ your screen can be faked; call 117 yourself). After adding it, switch to the cal
 page behind it. The counter stays **12 · 8 · 4**.
 
 Longer version for a question or the table: the **English full call** `fake-police.en.full`
-(about 90 s: "you are safe", "do you live alone?", the bank employee "in on it", "look at your
-display", "you'll get a receipt"; levels 1, 1, 2, 2, 3 after caller turns 3, 5, 7, 9, 11) and
-the German full call (about 80 s), in the selector on the call card.
+(95 s: "you are safe", "do you live alone?", someone at the bank "working with this gang",
+"look at your display", "you'll get a receipt"; levels 1, 1, 2, 2, 3 after caller turns 3, 5,
+7, 9, 11) and the German full call (82 s, the earlier script without the brush-off), in the
+selector on the call card.
 
 **Short extras if there is time or a question** (all rehearsed online, except the call guard
 before its rehearsal):
@@ -303,7 +306,8 @@ call asking for a transfer stopped at "Warning" (now "Alarm"); the analyst form 
 warning and a German name for the call campaign (now a phone-call warning and "Phone scam
 posing as police to take money or valuables"); the reporting member never saw "Confirmed by
 TCS" for a call (now shown on the member page behind the call panel); the English call was
-counted as German in the console. Not yet rehearsed: the new "brush-off" audio (about 47 s).
+counted as German in the console. Not yet rehearsed end to end: the new "brush-off" audio
+(47.9 s, merged in #61 at 00:48); time the slot once with it.
 
 ## Honest notes (for Q&A)
 
