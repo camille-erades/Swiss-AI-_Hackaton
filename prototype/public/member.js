@@ -427,21 +427,19 @@ async function pollReports() {
   if (!tracked.size) { clearInterval(pollTimer); pollTimer = null; }
 }
 
-const campaignCounts = new Map();
-async function campaignSize(id) {
-  if (!id) return 0;
+/** How many shared reports are in this report's campaign (from GET /api/reports/:id; the campaign routes are analyst-only). */
+async function campaignSize(r) {
+  if (typeof r.campaign_report_count === 'number') return r.campaign_report_count;
   try {
-    const c = await getJson(`/api/campaigns/${encodeURIComponent(id)}`);
-    const n = (c.report_ids || []).length;
-    campaignCounts.set(id, n);
-    return n;
+    const fresh = await getJson(`/api/reports/${encodeURIComponent(r.id)}`);
+    return fresh.campaign_report_count || 0;
   } catch {
-    return campaignCounts.get(id) || 0;
+    return 0;
   }
 }
 
 async function showConfirmation(r) {
-  const n = await campaignSize(r.verdict.campaign_id);
+  const n = await campaignSize(r);
   const others = Math.max(0, n - 1);
   const safe = r.status === 'confirmed_safe';
   const b = el('div', `banner ${safe ? 'safe' : 'confirmed'}`);
@@ -487,7 +485,7 @@ async function refreshFeed() {
     li.append(el('span', `f-title ${safe ? 'safe' : 'scam'}`, it.title));
     if (it.warning_text) li.append(el('span', '', it.warning_text));
     let meta = timeAgo(it.created_at);
-    const n = it.campaign_id ? (campaignCounts.get(it.campaign_id) ?? await campaignSize(it.campaign_id)) : 0;
+    const n = it.report_count || 0;
     if (n > 0) meta += ` · reported by ${n} member${n === 1 ? '' : 's'}`;
     li.append(el('span', 'f-meta', meta));
     ul.append(li);
@@ -504,4 +502,4 @@ refreshHealth();
 refreshFeed();
 restoreReports();
 setInterval(refreshHealth, 10000);
-setInterval(() => { campaignCounts.clear(); refreshFeed(); }, 5000);
+setInterval(refreshFeed, 5000);

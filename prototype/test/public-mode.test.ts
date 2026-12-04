@@ -86,9 +86,26 @@ test('ANALYST_PASSWORD protects the analyst console and analyst writes, not memb
     assert.equal((await fetch(srv.base + '/member.html')).status, 200);
     const rep = await post(srv.base, '/api/reports', { channel: 'sms', text: 'Ihr Paket wartet. Zahlen Sie 2 CHF: https://bit.ly/abc' });
     assert.equal(rep.status, 201);
-    for (const p of ['/api/feed', '/api/stats', '/api/alerts', '/api/campaigns', '/api/types', '/api/health']) {
+    for (const p of ['/api/feed', '/api/stats', '/api/health', `/api/reports/${rep.json.id}`]) {
       assert.equal((await api(srv.base, 'GET', p)).status, 200, p);
     }
+    // the member's own report: random id, campaign size included (no campaign route needed)
+    assert.match(rep.json.id, /^rep-[0-9a-f]{24}$/);
+    const own = await api(srv.base, 'GET', `/api/reports/${rep.json.id}`);
+    assert.equal(own.json.campaign_report_count, 1);
+    assert.equal((await api(srv.base, 'GET', '/api/reports/rep-0001')).status, 404);
+
+    // read routes that list members' messages need the password
+    const cidRead = rep.json.verdict.campaign_id;
+    const reads = ['/api/reports', '/api/alerts', '/api/alerts?status=all', '/api/campaigns', `/api/campaigns/${cidRead}`, `/api/campaigns/${cidRead}/insight`, '/api/types', '/api/simulate/status'];
+    for (const p of reads) {
+      const denied = await fetch(srv.base + p);
+      assert.equal(denied.status, 401, p);
+      const body = await denied.text();
+      assert.ok(!body.includes('Paket'), `${p} leaks message text`);
+      assert.equal((await fetch(srv.base + p, { headers: { authorization: basic('any', pw) } })).status, 200, p);
+    }
+    assert.equal((await fetch(srv.base + '/dev.html')).status, 401);
 
     // analyst writes
     const type = { name: 'Fake parcel fee', warning_text: 'Do not pay.' };

@@ -318,8 +318,8 @@ JSON over HTTP, served by `src/server.ts`. All routes allow CORS (`*`). Errors a
 |---|---|---|---|
 | GET | `/api/health` | — | `{ok: true, llm: "online"\|"offline", ocr: "off"\|"vision-model"\|"on-device"\|"vision-model+on-device"}` |
 | POST | `/api/reports` | `ReportInput` as JSON; or multipart (fields `channel`, `text`, `raw_email`, `subject`, `sender` (JSON or plain), `links` (space-separated), `share_with_tcs`, file `screenshot`/`image`/`file`); or a raw `image/*` body | 201, the stored `Report` with its `verdict` (with `share_with_tcs: false`: the verdict only, id `private-…`, nothing stored) |
-| GET | `/api/reports` | — | all reports, newest first |
-| GET | `/api/reports/:id` | — | one `Report` (404 if unknown) |
+| GET | `/api/reports` | — | all reports, newest first (analyst password when set) |
+| GET | `/api/reports/:id` | — | one `Report` plus `campaign_report_count` (404 if unknown). Open: the member page polls its own report. Shared report ids are random (`rep-` + 24 hex characters), not sequential |
 | GET | `/api/alerts?status=open\|resolved\|all` | default `open` | alerts, newest first, each with `campaign` and `report` embedded |
 | GET | `/api/campaigns` | — | campaigns, most recently active first |
 | GET | `/api/campaigns/:id` | — | the campaign plus `reports[]` |
@@ -328,11 +328,13 @@ JSON over HTTP, served by `src/server.ts`. All routes allow CORS (`*`). Errors a
 | GET | `/api/types` | — | `ScamType[]` |
 | POST | `/api/types` | `{name, warning_text, signals?, keywords?, campaign_id?, examples?}` (lists as arrays or comma/newline strings) | 201, the new `ScamType`; with `campaign_id` the campaign is certified as this type (section 3.4) |
 | GET | `/api/signals` | — | signal vocabulary `[{id, polarity, description}]` |
-| GET | `/api/feed` | — | `{items: FeedItem[] (last 50), counters}` |
+| GET | `/api/feed` | — | `{items: FeedItem[] (last 50, each with `report_count`), counters}` |
 | GET | `/api/stats` | — | `Counters` |
 | POST | `/api/simulate` | `{mode?: offline\|online, family?\|scenario?, prompt?, text?, channel?, variants?, languages?, interval_ms?, phase?: first\|wave\|next\|all, legit?, seed?, wait?}` | 200 (done) or 202 (running in the background) with the simulator status; 409 if busy |
 | GET | `/api/simulate/status` | — | `{running, phase, queued, plan, sent[] with verdicts, counters, llm, scenarios[]}` |
 | POST | `/api/demo/reset` | — | `{ok: true, counters}`; **dev only**: 403 when `NODE_ENV=production` (unless `DEMO_CONTROLS=on`) or `DEMO_CONTROLS=off` |
+
+**Analyst password (`ANALYST_PASSWORD`, `src/publicMode.ts`).** When set, HTTP Basic auth (any user name) is needed for the analyst pages (`/analyst.html`, `/demo-control.html`, `/dev.html`), the analyst writes (`POST /api/types`, `POST /api/campaigns/:id/certify`, `POST /api/simulate`, `POST /api/demo/reset`) and, since 2026-12-04, every read route that lists or shows members' messages: `GET /api/reports`, `/api/alerts`, `/api/campaigns`, `/api/campaigns/:id`, `/api/campaigns/:id/insight`, `/api/types` (type examples are member text) and `/api/simulate/status`. Open to everyone: `POST /api/reports`, `GET /api/reports/:id`, `/api/feed`, `/api/stats`, `/api/health`, `/api/signals`. Without the variable (local runs) nothing is protected.
 
 Offline scenarios for the simulator: `unseen-sms-code`, `unseen-qr-parking`, `unseen-echarging-refund`, `unseen-vignette-fine` (the four held-out families).
 
