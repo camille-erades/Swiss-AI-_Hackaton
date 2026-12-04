@@ -50,9 +50,14 @@ ${LLM_SIGNALS.join(', ')}.
 Meaning: urgency = pressure to act now; threat_of_loss = threatens to block/delete/cancel something; payment_card_request = asks to enter/confirm card or payment details; credential_request = asks to log in or confirm identity via a link; verification_code_request = asks to send back a code received by SMS/app; personal_data_request = asks for personal data (ID copy, birth date, address); small_fee_request = small fee to unlock something; prize_unexpected = a prize the person never entered for; survey_for_gift = survey in exchange for a gift; refund_lure = refund that must be claimed; money_amount_large = large sums (inheritance, lottery); advance_fee_reply = reply with personal details to receive money; guaranteed_return = guaranteed investment returns; unexpected_booking = asks to verify a booking; unexpected_invoice = invoice/payment demand; fine_threat = fine, surcharge or legal steps; pretext_recent_service = refers to a recent service event to gain trust; points_to_official_app = tells the reader to use the official app/website themselves or says the sender never asks for codes/card details.
 A message that only warns about scams, or says "we never ask for your card", must not get request signals.`;
 
+/** Full URLs (paths may carry tracking ids) are reduced to their host before leaving the server. */
+function hostOnly(s: string): string {
+  return s.replace(/(?:https?:\/\/|www\.)\S+/gi, (u) => `[link to ${u.replace(/^https?:\/\//i, '').split(/[/?#]/)[0]}]`);
+}
+
 export function messageForLlm(p: ParsedMessage): string {
-  const links = p.links.map((l) => `- link text "${l.text.slice(0, 80)}" goes to host ${l.host}`).join('\n');
-  const body = p.body_clean.replace(/https?:\/\/\S+/g, (u) => `[link to ${u.replace(/^https?:\/\//, '').split('/')[0]}]`).slice(0, 4000);
+  const links = p.links.map((l) => `- link text "${hostOnly(l.text).slice(0, 80)}" goes to host ${l.host}`).join('\n');
+  const body = hostOnly(p.body_clean).slice(0, 4000);
   return `Channel: ${p.channel}\nSender name: ${p.from_name || '(none)'}\nSubject: ${p.subject || '(none)'}\n\n${body}${links ? `\n\nLinks:\n${links}` : ''}`;
 }
 
