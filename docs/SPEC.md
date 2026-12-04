@@ -62,7 +62,7 @@ The analyst is deliberately not in the loop for every report. Everything that ma
    - **Paste message**: where it came from (WhatsApp, SMS, e-mail, Instagram), the text, and optionally the sender name or number;
    - **Paste email**: the raw e-mail with headers ("Show original" / "View source");
    - **Screenshot**: where it came from, and a PNG or JPEG.
-3. The **Share with TCS (anonymous)** switch is on by default on the page. The hint says "We don't ask who you are. The message is shared with TCS as you pasted it."
+3. The **Share with TCS (anonymous)** switch is on by default on the page. The hint says "We don't ask who you are. Personal details like names, numbers and IBANs are removed before anything is stored or sent to an AI check." (PS-5, PS-11).
 4. The member taps **Check message**. A progress card shows the steps ("Reading screenshot…", "Checking sender and links…", "Checking the wording…").
 5. The verdict card appears (states below) with reasons, the links found (defanged, never clickable) and "what to do now" steps.
 
@@ -74,7 +74,9 @@ The analyst is deliberately not in the loop for every report. Everything that ma
 | `scam` + status `confirmed_scam` | **Scam — confirmed by TCS** | "A TCS analyst confirmed this type of scam." |
 | `legit` | **Looks legitimate** | none |
 | status `confirmed_safe` | **Genuine — confirmed by TCS** | "A TCS analyst checked this message: it is genuine." |
-| `uncertain`, shared | **Can't tell yet — TCS is checking** | "A TCS analyst is looking at messages like this one. We will update this screen." |
+| `uncertain`, too short (`insufficient_context`) | **Too little to judge — paste the whole message** | "Paste the whole message, with the sender, and check again." |
+| `uncertain`, shared, status `needs_review` (its campaign has an analyst alert) | **Can't tell yet** | "A TCS analyst is looking at messages like this one. We will update this screen." |
+| `uncertain`, shared (lone report, status `watching`) | **Can't tell yet** | "We'll let you know if TCS confirms it." |
 | `uncertain`, not shared | **Can't tell yet** | "Turn on 'Share with TCS' so an analyst can check it." |
 
 "Can't tell" is a valid answer, not a failure. For "likely scam" and "can't tell" the card advises: don't click links or scan QR codes, don't reply or call back, never share codes or passwords, delete and block, and call the bank if already paid. For "looks legitimate" it reminds the member that TCS never asks for codes, passwords or card details by message.
@@ -540,7 +542,9 @@ Until the adapter lands, verdicts rely on the local link checks (section 8.2).
 | PS-3 | Screenshot bytes are processed in memory and **not stored**; only type and size are kept (not the file name). Readers never log image content or read text. | Implemented |
 | PS-3b | The public early-warning feed never carries member message text: titles use the analyst's type name or a neutral label ("Confirmed safe: a reported message is genuine"). The analyst console's offline name suggestion is built from the signals ("New scam asking for an SMS code"), never from the campaign label. Alerts carry a fixed reason text. | Implemented |
 | PS-4 | Links shown as non-clickable, defanged text on every screen; message content rendered with `textContent`, never HTML | Implemented |
-| PS-5 | The analyst sees examples with e-mail addresses, IBANs and phone numbers masked | Implemented (display only; the API returns the stored text) |
+| PS-5 | **Masking before storage and before any model call** (`src/privacy/mask.ts`, called once in `engine/index.ts` right after parsing, so pasted text, raw e-mails and screenshot text are covered). The member's own data becomes typed placeholders, in DE/FR/IT/EN: `[NAME]` (after a greeting or a `Name:` label), `[IBAN]`, `[CARD]`, `[AHV]`, `[PHONE]`, `[EMAIL]@domain`, `[ADDRESS]`, `[PLATE]`, `[MEMBER_NO]`, `[DATE_OF_BIRTH]`, plus the same in link query strings. Kept as evidence: the sender (name, address, number), link hosts and paths, e-mail domains, a number the message tells you to call, amounts, brands, and the wording of a request ("send us your IBAN" stays, only a value is masked). The AI wording check, the investigator, embeddings, the stored report, campaigns and type examples only see the masked copy; the local rules read the unmasked parse in memory and keep nothing. Offline eval verdicts are identical with and without masking. Limits: pattern-based, so a name outside a greeting or label stays; a screenshot image goes to the screenshot reader (if configured) before masking. The analyst console additionally defangs links and masks e-mail, IBAN and phone on display. | Implemented |
+| PS-11 | **Retention**: shared reports older than `RETENTION_DAYS` (default 30, `0` = keep) are deleted at server start and every hour, with campaigns and alerts left without reports (`service.purgeExpired`). Types and the feed (analyst decisions, masked examples) are kept. | Implemented |
+| PS-12 | **Proportionate analyst load**: a lone "can't tell" is kept as `watching` (no alert); a `new_type` alert opens once 2 similar non-legit reports share a campaign, a burst alert at 3. The member sees "Can't tell yet · We'll let you know if TCS confirms it", or "Too little to judge — paste the whole message" for very short input, never a promise that someone is checking right now. | Implemented |
 | PS-6 | Links are never fetched by the app; a sandbox only server-side with private scans (section 9) | Implemented / Planned |
 | PS-7 | No real TCS samples in the repo; the synthetic data validator checks for leaks of real domains, handles and subjects | Implemented |
 | PS-8 | Keys only in env files outside the repo; never logged or returned by the API | Implemented |
