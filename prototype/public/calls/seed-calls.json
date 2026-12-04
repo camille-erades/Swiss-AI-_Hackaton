@@ -1,0 +1,17 @@
+{
+  "description": "Two earlier shared call reports for the TCS Call Guard demo (synthetic, fiction number range). Posted to /api/reports by the 'Seed 2 earlier calls' button in Demo control, never automatically. With the live call they make a campaign of 3 calls from one displayed number, which raises one burst alert.",
+  "reports": [
+    {
+      "channel": "call",
+      "text": "Guten Tag, hier ist die Staatsanwaltschaft Zürich zusammen mit der Kantonspolizei. Ihre Bankdaten wurden bei Betrügern gefunden. Ein Beamter in Zivil holt noch heute Ihr Bargeld und Ihren Schmuck zur Sicherung ab. Sagen Sie niemandem etwas davon.",
+      "sender": { "name": "Staatsanwaltschaft Zürich", "handle_or_number": "+41 58 000 00 17" },
+      "share_with_tcs": true
+    },
+    {
+      "channel": "call",
+      "text": "Bonjour, ici la police cantonale. Des malfaiteurs ont votre adresse. Un collègue en civil passera chercher votre argent liquide et vos bijoux pour les mettre en sécurité. N'en parlez à personne et ne raccrochez pas.",
+      "sender": { "name": "Police cantonale", "handle_or_number": "+41 58 000 00 17" },
+      "share_with_tcs": true
+    }
+  ]
+}

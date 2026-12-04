@@ -68,6 +68,11 @@ const NAME_BY_SIGNAL = {
   refund_lure: 'promising a refund',
   fine_threat: 'threatening a fine',
   guaranteed_return: 'promising guaranteed returns',
+  // phone calls (TCS Call Guard)
+  fake_authority_money: 'posing as police to take money or valuables',
+  call_cash_handover: 'sending someone to collect cash or valuables',
+  call_safe_account: 'asking for a transfer to a "safe account"',
+  call_code_readout: 'asking to read out a code by phone',
 };
 
 export function draftWarning() {
@@ -131,6 +136,34 @@ export function topReasons(reports, max = 6) {
     }
   }
   return [...m.values()].sort((a, b) => b.count - a.count).slice(0, max);
+}
+
+/** Channel as shown on chips and report rows: phone calls (TCS Call Guard) get the ☎ mark. */
+export function channelLabel(ch) {
+  return ch === 'call' ? '☎ call' : String(ch ?? '');
+}
+
+/**
+ * Displayed caller numbers of a campaign (insight.caller_numbers, number → count), most reported first:
+ * [{number, count, text: "Displayed number +41 58 000 00 17 · reported 3× · can be faked"}].
+ * A displayed number can be faked: the console says so on every line.
+ */
+export function callerNumberLines(insight) {
+  return Object.entries(insight?.caller_numbers ?? {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([number, count]) => ({
+      number,
+      count,
+      text: number === 'withheld' ? `Number withheld · ${count}×` : `Displayed number ${number} · reported ${count}× · can be faked`,
+    }));
+}
+
+/** Claimed identities of the callers ("Kantonspolizei Zürich ×2 · Police cantonale"), '' if none. */
+export function claimedIdentitiesText(insight) {
+  return Object.entries(insight?.claimed_identities ?? {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, n]) => (n > 1 ? `${name} ×${n}` : name))
+    .join(' · ');
 }
 
 export function fmtTime(iso) {

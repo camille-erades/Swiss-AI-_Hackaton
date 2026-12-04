@@ -74,6 +74,10 @@
     <button id="b-reset">Reset demo</button>
     <span id="state" class="muted"></span>
   </div>
+  <div class="row">
+    <button id="b-seed-calls" title="Posts the two shared call reports of calls/seed-calls.json (same displayed number). The live Call Guard report is then the third call: one burst alert.">Seed 2 earlier calls</button>
+    <span class="muted">Call Guard setup, after Reset: two earlier fake-police calls from +41 58 000 00 17 (synthetic). Only when you click.</span>
+  </div>
   <p id="controls-off" class="muted" hidden><b>Demo controls are disabled on the public demo.</b> Use the member page to check messages.</p>
 
   <details>
@@ -141,7 +145,21 @@
   };
   $('b-reset').onclick = () => {
     if (!confirm('Reset the demo? This clears all reports, campaigns, alerts and types.')) return;
-    act(async () => { await post('/api/demo/reset'); $('sent').textContent = ''; $('plan').hidden = true; return null; }, 'Resetting');
+    act(async () => { await post('/api/demo/reset'); $('sent').textContent = ''; $('plan').hidden = true; $('b-seed-calls').disabled = controlsOff; $('b-seed-calls').textContent = 'Seed 2 earlier calls'; return null; }, 'Resetting');
+  };
+  // Call Guard: two earlier shared call reports with the same displayed number (opt-in, one click, once per reset).
+  $('b-seed-calls').onclick = () => {
+    if (controlsOff) return;
+    act(async () => {
+      const res = await fetch('/calls/seed-calls.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('seed file missing (HTTP ' + res.status + ')');
+      const seed = await res.json();
+      for (const r of seed.reports || []) await post('/api/reports', Object.assign({}, r, { share_with_tcs: true }));
+      $('b-seed-calls').disabled = true;
+      $('b-seed-calls').textContent = 'Seeded ✓ (Reset to seed again)';
+      $('state').textContent = '';
+      return null;
+    }, 'Seeding 2 earlier calls');
   };
 
   function cell(tr, text, cls) {
@@ -213,7 +231,7 @@
       const h = res.ok ? await res.json() : null;
       if (h && h.demo_controls === false) {
         controlsOff = true;
-        for (const id of ['b-first', 'b-wave', 'b-next', 'b-reset', 'b-jury']) { const b = $(id); if (b) b.disabled = true; }
+        for (const id of ['b-first', 'b-wave', 'b-next', 'b-reset', 'b-jury', 'b-seed-calls']) { const b = $(id); if (b) b.disabled = true; }
         $('controls-off').hidden = false;
       }
     } catch (e) { /* server restarting */ }
