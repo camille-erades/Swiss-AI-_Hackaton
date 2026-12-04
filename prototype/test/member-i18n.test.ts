@@ -75,7 +75,8 @@ test('reason templates match the engine text for every signal and translate with
       for (const lang of ['de', 'fr', 'it']) {
         const out = reasonText({ signal, text_en }, lang);
         assert.notEqual(out, text_en, `${signal} (${lang}) did not match the engine text: ${text_en}`);
-        if (detail && text_en.includes(detail)) assert.ok(out.includes(`(${detail})`), `${signal} (${lang}) keeps the evidence`);
+        // The model's own English note (llm_* signals) is dropped on DE/FR/IT pages (test/moneyTransfer.test.ts).
+        if (detail && text_en.includes(detail) && !signal.startsWith('llm_')) assert.ok(out.includes(`(${detail})`), `${signal} (${lang}) keeps the evidence`);
       }
       assert.equal(reasonText({ signal, text_en }, 'en'), text_en);
     }

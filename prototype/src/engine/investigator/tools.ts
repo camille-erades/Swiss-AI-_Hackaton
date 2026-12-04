@@ -27,6 +27,11 @@ export interface ToolContext {
   types: ScamType[];
   similar?: SimilarCampaignFn;
   ask?: AskFn;
+  /**
+   * Signals of the first AI wording check of this report, when it ran. The wording tool answers from them
+   * instead of asking the model again (saves a model call; avoids two contradicting model answers).
+   */
+  wording?: { hits: Hit[] };
   /** True when a link sandbox / reputation provider is configured. */
   sandbox?: boolean;
 }
@@ -36,7 +41,7 @@ const OFFICIAL = ['official_sender_domain', 'official_number', 'official_handle'
 // Link signs only. payment_request_link is a request (ask_wording_model), not counted again here: the
 // outcome needs two independent pieces of evidence.
 const RISKY_LINK = ['lookalike_domain', 'link_text_mismatch', 'ip_host', 'punycode_domain', 'fake_country_domain', 'free_hosting', 'url_shortener', 'random_string_domain', 'link_reputation', 'risky_attachment_html', 'double_extension'];
-export const REQUEST_IDS = ['verification_code_request', 'payment_card_request', 'credential_request', 'small_fee_request', 'personal_data_request', 'advance_fee_reply', 'payment_request_link'];
+export const REQUEST_IDS = ['verification_code_request', 'payment_card_request', 'money_transfer_request', 'credential_request', 'small_fee_request', 'personal_data_request', 'advance_fee_reply', 'payment_request_link'];
 
 const has = (hits: Hit[], ids: string[]) => hits.filter((h) => ids.includes(h.signal)).map((h) => (h.detail ? `${h.signal} (${h.detail})` : h.signal));
 
@@ -64,6 +69,22 @@ export const WORDING_QUESTION =
   'You check one message a club member received. Question: does this message ask the reader to hand over a code, money, card or bank details, a password or log-in, or personal data? ' +
   'Reply with JSON only: {"answer":"yes"|"no","what":"<max 8 words>"}';
 
+/** Plain words for a request signal in the trace ("Rules found a code request"). */
+const REQUEST_WORDS: Record<string, string> = {
+  verification_code_request: 'a code request',
+  payment_card_request: 'a card or payment details request',
+  money_transfer_request: 'a money-transfer request',
+  credential_request: 'a log-in request',
+  small_fee_request: 'a fee request',
+  personal_data_request: 'a personal-data request',
+  advance_fee_reply: 'an advance-fee request',
+  payment_request_link: 'a payment link',
+};
+const requestWords = (ids: string[]) => [...new Set(ids.map((id) => REQUEST_WORDS[id] ?? id))].join(' and ');
+const requestIds = (hits: Hit[]) => [...new Set(hits.filter((h) => REQUEST_IDS.includes(h.signal)).map((h) => h.signal))];
+// Hits added from the AI wording check carry a "language model" detail (llmCombine.ts); the rest are rule hits.
+const fromModel = (h: Hit) => /^language model\b/.test(h.detail ?? '');
+
 /**
  * The model's yes/no answer: the requested JSON {"answer","what"}, or (some smaller models) a plain
  * `no, what: "..."` / `Yes - card details`. Anything else → undefined (rules answer instead).
@@ -84,22 +105,41 @@ export function parseYesNo(raw: string): { answer: 'yes' | 'no'; what: unknown }
 
 export async function askWordingModel(c: ToolContext): Promise<ToolFinding> {
   const input_summary = 'Does it ask to hand over a code, money, credentials or personal data?';
-  const rules = has(c.hits, REQUEST_IDS);
+  // Requests are decided by the rules first: a model "no" never removes a request the rules found
+  // (the model is advisory here; smaller models answer "no" even to card or code requests).
+  const ruleIds = requestIds(c.hits.filter((h) => !fromModel(h)));
+  const rulesFound = ruleIds.length ? `Rules found ${requestWords(ruleIds)} (${ruleIds.join(', ')})` : '';
+  const keepRules = `${rulesFound}; the model did not — keeping the rules' finding.`;
+  // 1. The first AI wording check of this report already answers the question: no second model call.
+  if (c.wording) {
+    const accepted = requestIds(c.hits.filter(fromModel));
+    const agreed = requestIds(c.wording.hits).filter((id) => ruleIds.includes(id));
+    const modelIds = [...new Set([...agreed, ...accepted])];
+    if (ruleIds.length && modelIds.length) return { input_summary, finding: `${rulesFound}; the model's wording check agrees (${requestWords(modelIds)}).`, strength: 'request' };
+    if (ruleIds.length) return { input_summary, finding: keepRules, strength: 'request' };
+    if (modelIds.length) return { input_summary, finding: `Model's wording check found ${requestWords(modelIds)} (${modelIds.join(', ')}); the rules did not.`, strength: 'request' };
+    return { input_summary, finding: "Neither the rules nor the model's wording check found a request for a code, money, credentials or personal data.", strength: 'none' };
+  }
+  // 2. No first answer to reuse: one focused question.
   if (c.ask) {
     try {
       const text = `${c.parsed.subject}\n${c.parsed.body_clean}`.trim().slice(0, 2500);
       const j = parseYesNo(await c.ask(WORDING_QUESTION, text));
       if (j) {
         const what = typeof j.what === 'string' ? j.what.replace(/[<>]/g, '').slice(0, 60) : '';
-        if (j.answer === 'yes') return { input_summary, finding: `Model: yes${what ? ` (${what})` : ''}.`, strength: 'request' };
-        return { input_summary, finding: `Model: no${rules.length ? `; rules still saw ${rules.join(', ')}` : ''}.`, strength: rules.length ? 'request' : 'none' };
+        if (j.answer === 'yes') return { input_summary, finding: `Model: yes${what ? ` (${what})` : ''}${rulesFound ? `; ${rulesFound.charAt(0).toLowerCase()}${rulesFound.slice(1)}` : ''}.`, strength: 'request' };
+        if (ruleIds.length) return { input_summary, finding: keepRules, strength: 'request' };
+        return { input_summary, finding: 'Model: no.', strength: 'none' };
       }
     } catch {
       // fall through to the rule answer
     }
+    if (ruleIds.length) return { input_summary, finding: `Model not available; ${rulesFound.charAt(0).toLowerCase()}${rulesFound.slice(1)}.`, strength: 'request' };
+    return { input_summary, finding: 'Model not available; rules found no request for a code, money or credentials.', strength: 'none' };
   }
-  if (rules.length) return { input_summary, finding: `Model not available; rules found a request: ${rules.join(', ')}.`, strength: 'request' };
-  return { input_summary, finding: 'Model not available; rules found no request for a code, money or credentials.', strength: 'none' };
+  // 3. No AI check configured for this report: the rules answer.
+  if (ruleIds.length) return { input_summary, finding: `No AI check here; ${rulesFound.charAt(0).toLowerCase()}${rulesFound.slice(1)}.`, strength: 'request' };
+  return { input_summary, finding: 'No AI check here; rules found no request for a code, money or credentials.', strength: 'none' };
 }
 
 /** Known-type lookup with a looser bar than automatic matching: keyword coverage AND signal overlap must both be present. */

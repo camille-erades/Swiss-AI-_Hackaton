@@ -75,7 +75,7 @@ export interface AnalyzeResult {
 }
 
 const BENIGN_EVIDENCE = new Set(['official_sender_domain', 'official_number', 'official_handle']);
-const REQUEST_SIGNALS = new Set(['payment_card_request', 'credential_request', 'verification_code_request', 'small_fee_request', 'personal_data_request', 'advance_fee_reply']);
+const REQUEST_SIGNALS = new Set(['payment_card_request', 'money_transfer_request', 'credential_request', 'verification_code_request', 'small_fee_request', 'personal_data_request', 'advance_fee_reply']);
 
 function round(n: number, d = 2): number {
   const f = 10 ** d;
@@ -168,6 +168,7 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   // LLM wording check (optional). Rule hits always stay; the LLM can add signals (llmCombine.ts).
   let wordingEngine = 'offline-rules';
   let wordingResult: WordingResult | undefined;
+  let wordingFailed = false;
   const wordCount = parsed.body_clean.replace(/https?:\/\/\S+/g, ' ').split(/\s+/).filter((w) => /\p{L}{2,}/u.test(w)).length;
   // "Too little content" is decided on the rule signals only (the LLM tends to over-read tiny texts).
   const tooLittle = wordCount < 25 && !hits.some((h) => REQUEST_SIGNALS.has(h.signal));
@@ -178,6 +179,7 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
       wordingEngine = `${wordingResult.engine}+offline-rules`;
       hits.push(...llmHits(hits, wordingResult, { short: wordCount < 25 }));
     } catch (err) {
+      wordingFailed = true;
       wordingEngine = `offline-rules (LLM failed: ${(err as Error).message})`;
     }
   }
@@ -267,8 +269,17 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   // Investigator agent (engine/investigator): "can't tell" only; may upgrade to scam, never to legit.
   // It works on the masked copy (it may ask the model a question).
   if (v.verdict === 'uncertain' && (ctx.investigator ?? investigatorEnabled())) {
-    const ask = ctx.useLlm === false ? undefined : (ctx.investigatorAsk ?? askFromEnv());
-    const inv = await investigate({ parsed: masked, hits: distinct, types: ctx.types, similar: ctx.similarCampaigns, ask, sandbox: Boolean(ctx.linkReputation) });
+    // If the AI wording check just failed (down, timeout), do not wait for the model again.
+    const ask = ctx.useLlm === false || wordingFailed ? undefined : (ctx.investigatorAsk ?? askFromEnv());
+    const inv = await investigate({
+      parsed: masked,
+      hits: distinct,
+      types: ctx.types,
+      similar: ctx.similarCampaigns,
+      ask,
+      wording: wordingResult ? { hits: wordingResult.hits } : undefined,
+      sandbox: Boolean(ctx.linkReputation),
+    });
     v.investigation = inv;
     if (inv.outcome === 'scam') {
       v.verdict = 'scam';

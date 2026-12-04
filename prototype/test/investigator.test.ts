@@ -21,7 +21,8 @@ test('planner reply validation: only a remaining tool or stop, strict JSON', () 
 
 test('invalid planner output falls back to the fixed order', async () => {
   const ask: AskFn = async (system) => (system.startsWith('You investigate') ? 'I think you should look at the sender' : '{"answer":"no"}');
-  const inv = await investigate({ parsed, hits: [], types: [], ask });
+  // A larger model-call budget than the default (1) to exercise the planner on every step.
+  const inv = await investigate({ parsed, hits: [], types: [], ask, maxModelCalls: 10 });
   assert.equal(inv.planner, 'model+fallback');
   assert.deepEqual(inv.steps.map((s) => s.tool), fixedOrder({ types: [] }).slice(0, MAX_STEPS));
 });
@@ -30,7 +31,7 @@ test('model planner chooses the order; step cap holds even if the model never st
   const picks = ['ask_wording_model', 'link_check', 'sender_check', 'known_type_lookup', 'similar_campaign_lookup'];
   let n = 0;
   const ask: AskFn = async (system) => (system.startsWith('You investigate') ? JSON.stringify({ tool: picks[n++] }) : '{"answer":"no"}');
-  const inv = await investigate({ parsed, hits: [], types: [], ask });
+  const inv = await investigate({ parsed, hits: [], types: [], ask, maxModelCalls: 10 });
   assert.equal(inv.planner, 'model');
   assert.equal(inv.steps.length, MAX_STEPS);
   assert.deepEqual(inv.steps.map((s) => s.tool), picks.slice(0, MAX_STEPS));

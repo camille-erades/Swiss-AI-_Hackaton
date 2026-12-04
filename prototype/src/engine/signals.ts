@@ -59,6 +59,7 @@ export const SIGNALS: Record<string, SignalDef> = {
   survey_for_gift: { weight: 1.5, text: () => 'Offers a valuable gift for answering a short survey.' },
   small_fee_request: { weight: 1, text: (d) => `Asks for a small fee to unlock something${q(d)}.` },
   payment_card_request: { weight: 1.5, text: () => 'Asks you to enter or confirm your card or payment details.' },
+  money_transfer_request: { weight: 1.5, text: (d) => `Asks you to send or transfer money${q(d)}. Check with the person on a number you already know before you pay.` },
   payment_request_link: { weight: 1.5, text: () => 'Asks you to pay through a link that does not go to an official website.' },
   official_sender_unofficial_link: { weight: 1.5, text: (d) => `The sender name looks official, but the link does not go to the official website${q(d)}. SMS and WhatsApp sender names can be faked.` },
   credential_request: { weight: 1.5, text: () => 'Asks you to log in or confirm your identity through a link.' },

@@ -131,6 +131,10 @@
     "polarity": "risk",
     "description": "Asks you to enter or confirm card details."
   },
+  "money_transfer_request": {
+    "polarity": "risk",
+    "description": "Asks you to send, transfer or lend money (bank transfer, TWINT, cash), e.g. 'schick mir bitte 1500 Franken'."
+  },
   "credential_request": {
     "polarity": "risk",
     "description": "Asks you to log in or confirm your identity via a link."
