@@ -31,7 +31,9 @@ test('redaction: links defanged, e-mails and phone numbers masked, short numbers
 
 test('form pre-fill helpers', () => {
   assert.equal(suggestName({ label: 'x' }, { fingerprints: ['TCS | breakdown follow-up | send SMS code'] }), 'TCS: breakdown follow-up – send SMS code');
-  assert.match(suggestName({ label: 'Hallo Beat, Ihr Patrouilleur' }, null), /^New scam: Hallo Beat/);
+  // offline: named after what the messages ask for, never after the member's text (the name is public in the feed)
+  assert.equal(suggestName({ label: 'Hallo Beat, Ihr Patrouilleur', top_signals: ['urgency', 'verification_code_request'] }, null), 'New scam asking for an SMS code');
+  assert.equal(suggestName({ label: 'Hallo Beat, Ihr Patrouilleur' }, null), 'New scam type');
   const vocab = [{ id: 'unofficial_number', polarity: 'risk' }, { id: 'official_sender', polarity: 'benign' }];
   assert.deepEqual(preselectSignals({ top_signals: ['known_type_match', 'unofficial_number', 'official_sender', 'insufficient_context'] }, vocab), ['unofficial_number']);
   const reasons = topReasons([

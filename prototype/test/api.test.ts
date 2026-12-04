@@ -64,7 +64,8 @@ test('screenshot upload (multipart) returns an OCR-not-connected reason', async 
     const res = await fetch(`${srv.base}/api/reports`, { method: 'POST', body: fd });
     assert.equal(res.status, 201);
     const rep = await res.json();
-    assert.equal(rep.screenshot.filename, 'shot.png');
+    assert.equal(rep.screenshot.filename, undefined, 'the file name is not stored');
+    assert.equal(rep.screenshot.mime, 'image/png');
     assert.equal(rep.verdict.verdict, 'uncertain');
     assert.ok(rep.verdict.reasons.some((r: { signal: string }) => r.signal === 'ocr_not_connected'));
     assert.equal(rep.screenshot.data_base64, undefined, 'image bytes are not stored in the report');
