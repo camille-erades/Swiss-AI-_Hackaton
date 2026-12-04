@@ -66,11 +66,11 @@ async function refreshHealth() {
     health.ai = h.llm === 'online';
     health.ocr = h.ocr || 'off';
     pill.className = 'status-pill ok';
-    $('#health-text').textContent = `Online · AI check: ${health.ai ? 'on' : 'off'}`;
+    $('#health-text').textContent = `Connected · AI check: ${health.ai ? 'on' : 'off'}`;
   } catch {
     health.reachable = false;
     pill.className = 'status-pill down';
-    $('#health-text').textContent = 'Offline';
+    $('#health-text').textContent = 'No connection';
   }
   $('#ocr-hint').textContent = health.ocr === 'off'
     ? 'Screenshot reading is switched off in this demo. For the best result, also paste the text.'
@@ -345,9 +345,64 @@ function renderResult(r) {
 const tracked = new Map(); // id -> last known status
 let pollTimer = null;
 
+// My reports survive a reload (so the "Confirmed by TCS" banner still appears). Only report ids,
+// their creation time (to detect a demo reset that reuses ids) and whether the banner was dismissed
+// are kept in this browser; never the message text.
+const SAVED_KEY = 'tcsScamCheck.myReports';
+const saved = new Map(); // id -> { id, created_at, dismissed }
+
+function loadSaved() {
+  try {
+    const list = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+    if (Array.isArray(list)) {
+      for (const x of list.slice(-20)) {
+        if (x && typeof x.id === 'string') saved.set(x.id, { id: x.id, created_at: String(x.created_at || ''), dismissed: Boolean(x.dismissed) });
+      }
+    }
+  } catch { /* storage blocked or corrupt: start empty */ }
+}
+
+function storeSaved() {
+  try {
+    localStorage.setItem(SAVED_KEY, JSON.stringify([...saved.values()].slice(-20)));
+  } catch { /* storage blocked: the banner then only shows in this tab */ }
+}
+
+function forget(id) {
+  tracked.delete(id);
+  if (saved.delete(id)) storeSaved();
+}
+
+function startPolling() {
+  if (!pollTimer && tracked.size) pollTimer = setInterval(pollReports, 2500);
+}
+
 function trackReport(r) {
   tracked.set(r.id, { status: r.status, type_id: r.verdict.type_id || '' });
-  if (!pollTimer) pollTimer = setInterval(pollReports, 2500);
+  saved.set(r.id, { id: r.id, created_at: r.created_at || '', dismissed: false });
+  storeSaved();
+  startPolling();
+}
+
+/** After a reload: show confirmations that arrived meanwhile and keep polling the others. */
+async function restoreReports() {
+  loadSaved();
+  for (const entry of [...saved.values()]) {
+    let r;
+    try {
+      r = await getJson(`/api/reports/${encodeURIComponent(entry.id)}`);
+    } catch (err) {
+      if (err.status === 404) forget(entry.id); // demo reset
+      continue;
+    }
+    if (entry.created_at && r.created_at && entry.created_at !== r.created_at) { forget(entry.id); continue; } // id reused after a reset
+    if (r.status === 'confirmed_scam' || r.status === 'confirmed_safe') {
+      if (!entry.dismissed) await showConfirmation(r);
+    } else {
+      tracked.set(r.id, { status: r.status, type_id: r.verdict.type_id || '' });
+    }
+  }
+  startPolling();
 }
 
 async function pollReports() {
@@ -356,7 +411,7 @@ async function pollReports() {
     try {
       r = await getJson(`/api/reports/${encodeURIComponent(id)}`);
     } catch (err) {
-      if (err.status === 404) tracked.delete(id); // demo reset
+      if (err.status === 404) forget(id); // demo reset
       continue;
     }
     const changed = r.status !== prev.status || (r.verdict.type_id || '') !== prev.type_id;
@@ -391,7 +446,11 @@ async function showConfirmation(r) {
   const close = el('button', '', '×');
   close.type = 'button';
   close.setAttribute('aria-label', 'Dismiss');
-  close.addEventListener('click', () => b.remove());
+  close.addEventListener('click', () => {
+    b.remove();
+    const entry = saved.get(r.id);
+    if (entry) { entry.dismissed = true; storeSaved(); }
+  });
   b.append(close);
   if (safe) {
     b.append(el('span', 'b-title', 'Checked by TCS: this message is genuine'));
@@ -414,7 +473,7 @@ async function refreshFeed() {
   try {
     data = await getJson('/api/feed');
   } catch {
-    return; // keep the last list; the health pill shows "Offline"
+    return; // keep the last list; the health pill shows "No connection"
   }
   const items = (data.items || []).slice(0, 6);
   const ul = $('#feed');
@@ -441,5 +500,6 @@ async function refreshFeed() {
 
 refreshHealth();
 refreshFeed();
+restoreReports();
 setInterval(refreshHealth, 10000);
 setInterval(() => { campaignCounts.clear(); refreshFeed(); }, 5000);
