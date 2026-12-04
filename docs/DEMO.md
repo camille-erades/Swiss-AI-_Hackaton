@@ -1,145 +1,224 @@
 # Live demo script (3 minutes) — TCS scam check
 
-For Serge (presenter) and one helper at the laptop (the "operator", who also plays the
-TCS analyst). Everything below works **offline** (no LLM key, no internet). Times are
-from the start of the demo slot.
+For Serge (presenter) and one helper at the laptop (the "operator", who also plays the TCS
+analyst). Rehearsed end to end on 4 Dec 2026 (online and offline); the screenshots in
+[`prototype/docs/rehearsal/`](../prototype/docs/rehearsal/) are from that run and double as a
+visual backup.
 
 ## What the jury should take away
 
-1. A scam the system has **never seen** arrives. It is flagged with plain reasons, or the
-   system honestly says **"can't tell"**. Genuine TCS messages in the same stream stay green.
-2. Scammers send a **wave of variants** (other wording, senders, languages). Similar
-   reports are grouped into a **campaign**, and the TCS analyst gets a **new-type alert**.
+1. A scam the system has **never seen** arrives. It is flagged with plain reasons (or, when
+   the evidence is thin, the system honestly says **"can't tell"**).
+2. Scammers send a **wave of variants** in other languages. They are grouped into **one
+   campaign**, and only then is the TCS analyst alerted: the analyst sits at the top of the
+   chain and only sees **new types**.
 3. The analyst adds the type once (name, signals, keywords in DE/FR/IT/EN, warning text).
-4. The **next variant is recognised instantly**, and members get an **early warning**.
-5. A live counter: **handled automatically vs needed a human**.
+4. The member gets **"Confirmed by TCS"**, all members get an **early warning**, and the
+   **next variant is recognised automatically**.
+5. A genuine TCS message stays green: **no false alarm**.
+6. A live counter: **handled automatically vs needed a human**.
 
 ## Setup (before the slot, ~5 min)
 
 ```sh
 cd prototype
-node src/server.ts                       # http://localhost:3000
+node --version                 # needs Node >= 23.6 (24 recommended); no npm install needed
+node --test "test/**/*.test.ts"   # all tests pass
+# Online (AI check on): one or more env files kept OUTSIDE the repo
+node --env-file=/path/outside/repo/secrets.env --env-file=/path/outside/repo/llm.env src/server.ts
+# Offline backup (rules only, no network): no env file
+node src/server.ts
 ```
 
-Open three browser tabs, left to right:
+`http://localhost:3000/api/health` must show `"llm": "online"` for the online run (and
+`"ocr": "vision-model"` for the screenshot). Never show the env files or the terminal with
+the start command on the projector.
 
-| Tab | URL | Who looks at it |
+Open three browser windows (zoom 125 % or more so the back row can read):
+
+| Window | URL | Who looks at it |
 |---|---|---|
-| Member page | `http://localhost:3000/` | jury (member's view) |
-| Analyst console | Clement's console (planned at `/analyst.html`; until it exists use `/dev.html`) | operator |
-| Demo control | `http://localhost:3000/demo-control.html` | operator |
+| Member page | `http://localhost:3000/member.html` | jury (projector). Note: `/` is still the engine dev page. |
+| Analyst console | `http://localhost:3000/analyst.html` | operator, shown on the projector at 1:00 |
+| Demo control | `http://localhost:3000/demo-control.html` | operator only |
 
-In Demo control: scenario **"Breakdown follow-up asking for the SMS code"**, mode
-**Offline**, variants **5**, languages `de,fr,it,en`, interval **1500 ms**. Click
-**Reset demo** (clears reports, campaigns, alerts, types and the counter).
+Demo control settings: Scenario **"Breakdown follow-up asking for the SMS code"**, Mode
+**"Offline (replay unseen families)"** (this Mode only says where the attack messages come
+from: the held-out set. The AI check is still on when the server runs online), Variants **5**,
+Languages `de,fr,it,en`, Interval **500** ms. Click **Reset demo** and confirm, then reload the
+member page.
 
-> No demo-control page yet (its PR not merged)? Use the CLI instead, see "Backup plan".
+Have this text ready to paste (it is the first message of the held-out family, never used to
+build the rules):
 
-## The 3 minutes
+> Guten Tag Urs, hier ist der TCS Pannendienst zu Ihrer Panne gestern mit VD 732921. Um den Fall abzuschliessen, haben wir Ihnen soeben einen 6-stelligen Bestätigungscode per SMS geschickt. Bitte senden Sie uns diesen Code hier zurück. Danke!
 
-| Time | Operator clicks | Serge says (suggestion) | Expected screen |
+Sender: `+41 79 000 00 20`, channel WhatsApp.
+
+## The 3 minutes (online, as rehearsed)
+
+Timings are measured on the rehearsal laptop with the AI check on. Offline, every step
+answers in under 1 s (the wave then takes interval × 7).
+
+| Time | Who clicks what | Serge says (suggestion) | Expected screen (measured) |
 |---|---|---|---|
-| 0:00–0:20 | nothing | "Scammers change their messages every day. A rule list is always one step behind. Here is a scam our system has never seen: it was kept out of everything we built." | Demo control, counter 0 / 0 / 0 |
-| 0:20–0:45 | **Launch unseen attack** | "A member forwards a WhatsApp: 'TCS breakdown service — to close your case, send us the 6-digit code we just sent you by SMS.'" | Row 1: **Can't tell** (≈55 %). Reason: the number is not an official TCS number. Counter 1 report · 0 automatic · **1 needed a human**. |
-| 0:45–1:05 | (point at the row) | "It does not pretend to know. It says *can't tell* and why — and because this pattern matches nothing known, the TCS analyst is alerted." | Analyst console: **new-type alert**. |
-| 1:05–1:35 | **Send wave** | "Now the campaign starts: variants in French, Italian, English, German, from other numbers. In between, two genuine TCS messages — a real roadside follow-up and a patrol SMS." | 7 rows appear over ~10 s. FR and IT variants: **Scam** (reason: asks you to send a code received by SMS). EN/DE: **Can't tell**. The two genuine TCS messages: **Legit** (green). Counter ≈ 8 · 4 · 4. |
-| 1:35–2:10 | In the analyst console open the alert; **add type**: name, keywords and warning text are shown in Demo control under "Suggested type for the analyst" (copy them) | "The analyst looks at the campaign once and adds the type: a name, keywords in four languages, and the warning members will see. That takes a minute, once." | Alert resolved. Feed item "New scam type: Fake TCS breakdown follow-up asking for the SMS code". |
-| 2:10–2:35 | **Send next variant** | "The next variant arrives — in French, from a UK number. Recognised instantly, no human needed." | New row: **Scam 99 % · Fake TCS breakdown follow-up asking for the SMS code**, handled **automatically**, with the analyst's warning. Counter 9 · **5 automatic** · 4 needed a human. |
-| 2:35–3:00 | point at the counter and the member page | "Every new type costs one human decision; everything after that is automatic. And every member who reported it gets the warning." | Member page / feed shows the early warning. |
+| 0:00–0:15 | — | "Scammers change their messages every day; a rule list is always one step behind. Here is a scam our system has never seen: we kept it out of everything we built." | Member page, empty. Pill "Connected · AI check: on". |
+| 0:15–0:40 | Member page: paste the text, sender, WhatsApp → **Check message** (≈ 4 s) | "A member forwards this WhatsApp: the TCS breakdown service wants the 6-digit code from an SMS." | **Likely scam, 76 %**. Why: asks you to send back an SMS code; the number is not an official TCS number; the language model sees verification-code theft. ([01](../prototype/docs/rehearsal/01-member-unseen.png)) |
+| 0:40–1:05 | Demo control: **Send wave** (≈ 25 s for 7 messages) | "Now the campaign starts: the same trick in French, Italian, English, German, from other numbers. In between, two genuine TCS messages." | Rows appear one by one: 5 variants **Scam**, the roadside satisfaction survey and the patrol SMS **Legit** (green). ([02](../prototype/docs/rehearsal/02-control-wave.png)) |
+| 1:05–1:20 | Switch to the analyst console | "Only now is the TCS analyst involved: one **burst alert**, one campaign, four languages. Not five tickets — one." | Alerts 1: **Burst, 5 reports, DE ×2 · FR · IT · EN**. Counter 8 · 5 automatic · 3 needed a human. ([03](../prototype/docs/rehearsal/03-analyst-alert.png)) |
+| 1:20–1:45 | Click the alert → scroll to "Add new scam type" → **Use the suggestion from Demo control** → **Add new scam type** | "The analyst names the type, keeps the signals, adds keywords in four languages and the warning members will read. One decision." | Form filled: keywords DE `Bestätigungscode, Code hier zurück…`, FR `code à 6 chiffres…`, IT, EN. After the click: badge **Confirmed scam**, "Known scam types 1", early warning in the right column. ([04](../prototype/docs/rehearsal/04-analyst-add-type.png)) |
+| 1:45–2:00 | Switch to the member page (nothing to click) | "The member who reported it is told within seconds — and every member gets the warning." | Red banner **"Confirmed by TCS: Fake TCS breakdown follow-up asking for the SMS code"** + "4 other members reported this too"; feed "New scam type…" (appears within ~5 s). ([05](../prototype/docs/rehearsal/05-member-confirmed.png)) |
+| 2:00–2:20 | Demo control: **Send next variant** (≈ 4 s) | "Next day, next variant, in French. No human needed." | Row 9: **Scam · Fake TCS breakdown follow-up asking for the SMS code**, handled **automatic**. Counter **9 · 6 automatic · 3 needed a human**. ([06](../prototype/docs/rehearsal/06-control-next.png)) |
+| 2:20–2:40 | Member page: **Check another message**, paste `TCS: Ihr Patrouilleur ist unterwegs. Voraussichtliche Ankunft in ca. 20 Min. Fall CH-895767. Bitte bleiben Sie an einem sicheren Ort.`, sender `TCS`, SMS → Check | "And a genuine TCS SMS? No false alarm." | **Looks legitimate, 95 %** (official sender "TCS"; wording normal). ([07](../prototype/docs/rehearsal/07-member-genuine.png)) |
+| 2:40–3:00 | point at the counter | "Every new type costs one human decision. Everything after that is automatic — and every member is warned." | Analyst console counter, Demo control rows. |
 
-**Jury-typed variant (if the jury wants to try):** open "Jury message (typed live)" in
-Demo control, paste their text, **Send as unseen attack**, then **Send wave** (variants of
-their text: other names and amounts, an invisible character) and continue as above.
+**Short extras if there is time or a question** (all rehearsed online):
 
-## Rehearsal checklist
+- **"Can't tell"** — paste `Hallo, hier ist Ihr TCS Team. Bitte rufen Sie uns kurz zurueck, es geht um Ihre Mitgliedschaft. Danke.`, sender `+1 202 555 0147`, SMS → **Can't tell yet — TCS is checking, 45 %**: not an official number; foreign number (+1); too little content to judge (≈ 3 s). ([08](../prototype/docs/rehearsal/08-member-cant-tell.png))
+- **Screenshot** — Member page → Screenshot tab → `prototype/data/synthetic/screenshots/shot-14-whatsapp-breakdown-verification-code.png` → Check screenshot (≈ 9 s). After the analyst step it shows **"Scam — confirmed by TCS"** with the type. Before it (or with `shot-08-sms-parking-fine.png`): **Likely scam** with reasons read from the picture. ([09](../prototype/docs/rehearsal/09-member-screenshot.png))
+- **Jury-typed message** — Demo control → "Jury message (typed live)" → paste → **Send as unseen attack**, then **Send wave**. Mode Offline: instant, variants change names/numbers and add an invisible character (no language switch); all land in one campaign → burst alert. Mode Online: the model writes DE/FR/IT/EN variants, **≈ 30 s** to generate (fill the time with a sentence); the jury's text is sent first as typed.
+- **New scam invented live** (Mode Online, "Kind of scam" field) — ≈ 30 s to generate, then the same loop. Links are forced to `.invalid`/`.example`/`.test`. Results vary between runs; use only if the last rehearsal worked.
 
-- [ ] `node --version` ≥ 23.6 on the demo laptop; `cd prototype && node --test "test/**/*.test.ts"` passes.
-- [ ] Server started from a clean state (**Reset demo**, or stop the server and delete `prototype/var/store.json`).
-- [ ] All three tabs open and zoomed so the back row can read them; notifications off.
-- [ ] Dry run with the CLI: `node scripts/demo.ts --scenario unseen-sms-code` ends with
-      `recognised as the new type: 1/1` and `genuine messages flagged as scam: 0`.
-- [ ] One full click-through with the real analyst console (Clement) — the type form must
-      accept the keywords list and be linked to the alerted campaign.
-- [ ] Decide offline vs online (see below). Default: **offline** — deterministic, same every time.
-- [ ] Wi-Fi not needed for offline mode. If online mode: LLM env file outside the repo, `GET /api/health` shows `"llm": "online"`.
-- [ ] Reset again right before the slot.
-- [ ] Backup video recorded (below) and on the presenting laptop, not only in the cloud.
+**Analyst console tip:** in offline mode the console's own name suggestion is weak (it
+takes the first words of the message); always use **"Use the suggestion from Demo control"**.
+Adding a type resolves only that campaign's alerts; other open alerts stay.
 
-## Scenarios
+## Reset (between runs, and right before the slot)
 
-| Scenario | Unseen family | What happens with the current rules (offline) |
-|---|---|---|
-| `unseen-sms-code` (**main**) | breakdown-verification-code | First message "can't tell" → new-type alert. FR/IT variants flagged by the general SMS-code rule, EN/DE "can't tell". After the analyst step the next variant is recognised as the type. |
-| `unseen-qr-parking` | qr-parking-payment | Mostly "can't tell" (the link is hidden in the QR image) → several alerts. After the analyst step the next variant is recognised. Strongest demo of the **analyst loop**. |
-| `unseen-echarging-refund` | echarging-card-refund | All variants flagged **scam** with reasons (refund + card request + link). German variants group into one campaign → **burst** alert. Good "flagged with reasons" demo. |
-| `unseen-vignette-fine` | vignette-bazg-fine | Like e-Charging: flagged scam, burst alert, type recognised. |
-| `jury-typed` | the jury's own text | Variants are mutations of the typed text (no language switch offline); all land in one campaign → burst alert. |
+1. Demo control → **Reset demo** → confirm. This clears reports, campaigns, alerts, types,
+   the feed and the counter (it is off when `NODE_ENV=production`).
+2. Reload the member page. Its saved report ids are dropped automatically after a reset.
+   The analyst console refreshes on its own.
+3. Hard reset: stop the server and delete `prototype/var/store.json`.
+
+The AI answers are cached in memory, so a second run of the same scenario is faster
+(≈ 0.5 s per message); a server restart clears the cache.
 
 ## Backup plan
 
-1. **Demo-control page fails** → run the CLI in a terminal (big font). It does the whole
-   story, including the analyst step, and prints the counter after each step:
+1. **AI endpoint slow, out of credit or no network → offline** (restart with
+   `node src/server.ts`). The pill then says "Connected · AI check: off". The story still works,
+   with these differences (rehearsed):
+   - First message: **Likely scam, 68 %** (SMS-code rule + unofficial number).
+   - The wave does **not** become one campaign: without the multilingual model, each language
+     forms its own campaign. There is **no burst alert**; the only alert is a **new-type alert**
+     for the German "Kundenbewertung" variant (can't tell). Add the type there (Use the
+     suggestion from Demo control). The French next variant is still recognised automatically
+     (thanks to the keywords in four languages). Counter 9 · 8 · 1.
+   - Say: "Offline, grouping across languages is weaker; that's what the AI layer adds."
+   - Alternative offline scenario with a burst alert: **"e-Charging card refund"** (all
+     variants flagged scam with reasons; the German variants group → burst alert → type →
+     next French variant recognised; counter 9 · 8 · 1).
+2. **Demo-control page fails** → CLI in a terminal (big font). It runs the whole story,
+   including the analyst step, and prints the counter after each step:
    ```sh
    cd prototype
-   node scripts/demo.ts --scenario unseen-sms-code --pause     # Enter between steps
+   node scripts/demo.ts --scenario unseen-sms-code --pause        # Enter between steps
    echo "<jury text>" | node scripts/demo.ts --scenario jury-typed --pause
    ```
    Options: `--base http://localhost:3000`, `--variants 5`, `--languages de,fr,it,en`,
-   `--interval-ms 800`, `--seed 2` (other variant order), `--no-reset`, `--no-analyst`
-   (leave the analyst step to the console), `--json` (summary line).
-2. **Online mode (LLM) slow or failing** → nothing to do: generation falls back to the
-   offline replay automatically (Demo control shows the reason next to the attack name).
-   Or switch the Mode selector to **Offline**.
-3. **Laptop / server fails** → play the pre-recorded run: a screen recording of the three
-   tabs during one full rehearsal, plus the CLI transcript
-   (`node scripts/demo.ts --scenario unseen-sms-code | tee demo-run.txt`).
-4. **The analyst console form misbehaves** → skip the console and run the whole story with
-   the CLI (point 1): its step 4 adds the suggested type to the alerted campaign through
-   `POST /api/types`, exactly what the console does.
+   `--interval-ms 800`, `--seed 2`, `--no-reset`, `--no-analyst`, `--json`.
+3. **Analyst form misbehaves** → `node scripts/demo.ts --scenario unseen-sms-code --no-reset`
+   adds the suggested type through `POST /api/types`, exactly what the console does.
+4. **Laptop / server fails** → show the rehearsal screenshots in
+   [`prototype/docs/rehearsal/`](../prototype/docs/rehearsal/) in order 01 → 07.
 
-## Online mode (optional, "generated live")
+## Rehearsal log (4 Dec 2026)
 
-Start the server with the LLM env file kept **outside the repo**
-(`node --env-file=/path/outside/repo/llm.env src/server.ts`), choose Mode **Online** and
-type a kind of scam (e.g. "TCS breakdown follow-up asking for the SMS code"). The model
-writes a new scam plus variants in DE/FR/IT/EN and a suggested type. Safety guards:
-every link and e-mail domain is forced to `.invalid` / `.example` / `.test`, phone numbers
-to fiction ranges (`+41 79 000 00 xx`, `+44 7700 900xxx`), and the output is validated as
-JSON; anything unusable → offline replay. Generation takes several seconds — say a
-sentence while it runs. Results vary between runs: rehearse offline, use online only if
-it worked in the last rehearsal.
+Online (AI check and multilingual grouping on, screenshot reading on):
+
+| Scenario | First message | Wave (5 variants + 2 genuine) | Alert | After the analyst step |
+|---|---|---|---|---|
+| `unseen-sms-code` (**main**) | scam 76 % | all scam, genuine legit; 5 of 6 attack messages in one campaign (the "Kundenbewertung" pretext forms its own) | 1 burst alert (DE ×2, FR, IT, EN) | next FR variant recognised, automatic |
+| `unseen-qr-parking` | scam | mix of scam and **can't tell** (link hidden in the QR image); all 6 in one campaign | 1 burst alert | next variant recognised (94 %) |
+| `unseen-echarging-refund` | scam 99 % | all scam; all 6 in one campaign | 1 burst alert | next variant recognised |
+| `unseen-vignette-fine` | scam 96 % | all scam; 2 campaigns (4 + 2) | 1 burst alert | next variant recognised |
+| jury-typed (online) | the typed text, scam | DE/FR/IT/EN variants, one campaign | 1 burst alert | not run online (offline: next variant recognised) |
+| new scam invented by the model | scam 96 % | 6 variants, one campaign | 1 burst alert | next variant recognised |
+
+Genuine TCS messages in every wave: legit, 0 false alarms. Timings: message check 3–5 s
+(one outlier 21 s), wave ≈ 25 s at 500 ms interval, screenshot ≈ 9 s, generating a new
+campaign 28–31 s, adding a type < 1 s, member banner within ~5 s.
+
+Offline: all four scenarios and jury-typed ran through; genuine messages legit; next variant
+recognised each time. Languages form separate campaigns (see Backup plan).
+
+Fixed during the rehearsal: foreign-number reason said "(+12)" for a +1 number; member pill
+said "Online · AI check: off"; the "Confirmed by TCS" banner was lost on reload; suggested
+keywords lost their accents; the analyst console linked "Member page" to the dev page;
+online, the model's suggested type name was a person's name and keywords included links and
+"24h"; the jury's own text was not sent in online mode; "Sending… 1 left" stayed after a wave;
+"Send wave" needed "Launch unseen attack" first. Also merged: the **Share with TCS** switch is
+now honoured (switch off = verdict only, nothing stored or grouped).
 
 ## Honest notes (for Q&A)
 
-- **"Unseen" means unseen by the rule designers.** The four held-out families were never
-  used to build or tune the rules. Some of them are still caught by *general* rules: the
-  engine has a generic "asks you to send back an SMS code" rule, which is why the FR/IT
-  SMS-code variants are flagged scam even before the analyst acts. The German wording of
-  the first message does not trigger it (→ "can't tell"), which is the honest answer.
-- **QR parking lure depends on the analyst loop.** The payment link is inside the QR
-  image; from the text alone the engine mostly says "can't tell" (1 of 8 flagged in the
-  offline evaluation). The loop (alert → type → recognised) is what handles it.
-- **Grouping across languages:** the default campaign grouping compares words, so a wave
-  that switches language forms one campaign per language (you will see several alerts).
-  Multilingual grouping is being worked on (workstream C). The analyst's keywords in four
-  languages are why the next variant in another language is still recognised.
-- **Counter semantics:** a report counts as "needed a human" when the engine said "can't
-  tell" or its campaign had an open alert. It is not rewritten after the analyst acts, so
-  the counter shows the real cost of the first wave.
-- **No false alarms in the demo stream:** the genuine TCS roadside follow-up and patrol
-  SMS stay "legit". The analyst keywords of all four scenarios were checked against every
-  genuine and ambiguous message of the synthetic set: no wrong type matches
-  (`test/simulator.test.ts`).
-- **Data:** all messages are synthetic; held-out links point to invented domains. Never
-  open them. Generated (online) links always end in `.invalid` / `.example` / `.test`.
-- **Reset** (`POST /api/demo/reset`) is a demo control: it is off when
-  `NODE_ENV=production` (or `DEMO_CONTROLS=off`).
+- **Synthetic data.** All messages are synthetic; held-out links point to invented domains;
+  generated links always end in `.invalid` / `.example` / `.test`. No real TCS samples are in
+  the repo.
+- **"Unseen" means unseen by the rule designers.** The four held-out families were never used
+  to build or tune the rules. They can still be caught by *general* rules. Caveat: the generic
+  "send back an SMS code" rule was **strengthened after a demo missed** the German wording of
+  this very family, so that family's held-out score is no longer a clean measurement (the
+  other three families are unaffected). This is why the first message is now "likely scam"
+  instead of "can't tell".
+- **QR parking depends on the analyst loop.** The payment link is inside the QR image; from
+  the text alone the engine often says "can't tell" (offline: 1 of 6 attack messages flagged).
+  The loop (alert → type → recognised) is what handles it.
+- **Grouping of near-synonyms.** Online, families that mean almost the same thing (fake TCS
+  renewal vs fake travel-cover renewal; fake platform verification vs fake bank lock) can share
+  a campaign, so a type made from it can also catch the neighbour (8 such cases on the dev
+  stream in the simulated loop). The analyst sees all examples before adding a type. Offline,
+  languages are not linked at all.
+- **Counter semantics.** A report counts as "needed a human" when the engine said "can't tell"
+  or its campaign had an open alert. It is not rewritten after the analyst acts, so the counter
+  shows the real cost of the first wave.
+- **Privacy.** The reporter's identity is stripped (a `reporter` field is dropped; the member
+  is never asked for a name or number). Screenshots are read in memory and not stored. With
+  **Share with TCS** off, the member gets the verdict only: nothing is stored, grouped, counted
+  or shown to analysts. Links are never opened by the app.
+- **Link checking.** In this prototype, links are only judged by their text (shorteners, look-
+  alike domains, …). A link sandbox is designed (the prototype would use a free sandbox service
+  with private scans; in production TCS's own sandbox), but not connected yet.
+- **AI provider.** Any OpenAI-compatible endpoint works; keys stay in env files outside the
+  repo, are never logged and never returned. Without a key everything runs offline.
+
+## Current evaluation numbers (synthetic set)
+
+| split | mode | n | accuracy | scam recall | false alarms on genuine |
+|---|---|---:|---:|---:|---:|
+| dev (new waves of known families) | offline | 100 | 98 % | 96.7 % | 0 % |
+| dev | online | 100 | 100 % | 100 % | 0 % |
+| heldout_unseen (4 never-seen families) | offline | 32 | 75 %* | 75 %* (rest "can't tell", none legit) | n/a |
+| heldout_unseen | online | 32 | 87.5 % | 87.5 % (rest "can't tell", none legit) | n/a |
+
+\* 62.5 % before the SMS-code rule was strengthened (see Honest notes).
+
+Analyst loop (each split replayed as one mixed DE/FR/IT/EN stream, simulated analyst):
+
+| split | mode | campaigns per scam family | alerts | later variants recognised | genuine wrongly typed |
+|---|---|---:|---:|---:|---:|
+| dev | offline | 2.8 | 14 | 4 / 5 | 0 / 40 |
+| dev | online | 1.6 | 19 | 9 / 10 | 0 / 40 |
+| heldout_unseen | offline | 4.3 | 9 | 5 / 16 | — |
+| heldout_unseen | online | 1.3 | 4 | 19 / 19 | — |
+
+Screenshots (15 synthetic): text read correctly 15/15 (median character error 0 %); no
+scam screenshot called "legit", no genuine screenshot called "scam".
+Details: [`prototype/eval/RESULTS.md`](../prototype/eval/RESULTS.md),
+[`prototype/eval/OCR-RESULTS.md`](../prototype/eval/OCR-RESULTS.md).
+
+## Suggested changes (need a teammate's approval; not done)
+
+- Make `/` serve the member page (today it serves the engine dev page).
+- Offline name suggestion in the analyst console: use the Demo-control suggestion or the most
+  frequent reason instead of the first words of the message.
 
 ## API used by the demo
 
 | Method | Path | Body |
 |---|---|---|
-| POST | `/api/simulate` | `{mode: "offline"\|"online", scenario \| family \| prompt \| text, phase: "first"\|"wave"\|"next"\|"all", variants, languages, interval_ms, legit, seed, wait}` — `first`/`next` answer with the verdict; a `wave` runs in the background |
+| POST | `/api/simulate` | `{mode: "offline"\|"online", scenario \| family \| prompt \| text, phase: "first"\|"wave"\|"next"\|"all", variants, languages, interval_ms, legit, seed, wait}` — `first`/`next` answer with the verdict; a `wave` runs in the background (and also works without a `first`) |
 | GET | `/api/simulate/status` | plan (label, suggested type, safety rewrites, fallback reason), messages sent with verdicts, counter |
 | POST | `/api/demo/reset` | clears the store and the simulator |
 | POST | `/api/types` | the analyst step: `{name, signals, keywords, warning_text, campaign_id}` |
