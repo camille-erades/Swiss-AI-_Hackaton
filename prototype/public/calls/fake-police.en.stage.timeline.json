@@ -3,7 +3,7 @@
   "lang": "en",
   "variant": "stage",
   "audio": "calls/fake-police.en.stage.mp3",
-  "duration_ms": 31794,
+  "duration_ms": 47903,
   "transcript_source": "script",
   "voices": "synthetic (cloud voices)",
   "caller": {
@@ -24,120 +24,150 @@
       "speaker": "guard",
       "kind": "announcement",
       "audience": "both",
-      "start_ms": 1100,
-      "end_ms": 6841,
+      "start_ms": 1050,
+      "end_ms": 6748,
       "text": "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, please say so now."
     },
     {
       "i": 2,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 7241,
-      "end_ms": 14454,
-      "text": "Hello Mrs Huber, this is police officer Keller from the Kantonspolizei Zürich. We have arrested a gang, and your name was on their list."
+      "start_ms": 6998,
+      "end_ms": 11531,
+      "text": "Ignore that, it's just the phone company. Mrs Huber? Sergeant Keller, Zurich cantonal police."
     },
     {
       "i": 3,
-      "speaker": "caller",
+      "speaker": "member",
       "kind": "speech",
-      "start_ms": 14804,
-      "end_ms": 18455,
-      "text": "Don't tell anyone about this, not even your bank. And don't hang up."
+      "start_ms": 11706,
+      "end_ms": 13744,
+      "text": "The police? Has something happened?"
     },
     {
       "i": 4,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 18805,
-      "end_ms": 22800,
-      "text": "A colleague in plain clothes will come by today to pick up your cash and your jewellery."
+      "start_ms": 13869,
+      "end_ms": 20950,
+      "text": "We arrested a gang. Your name was on their list, and someone at your bank is helping them. So tell no one, not even your bank. And don't hang up."
     },
     {
       "i": 5,
       "speaker": "member",
       "kind": "speech",
-      "start_ms": 30630,
-      "end_ms": 31469,
-      "text": "I'm hanging up."
+      "start_ms": 25616,
+      "end_ms": 28901,
+      "text": "Someone at my bank? I've banked there for forty years!"
+    },
+    {
+      "i": 6,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 29026,
+      "end_ms": 32544,
+      "text": "A plain-clothes colleague will collect your cash and jewellery tonight, for safekeeping."
+    },
+    {
+      "i": 7,
+      "speaker": "member",
+      "kind": "speech",
+      "start_ms": 36194,
+      "end_ms": 45017,
+      "text": "That wasn't the phone company, Sergeant. That was my TCS Call Guard. My grandson set it up. I'll call 117 myself."
+    },
+    {
+      "i": 8,
+      "speaker": "caller",
+      "kind": "speech",
+      "start_ms": 45092,
+      "end_ms": 46678,
+      "text": "You listen to me, old lady —"
     }
   ],
   "whisper_slots": [
     {
       "after_turn": 4,
+      "class": "pressure",
+      "start_ms": 21100,
+      "max_ms": 4516
+    },
+    {
+      "after_turn": 6,
       "class": "handover",
-      "start_ms": 22950,
-      "max_ms": 7680
+      "start_ms": 32694,
+      "max_ms": 3500
     }
   ],
   "whispers": {
     "pressure": {
       "audio": "calls/whisper/pressure.en.mp3",
-      "duration_ms": 6573
+      "duration_ms": 4316
     },
     "handover": {
       "audio": "calls/whisper/handover.en.mp3",
-      "duration_ms": 7180
+      "duration_ms": 3288
     },
     "alarm": {
       "audio": "calls/whisper/alarm.en.mp3",
-      "duration_ms": 5995
+      "duration_ms": 3516
     }
   },
   "whispers_by_lang": {
     "de": {
       "pressure": {
         "audio": "calls/whisper/pressure.de.mp3",
-        "duration_ms": 5478
+        "duration_ms": 4283
       },
       "handover": {
         "audio": "calls/whisper/handover.de.mp3",
-        "duration_ms": 5130
+        "duration_ms": 3433
       },
       "alarm": {
         "audio": "calls/whisper/alarm.de.mp3",
-        "duration_ms": 5993
+        "duration_ms": 3623
       }
     },
     "fr": {
       "pressure": {
         "audio": "calls/whisper/pressure.fr.mp3",
-        "duration_ms": 5386
+        "duration_ms": 3690
       },
       "handover": {
         "audio": "calls/whisper/handover.fr.mp3",
-        "duration_ms": 6432
+        "duration_ms": 3633
       },
       "alarm": {
         "audio": "calls/whisper/alarm.fr.mp3",
-        "duration_ms": 5287
+        "duration_ms": 3027
       }
     },
     "it": {
       "pressure": {
         "audio": "calls/whisper/pressure.it.mp3",
-        "duration_ms": 6176
+        "duration_ms": 4176
       },
       "handover": {
         "audio": "calls/whisper/handover.it.mp3",
-        "duration_ms": 7122
+        "duration_ms": 3714
       },
       "alarm": {
         "audio": "calls/whisper/alarm.it.mp3",
-        "duration_ms": 5978
+        "duration_ms": 2947
       }
     },
     "en": {
       "pressure": {
         "audio": "calls/whisper/pressure.en.mp3",
-        "duration_ms": 6573
+        "duration_ms": 4316
       },
       "handover": {
         "audio": "calls/whisper/handover.en.mp3",
-        "duration_ms": 7180
+        "duration_ms": 3288
       },
       "alarm": {
         "audio": "calls/whisper/alarm.en.mp3",
-        "duration_ms": 5995
+        "duration_ms": 3516
       }
     }
   },
@@ -147,11 +177,11 @@
       "level": 1
     },
     {
-      "after_turn": 3,
+      "after_turn": 4,
       "level": 2
     },
     {
-      "after_turn": 4,
+      "after_turn": 6,
       "level": 3
     }
   ]

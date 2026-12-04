@@ -2,22 +2,33 @@
   "id": "fake-police.en.stage",
   "lang": "en",
   "variant": "stage",
-  "max_duration_ms": 31000,
+  "max_duration_ms": 48000,
+  "gap_scale": 0.5,
   "caller": { "number": "+41 58 000 00 17", "claimed": "Kantonspolizei Zürich" },
   "turns": [
     { "i": 0, "speaker": "system", "kind": "ring", "ms": 1000 },
     { "i": 1, "speaker": "guard", "kind": "announcement", "audience": "both", "gap_before_ms": 100,
       "text": "This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, please say so now." },
-    { "i": 2, "speaker": "caller", "kind": "speech", "gap_before_ms": 400,
-      "text": "Hello Mrs Huber, this is police officer Keller from the Kantonspolizei Zürich. We have arrested a gang, and your name was on their list." },
-    { "i": 3, "speaker": "caller", "kind": "speech", "gap_before_ms": 350,
-      "text": "Don't tell anyone about this, not even your bank. And don't hang up." },
-    { "i": 4, "speaker": "caller", "kind": "speech", "gap_before_ms": 350,
-      "text": "A colleague in plain clothes will come by today to pick up your cash and your jewellery." },
+    { "i": 2, "speaker": "caller", "kind": "speech", "gap_before_ms": 500,
+      "text": "Ignore that, it's just the phone company. Mrs Huber? Sergeant Keller, Zurich cantonal police." },
+    { "i": 3, "speaker": "member", "kind": "speech", "gap_before_ms": 350,
+      "text": "The police? Has something happened?" },
+    { "i": 4, "speaker": "caller", "kind": "speech", "gap_before_ms": 250,
+      "text": "We arrested a gang. Your name was on their list, and someone at your bank is helping them. So tell no one, not even your bank. And don't hang up." },
     { "i": 5, "speaker": "member", "kind": "speech", "gap_before_ms": 300,
-      "text": "I'm hanging up." }
+      "text": "Someone at my bank? I've banked there for forty years!" },
+    { "i": 6, "speaker": "caller", "kind": "speech", "gap_before_ms": 250,
+      "text": "A plain-clothes colleague will collect your cash and jewellery tonight, for safekeeping." },
+    { "i": 7, "speaker": "member", "kind": "speech", "gap_before_ms": 300,
+      "text": "That wasn't the phone company, Sergeant. That was my TCS Call Guard. My grandson set it up. I'll call 117 myself.",
+      "spoken": "That wasn't the phone company, Sergeant. That was my TCS Call Guard. My grandson set it up. I'll call one-one-seven myself." },
+    { "i": 8, "speaker": "caller", "kind": "speech", "gap_before_ms": 150, "cut": true, "cut_ms": 120,
+      "text": "You listen to me, old lady —", "spoken": "You listen to me, old lady!" }
   ],
-  "whisper_slots": [ { "after_turn": 4, "class": "handover", "gap_ms": 5000 } ],
-  "end": "hangup",
-  "expect": [ { "after_turn": 2, "level": 1 }, { "after_turn": 3, "level": 2 }, { "after_turn": 4, "level": 3 } ]
+  "whisper_slots": [
+    { "after_turn": 4, "class": "pressure", "gap_ms": 3500 },
+    { "after_turn": 6, "class": "handover", "gap_ms": 3500 }
+  ],
+  "end": "line-cut",
+  "expect": [ { "after_turn": 2, "level": 1 }, { "after_turn": 4, "level": 2 }, { "after_turn": 6, "level": 3 } ]
 }

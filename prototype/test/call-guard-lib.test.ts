@@ -127,7 +127,7 @@ test('caller text: only caller turns, cumulative, joined by newlines', () => {
 });
 
 test('the offered call follows the page language, English when there is none', () => {
-  const all = ['fake-police.en.stage', 'fake-police.de.stage', 'fake-police.de.full', 'fake-police.fr.stage'];
+  const all = ['fake-police.en.stage', 'fake-police.en.full', 'fake-police.de.stage', 'fake-police.fr.stage'];
   assert.equal(defaultCall('en', all), 'fake-police.en.stage');
   assert.equal(defaultCall('de', all), 'fake-police.de.stage');
   assert.equal(defaultCall('fr', all), 'fake-police.fr.stage');
