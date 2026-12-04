@@ -25,7 +25,7 @@ TCS challenge "Building Switzerland's Collective Digital Defense". A member shar
 | Channels | Email + WhatsApp; screenshots as input; SMS / calls out of scope |
 | Languages | UI in English; detection in DE / FR / IT / EN |
 | Privacy | Reporter's name / number stripped; explicit "share with TCS" switch |
-| Links | Opened only through a sandbox service, never on the member's device |
+| Links | Links are never opened on the member's device or a teammate's laptop. The server sends them to a URL sandbox through a provider-agnostic interface (`LinkReputationProvider` in prototype/src/engine). Prototype: a free sandbox service with private scans only (free tiers exclude commercial use and are limited to a few dozen private scans a day). Production: TCS runs its own sandbox (the "internal environment" the TCS expert described) or licenses a commercial one; only the provider adapter changes, the app does not. |
 | LLM | Apertus via Public AI (later) + other open-source models |
 | Hosting | Laptop first; AWS only if the account is ready |
 | Data | Synthetic data in `prototype/data/synthetic/`; held-out "unseen" families never used to design rules; real TCS samples never in this repo |
@@ -60,7 +60,7 @@ TCS challenge "Building Switzerland's Collective Digital Defense". A member shar
 | B | Detection engine | Link extraction; sender checks (brand vs domain/number, reply-to, auth results); link signals (shortener, free hosting, look-alike / Unicode letters, link text vs real target, domain age); LLM on wording (urgency, asks for personal data / codes / payment); combine into verdict + reasons + confidence | _ | _ | Interfaces, LLM key |
 | C | Campaigns & new-type alert | Group similar reports (embeddings or text similarity); novelty rule (no database match + no known campaign + uncertain, or a burst of similar reports) → alert | _ | _ | B |
 | D | Analyst console | Alert list; campaign view (count, examples, reasons); "add new type" form (name, signals, warning text); certify scam / safe; loop back to database + reporters + early-warning feed | _ | _ | C |
-| E | Link sandbox | Choose service; private scans only; call it server-side; show result in reasons | _ | _ | B |
+| E | Link sandbox | Choose service; private scans only; call it server-side; show result in reasons; private scans only; show "link analysis pending" while the scan runs; never show scan IDs to users; demo uses our own harmless fake-scam page, not live scam sites | _ | _ | B |
 | F | Data & evaluation | Synthetic dataset (in progress); attack simulator for the demo; evaluation on synthetic set (+ redacted results on TCS samples); hit rate and false alarms | _ | _ | B |
 | G | Pitch & demo (Serge) | 3-min pitch; slides; demo script; backup video; Q&A prep | Serge | _ | A–F |
 | H | Repo & run | README for the jury; how to run; `.env.example`; keys handling; licence | _ | _ | — |
@@ -115,6 +115,7 @@ TCS challenge "Building Switzerland's Collective Digital Defense". A member shar
 | Sandbox service limits, or public scans leaking reporter data | Private / unlisted scans only; rate-limit; fall back to local link signals |
 | Time | Feature freeze at 22:30; cut scope from the bottom of the demo story |
 | Live-demo failure | Backup video; offline mode with cached results |
+| Free sandbox quota/terms (non-commercial, ~50 private scans/day) | Use recorded results for rehearsals; live scans only in the real demo; production via TCS's own or licensed sandbox |
 | Accidentally committing real samples or keys | `.gitignore`, review before every push |
 
 ## 10. Open questions
