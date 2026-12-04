@@ -1,0 +1,126 @@
+// Read-only helper routes for the analyst console (public/analyst.html).
+// Registered in server.ts with one line: `...analystRoutes(svc)` in the routes table.
+//
+//   GET /api/signals                 signal vocabulary: [{id, polarity, description}] (data/synthetic/signals.json
+//                                    plus engine-only ids from engine/signals.ts)
+//   GET /api/campaigns/:id/insight   what the analyst needs to describe a campaign: languages and channels of its
+//                                    reports, the LLM's English fingerprints (online only), frequent words per
+//                                    language (keyword suggestions). Nothing is written.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { IncomingMessage } from 'node:http';
+import type { Campaign, Report } from '../types.ts';
+import { SIGNALS } from '../engine/signals.ts';
+import { tokens } from '../engine/text.ts';
+import { defaultSemanticIndex, semanticKey } from '../engine/llmSemantic.ts';
+import type { SemanticIndex } from '../engine/llmSemantic.ts';
+
+export type RouteHandler = (req: IncomingMessage, params: string[], url: URL) => Promise<[number, unknown]>;
+export type Route = [string, RegExp, RouteHandler];
+
+export interface AnalystHost {
+  getCampaign: (id: string) => Campaign & { reports: Report[] };
+}
+
+export interface SignalInfo {
+  id: string;
+  polarity: string;
+  description: string;
+}
+
+const SIGNALS_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'synthetic', 'signals.json');
+
+export function signalVocabulary(): SignalInfo[] {
+  let fromFile: Record<string, { polarity?: string; description?: string }> = {};
+  try {
+    fromFile = JSON.parse(readFileSync(SIGNALS_FILE, 'utf8'));
+  } catch {
+    // the engine catalogue alone is enough
+  }
+  const out: SignalInfo[] = [];
+  const seen = new Set<string>();
+  for (const [id, s] of Object.entries(fromFile)) {
+    out.push({ id, polarity: s.polarity ?? 'risk', description: s.description ?? '' });
+    seen.add(id);
+  }
+  for (const [id, def] of Object.entries(SIGNALS)) {
+    if (seen.has(id)) continue;
+    out.push({ id, polarity: def.weight > 0 ? 'risk' : def.weight < 0 ? 'benign' : 'neutral', description: def.text() });
+  }
+  return out;
+}
+
+// Language guess from very common words (DE/FR/IT/EN). Good enough to label example messages.
+const LANG_WORDS: Record<string, string[]> = {
+  de: ['der', 'die', 'das', 'und', 'ist', 'sie', 'ihr', 'ihre', 'wir', 'mit', 'von', 'für', 'fur', 'auf', 'bitte', 'nicht', 'den', 'dem', 'ein', 'eine', 'hier', 'zu', 'uns', 'schicken', 'senden'],
+  fr: ['le', 'la', 'les', 'des', 'une', 'est', 'vous', 'votre', 'nous', 'pour', 'par', 'avec', 'dans', 'sur', 'pas', 'qui', 'que', 'merci', 'bonjour', 'au', 'du', 'ici'],
+  it: ['il', 'lo', 'gli', 'della', 'delle', 'per', 'con', 'una', 'sono', 'che', 'non', 'suo', 'sua', 'grazie', 'buongiorno', 'ci', 'qui', 'di', 'da', 'del', 'al', 'ha'],
+  en: ['the', 'and', 'you', 'your', 'our', 'are', 'this', 'that', 'with', 'have', 'please', 'from', 'here', 'to', 'we', 'us', 'of', 'is', 'for', 'it'],
+};
+
+export function guessLanguage(text: string): string {
+  const words = text.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+  let best = 'other';
+  let bestN = 0;
+  for (const [lang, list] of Object.entries(LANG_WORDS)) {
+    const set = new Set(list);
+    const n = words.filter((w) => set.has(w)).length;
+    if (n > bestN) {
+      bestN = n;
+      best = lang;
+    }
+  }
+  return bestN >= 2 ? best : 'other';
+}
+
+// Words that say nothing about the scam (stop words, greetings, the brand itself).
+const BORING = new Set(
+  'about which there their would could should hello dear thank thanks regards please sehr geehrte freundliche grusse gruessen guten hallo liebe lieber bitte vielen danke ihren ihrem ihnen unser unsere nicht werden wurde konnen bonjour merci cordialement salutations madame monsieur votre notre avons cette gentile cordiali saluti grazie buongiorno nostro nostra questo questa vostro vostra touring club suisse schweiz svizzero tcs'.split(' '),
+);
+
+/** Frequent content words of one language's reports (in at least half of them when there are several). */
+export function frequentWords(texts: string[], max = 5): string[] {
+  const df = new Map<string, number>();
+  for (const t of texts) for (const w of new Set(tokens(t).filter((x) => x.length >= 5 && !BORING.has(x)))) df.set(w, (df.get(w) ?? 0) + 1);
+  const min = texts.length >= 2 ? Math.ceil(texts.length / 2) : 1;
+  return [...df.entries()]
+    .filter(([, n]) => n >= min)
+    .sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)
+    .slice(0, max)
+    .map(([w]) => w);
+}
+
+export function campaignInsight(c: Campaign & { reports: Report[] }, semantic: SemanticIndex = defaultSemanticIndex) {
+  const reports = c.reports.map((r) => {
+    const p = semantic.get(semanticKey(r.subject, r.text));
+    const lang = (p?.language && p.language !== 'other' ? p.language : guessLanguage(`${r.subject}\n${r.text}`)).toLowerCase();
+    return { id: r.id, language: lang, channel: r.channel, fingerprint: p?.fingerprint, scam_type: p?.scam_type };
+  });
+  const count = (xs: string[]) => {
+    const m: Record<string, number> = {};
+    for (const x of xs) m[x] = (m[x] ?? 0) + 1;
+    return m;
+  };
+  const keywords_by_language: Record<string, string[]> = {};
+  for (const lang of new Set(reports.map((r) => r.language))) {
+    const texts = c.reports.filter((_, i) => reports[i].language === lang && c.reports[i].verdict.verdict !== 'legit').map((r) => `${r.subject}\n${r.text}`);
+    if (texts.length) keywords_by_language[lang] = frequentWords(texts);
+  }
+  return {
+    campaign_id: c.id,
+    languages: count(reports.map((r) => r.language)),
+    channels: count(reports.map((r) => r.channel)),
+    fingerprints: [...new Set(reports.map((r) => r.fingerprint).filter((x): x is string => Boolean(x)))].slice(0, 5),
+    scam_types: [...new Set(reports.map((r) => r.scam_type).filter((x): x is string => Boolean(x)))].slice(0, 5),
+    keywords_by_language,
+    reports,
+  };
+}
+
+export function analystRoutes(host: AnalystHost, opts: { semantic?: SemanticIndex } = {}): Route[] {
+  return [
+    ['GET', /^\/api\/signals$/, async () => [200, signalVocabulary()]],
+    ['GET', /^\/api\/campaigns\/([^/]+)\/insight$/, async (_q, p) => [200, campaignInsight(host.getCampaign(p[0]), opts.semantic)]],
+  ];
+}
