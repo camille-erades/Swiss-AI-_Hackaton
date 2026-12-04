@@ -74,6 +74,7 @@
     <button id="b-reset">Reset demo</button>
     <span id="state" class="muted"></span>
   </div>
+  <p id="controls-off" class="muted" hidden><b>Demo controls are disabled on the public demo.</b> Use the member page to check messages.</p>
 
   <details>
     <summary>Jury message (typed live)</summary>
@@ -193,7 +194,7 @@
     }
     // "Send wave" also works first (the member pasted the first message on the member page);
     // "Send next variant" needs a plan.
-    $('b-next').disabled = !p;
+    $('b-next').disabled = controlsOff || !p;
     if (s.running) $('state').textContent = 'Sending… ' + s.queued + ' left';
     else if (/^Sending… \d+ left$/.test($('state').textContent)) $('state').textContent = 'Wave sent.';
   }
@@ -204,6 +205,20 @@
       if (res.ok) render(await res.json());
     } catch (e) { /* server restarting */ }
   }
+  // Public demo (DEMO_CONTROLS=off): the server refuses simulate/reset, so disable the buttons.
+  var controlsOff = false;
+  async function checkControls() {
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      const h = res.ok ? await res.json() : null;
+      if (h && h.demo_controls === false) {
+        controlsOff = true;
+        for (const id of ['b-first', 'b-wave', 'b-next', 'b-reset', 'b-jury']) { const b = $(id); if (b) b.disabled = true; }
+        $('controls-off').hidden = false;
+      }
+    } catch (e) { /* server restarting */ }
+  }
+  checkControls();
   refresh();
   setInterval(refresh, 1000);
 </script>

@@ -141,6 +141,21 @@ Analyst loop (each split replayed as one mixed DE/FR/IT/EN stream, simulated ana
 | heldout_unseen | offline | 4.3 | 9 | 5 / 16 | 9 |
 | heldout_unseen | online | 1.3 | 4 | 19 / 19 | 4 |
 
+## Public hosting (optional protections)
+
+All off unless set in the environment (`src/publicMode.ts`), so a local run is unchanged:
+
+- `DEMO_CONTROLS=off` — `POST /api/demo/reset` and `POST /api/simulate` answer 403; the Demo control page
+  disables its buttons.
+- `ANALYST_PASSWORD=<secret>` — `/analyst.html`, `/demo-control.html` and the analyst/operator writes
+  (`POST /api/types`, `POST /api/campaigns/:id/certify`, `POST /api/simulate`, `POST /api/demo/reset`) need
+  HTTP Basic auth (any user name, this password). The browser asks once when the console opens. Member
+  pages and endpoints stay open.
+- `RATE_LIMIT_PER_MIN=<n>` — at most n `POST /api/reports` per client IP per minute (429, the member page
+  says "wait a minute"). `RATE_LIMIT_PROXY_HOPS` (default 1) = trusted proxies in front of the app.
+
+`GET /api/health` also reports `demo_controls`, `analyst_password` (true/false) and `rate_limit_per_min`.
+
 ## Stubbed / not connected yet
 
 - **OCR**: screenshots are accepted (multipart, JSON base64 or raw `image/*`). They are

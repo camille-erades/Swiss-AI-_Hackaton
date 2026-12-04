@@ -5,6 +5,7 @@
 //   GET  /api/simulate/status   plan summary, messages sent so far with verdicts, live counter
 //   POST /api/demo/reset        clears the store and the simulator (demo only; off when
 //                               NODE_ENV=production unless DEMO_CONTROLS=on; DEMO_CONTROLS=off disables it)
+//   DEMO_CONTROLS=off also blocks POST /api/simulate (403) for a public demo.
 import type { IncomingMessage } from 'node:http';
 import type { Counters, Report, ReportInput } from '../types.ts';
 import { createSimulator, SimulatorBusyError } from './index.ts';
@@ -44,6 +45,12 @@ export function demoControlsEnabled(env: NodeJS.ProcessEnv = process.env): boole
   return env.NODE_ENV !== 'production';
 }
 
+/** True only when DEMO_CONTROLS is explicitly off (public demo): then POST /api/simulate is blocked too. */
+export function demoControlsExplicitlyOff(env: NodeJS.ProcessEnv = process.env): boolean {
+  const flag = (env.DEMO_CONTROLS ?? '').toLowerCase();
+  return flag === 'off' || flag === '0' || flag === 'false';
+}
+
 export function simulatorRoutes(host: SimulatorHost, opts: { simulator?: Simulator; env?: NodeJS.ProcessEnv } = {}): Route[] {
   const sim = opts.simulator ?? createSimulator({ submit: (i) => host.submitReport(i), counters: () => host.counters() });
   const env = opts.env ?? process.env;
@@ -63,6 +70,7 @@ export function simulatorRoutes(host: SimulatorHost, opts: { simulator?: Simulat
       'POST',
       /^\/api\/simulate$/,
       wrap(async (req) => {
+        if (demoControlsExplicitlyOff(env)) return [403, { error: 'the attack simulator is disabled on this server (DEMO_CONTROLS=off)' }];
         const body = (await readJson(req)) as SimulateRequest;
         const status = await sim.simulate(body ?? {});
         return [status.running ? 202 : 200, status];

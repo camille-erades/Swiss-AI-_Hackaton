@@ -16,6 +16,9 @@ import { llmMode } from './engine/llm.ts';
 import { simulatorRoutes } from './simulator/routes.ts';
 import { ocrMode } from './engine/ocr.ts';
 import { analystRoutes } from './analyst/routes.ts';
+import { createPublicGuard } from './publicMode.ts';
+import type { Blocked } from './publicMode.ts';
+import { demoControlsEnabled } from './simulator/routes.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const PROTOTYPE_DIR = resolve(HERE, '..');
@@ -120,9 +123,19 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
 
 type Handler = (req: IncomingMessage, params: string[], url: URL) => Promise<[number, unknown]>;
 
-export function createApp(svc: Service): Server {
+function sendBlocked(res: ServerResponse, b: Blocked): void {
+  for (const [k, v] of Object.entries(b.headers ?? {})) res.setHeader(k, v);
+  if (!b.html) return send(res, b.status, b.body);
+  res.writeHead(b.status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(String(b.body));
+}
+
+/** `opts.env` (default process.env) sets the optional public-hosting protections, see publicMode.ts. */
+export function createApp(svc: Service, opts: { env?: NodeJS.ProcessEnv } = {}): Server {
+  const env = opts.env ?? process.env;
+  const guard = createPublicGuard(env);
   const routes: Array<[string, RegExp, Handler]> = [
-    ['GET', /^\/api\/health$/, async () => [200, { ok: true, llm: llmMode(), ocr: ocrMode() }]],
+    ['GET', /^\/api\/health$/, async () => [200, { ok: true, llm: llmMode(), ocr: ocrMode(), demo_controls: demoControlsEnabled(env), ...guard.summary() }]],
     ['POST', /^\/api\/reports$/, async (req) => [201, await svc.submitReport(await readReportInput(req))]],
     ['GET', /^\/api\/reports$/, async () => [200, svc.listReports()]],
     ['GET', /^\/api\/reports\/([^/]+)$/, async (_q, p) => [200, svc.getReport(p[0])]],
@@ -135,7 +148,7 @@ export function createApp(svc: Service): Server {
     ['GET', /^\/api\/feed$/, async () => [200, svc.feed()]],
     ['GET', /^\/api\/stats$/, async () => [200, svc.counters()]],
     // Attack simulator + demo reset (workstream F): POST /api/simulate, GET /api/simulate/status, POST /api/demo/reset
-    ...simulatorRoutes(svc),
+    ...simulatorRoutes(svc, { env }),
     // Analyst console helpers (read-only): GET /api/signals, GET /api/campaigns/:id/insight
     ...analystRoutes(svc),
   ];
@@ -148,6 +161,8 @@ export function createApp(svc: Service): Server {
           res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST' });
           return res.end();
         }
+        const blocked = guard.check(req, url.pathname);
+        if (blocked) return sendBlocked(res, blocked);
         for (const [method, re, handler] of routes) {
           const m = url.pathname.match(re);
           if (m && req.method === method) {
@@ -159,6 +174,8 @@ export function createApp(svc: Service): Server {
         return send(res, 404, { error: 'unknown API route' });
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method not allowed' });
+      const blockedPage = guard.check(req, normalize(decodeURIComponent(url.pathname)).toLowerCase());
+      if (blockedPage) return sendBlocked(res, blockedPage);
       return serveStatic(req, res, url.pathname);
     } catch (err) {
       if (err instanceof HttpError) return send(res, err.status, { error: err.message });
