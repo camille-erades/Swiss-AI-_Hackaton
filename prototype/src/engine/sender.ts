@@ -18,6 +18,7 @@ import {
   officialBrandOfSenderId,
 } from './brands.ts';
 import { cleanText, hasMixedScriptWord, normalizeForMatch, tokens } from './text.ts';
+import { isEmergencyCallerId } from './patterns-call.ts';
 
 export interface SenderFacts {
   /** Brand the sender identity claims (display name, handle, business name). */
@@ -144,6 +145,9 @@ export function senderChecks(p: ParsedMessage, db: BrandDb): { hits: Hit[]; fact
       if (textBrand && bizBrand?.name !== textBrand.name) hits.push({ signal: 'whatsapp_name_mismatch', detail: `"${bizName}" vs ${textBrand.name}` });
     }
   }
+
+  // Call Guard: an emergency short number (117, 112, ...) shown as caller ID is faked. Calls only.
+  if (p.channel === 'call' && handle && isEmergencyCallerId(handle)) hits.push({ signal: 'call_emergency_caller_id' });
 
   // Official sender but the text claims a different brand → don't treat as official for that brand.
   if (facts.officialSender && facts.claimedBrand && facts.officialSender.name !== facts.claimedBrand.name) {
