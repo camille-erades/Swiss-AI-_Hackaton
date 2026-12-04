@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import type { IncomingMessage } from 'node:http';
 import type { Campaign, Report } from '../types.ts';
 import { SIGNALS } from '../engine/signals.ts';
-import { tokens } from '../engine/text.ts';
+import { cleanText, normalizeForMatch, tokens } from '../engine/text.ts';
 import { defaultSemanticIndex, semanticKey } from '../engine/llmSemantic.ts';
 import type { SemanticIndex } from '../engine/llmSemantic.ts';
 
@@ -84,11 +84,28 @@ export function frequentWords(texts: string[], max = 5): string[] {
   const df = new Map<string, number>();
   for (const t of texts) for (const w of new Set(tokens(t).filter((x) => x.length >= 5 && !BORING.has(x)))) df.set(w, (df.get(w) ?? 0) + 1);
   const min = texts.length >= 2 ? Math.ceil(texts.length / 2) : 1;
+  // Counting uses the folded form ("bestatigungscode"); the analyst sees the word as written
+  // in the messages ("Bestätigungscode"), the most frequent spelling, lower case on a tie.
+  const surface = new Map<string, Map<string, number>>();
+  for (const t of texts) {
+    for (const w of cleanText(t).replace(/https?:\/\/\S+/g, ' ').match(/[\p{L}\p{N}]+/gu) ?? []) {
+      const key = normalizeForMatch(w);
+      if (!df.has(key)) continue;
+      const forms = surface.get(key) ?? new Map<string, number>();
+      forms.set(w, (forms.get(w) ?? 0) + 1);
+      surface.set(key, forms);
+    }
+  }
+  const display = (key: string): string => {
+    const forms = [...(surface.get(key)?.entries() ?? [])];
+    forms.sort((a, b) => b[1] - a[1] || Number(b[0] === b[0].toLowerCase()) - Number(a[0] === a[0].toLowerCase()));
+    return forms[0]?.[0] ?? key;
+  };
   return [...df.entries()]
     .filter(([, n]) => n >= min)
     .sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)
     .slice(0, max)
-    .map(([w]) => w);
+    .map(([w]) => display(w));
 }
 
 export function campaignInsight(c: Campaign & { reports: Report[] }, semantic: SemanticIndex = defaultSemanticIndex) {

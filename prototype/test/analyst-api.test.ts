@@ -46,3 +46,15 @@ test('language guess and frequent words', () => {
   assert.equal(guessLanguage('Please send us the 6-digit code you received by SMS to close your case.'), 'en');
   assert.deepEqual(frequentWords(['send the verification code now', 'verification code needed today']).slice(0, 1), ['verification']);
 });
+
+test('keyword suggestions keep accents and the spelling used in the messages', () => {
+  const de = frequentWords([
+    'Bitte senden Sie uns den Bestätigungscode hier zurück.',
+    'Den Bestätigungscode aus der SMS bitte hier eintippen.',
+  ]);
+  assert.ok(de.includes('Bestätigungscode'), de.join(', '));
+  assert.ok(!de.includes('bestatigungscode'));
+  const fr = frequentWords(['Pour clôturer le dossier, renvoyez le code.', 'Merci de clôturer le dossier aujourd’hui.']);
+  assert.ok(fr.includes('clôturer'), fr.join(', '));
+  assert.ok(fr.includes('dossier'));
+});
