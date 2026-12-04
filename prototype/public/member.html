@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCS Scam Check</title>
+<link rel="stylesheet" href="member.css">
+</head>
+<body>
+<div class="stage">
+  <div class="phone" role="application" aria-label="TCS Scam Check member app (prototype)">
+    <header class="app-head">
+      <div class="wordmark"><span class="wm-tcs">TCS</span> Scam Check <span class="wm-proto">(prototype)</span></div>
+      <div class="status-pill" id="health" title="Connection and AI check status">
+        <span class="dot"></span><span id="health-text">Connecting…</span>
+      </div>
+    </header>
+
+    <div class="scroll" id="scroll">
+      <div id="banners" aria-live="polite"></div>
+
+      <section class="card intro">
+        <h1>Is this message a scam?</h1>
+        <p class="muted">Paste a suspicious message, e-mail or screenshot. We check the sender, the links and the wording.</p>
+        <p class="share-hint">On a phone you would tap <b>Share → TCS Scam Check</b> in WhatsApp, Messages or Mail.</p>
+      </section>
+
+      <form class="card" id="form" novalidate>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" class="tab active" data-tab="message" aria-selected="true">Paste message</button>
+          <button type="button" role="tab" class="tab" data-tab="email" aria-selected="false">Paste email</button>
+          <button type="button" role="tab" class="tab" data-tab="screenshot" aria-selected="false">Screenshot</button>
+        </div>
+
+        <div class="pane" data-pane="message">
+          <label class="field">Where did you get it?
+            <select id="m-channel">
+              <option value="whatsapp">WhatsApp</option>
+              <option value="sms">SMS</option>
+              <option value="email">Email</option>
+              <option value="instagram">Instagram</option>
+            </select>
+          </label>
+          <label class="field">Message
+            <textarea id="m-text" rows="6" placeholder="Paste the message text here"></textarea>
+          </label>
+          <label class="field">Sender name or number <span class="opt">(optional)</span>
+            <input id="m-sender" type="text" autocomplete="off" placeholder="e.g. +41 79 000 00 00 or TCS Service">
+          </label>
+        </div>
+
+        <div class="pane" data-pane="email" hidden>
+          <label class="field">Raw email with headers
+            <textarea id="e-raw" rows="9" class="mono" placeholder="In your mail app choose &quot;Show original&quot; / &quot;View source&quot; and paste everything here (From:, Reply-To:, …)"></textarea>
+          </label>
+          <p class="hint">The headers show who really sent the e-mail.</p>
+        </div>
+
+        <div class="pane" data-pane="screenshot" hidden>
+          <label class="field">Where did you get it?
+            <select id="s-channel">
+              <option value="whatsapp">WhatsApp</option>
+              <option value="sms">SMS</option>
+              <option value="email">Email</option>
+              <option value="instagram">Instagram</option>
+            </select>
+          </label>
+          <label class="drop" id="drop">
+            <input id="s-file" type="file" accept="image/png,image/jpeg">
+            <span id="drop-text">Choose a screenshot (PNG or JPEG)</span>
+            <img id="s-preview" alt="Screenshot preview" hidden>
+          </label>
+          <p class="hint" id="ocr-hint"></p>
+        </div>
+
+        <div class="share">
+          <label class="switch">
+            <input type="checkbox" id="share" role="switch" checked>
+            <span class="slider" aria-hidden="true"></span>
+            <span class="share-label">Share with TCS (anonymous)</span>
+          </label>
+          <p class="hint">Helps TCS warn other members. Your name and number are removed.</p>
+        </div>
+
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <button type="submit" class="primary" id="submit">Check message</button>
+      </form>
+
+      <section id="result" aria-live="polite"></section>
+
+      <section class="card feed">
+        <h2>Early warnings from TCS</h2>
+        <ul id="feed" class="feed-list"><li class="muted">No warnings yet.</li></ul>
+        <p class="hint" id="feed-counter"></p>
+      </section>
+
+      <footer class="foot muted">Prototype for the Swiss {ai} Weeks hackathon. Not an official TCS service. Links in messages are never opened.</footer>
+    </div>
+  </div>
+</div>
+<script src="member.js"></script>
+</body>
+</html>
