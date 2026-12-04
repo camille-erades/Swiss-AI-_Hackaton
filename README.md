@@ -87,6 +87,7 @@ All test data is synthetic, inspired by statistics of real TCS samples. Real sam
   - `eval/`: evaluation scripts and results
   - `data/synthetic/`: synthetic messages and screenshots
 - `docs/`: [PLAN.md](docs/PLAN.md), [DEMO.md](docs/DEMO.md), [synthetic-data.md](docs/synthetic-data.md)
+  - [SPEC.md](docs/SPEC.md): project specification (scope, roles, requirements, architecture, API, detection logic)
 - `slides/`: slides from the TCS expert session
 
 ## Status and limits

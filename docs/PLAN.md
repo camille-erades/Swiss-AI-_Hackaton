@@ -1,5 +1,7 @@
 # Project plan — TCS scam check (Swiss {ai} Weeks Lausanne 2026)
 
+Specification of the prototype as built: [SPEC.md](SPEC.md).
+
 Times are Swiss local time. Fill in the `_` cells. Status values: todo / doing / done / blocked.
 
 ## 1. Goal
