@@ -64,16 +64,32 @@ export const WORDING_QUESTION =
   'You check one message a club member received. Question: does this message ask the reader to hand over a code, money, card or bank details, a password or log-in, or personal data? ' +
   'Reply with JSON only: {"answer":"yes"|"no","what":"<max 8 words>"}';
 
+/**
+ * The model's yes/no answer: the requested JSON {"answer","what"}, or (some smaller models) a plain
+ * `no, what: "..."` / `Yes - card details`. Anything else → undefined (rules answer instead).
+ */
+export function parseYesNo(raw: string): { answer: 'yes' | 'no'; what: unknown } | undefined {
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (m) {
+    try {
+      const j = JSON.parse(m[0]) as { answer?: unknown; what?: unknown };
+      if (j && (j.answer === 'yes' || j.answer === 'no')) return { answer: j.answer, what: j.what };
+    } catch {
+      // not JSON: try the plain form
+    }
+  }
+  const lead = /^\s*["'`*]*(yes|no)\b["'`*]*[\s,.:;-]*(?:what\s*[:=]\s*)?["']?([^"'\n]*)/i.exec(raw);
+  return lead ? { answer: lead[1].toLowerCase() as 'yes' | 'no', what: lead[2].trim() } : undefined;
+}
+
 export async function askWordingModel(c: ToolContext): Promise<ToolFinding> {
   const input_summary = 'Does it ask to hand over a code, money, credentials or personal data?';
   const rules = has(c.hits, REQUEST_IDS);
   if (c.ask) {
     try {
       const text = `${c.parsed.subject}\n${c.parsed.body_clean}`.trim().slice(0, 2500);
-      const raw = await c.ask(WORDING_QUESTION, text);
-      const m = raw.match(/\{[\s\S]*\}/);
-      const j = m ? (JSON.parse(m[0]) as { answer?: unknown; what?: unknown }) : undefined;
-      if (j && (j.answer === 'yes' || j.answer === 'no')) {
+      const j = parseYesNo(await c.ask(WORDING_QUESTION, text));
+      if (j) {
         const what = typeof j.what === 'string' ? j.what.replace(/[<>]/g, '').slice(0, 60) : '';
         if (j.answer === 'yes') return { input_summary, finding: `Model: yes${what ? ` (${what})` : ''}.`, strength: 'request' };
         return { input_summary, finding: `Model: no${rules.length ? `; rules still saw ${rules.join(', ')}` : ''}.`, strength: rules.length ? 'request' : 'none' };
