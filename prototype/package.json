@@ -1,0 +1,16 @@
+{
+  "name": "tcs-scam-check",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TCS scam check prototype: detection engine, campaigns, new-type alerts, analyst loop (Swiss {ai} Weeks 2026)",
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "eval": "node eval/run.ts"
+  }
+}

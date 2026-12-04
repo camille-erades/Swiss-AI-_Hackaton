@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine dev page</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { max-width: 980px; margin: 0 auto; padding: 16px; }
+  .banner { background: #fff3cd; color: #5c4400; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+  textarea, input, select { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; }
+  textarea { min-height: 160px; font-family: ui-monospace, monospace; font-size: 13px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+  pre { background: rgba(127,127,127,.12); padding: 10px; overflow: auto; font-size: 12px; max-height: 480px; }
+  .verdict { font-size: 22px; font-weight: 700; margin: 8px 0; }
+  .scam { color: #c0392b; } .legit { color: #1e8449; } .uncertain { color: #b9770e; }
+  button { padding: 8px 14px; font: inherit; cursor: pointer; }
+  li { margin: 4px 0; }
+  h2 { margin-top: 28px; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<p class="banner"><strong>Developer page</strong> for the detection engine and API. Not the member UI (that is <code>index.html</code>, owned by workstream A).</p>
+<h1>Scam check — engine dev page</h1>
+
+<form id="f">
+  <div class="row">
+    <label>Channel
+      <select name="channel"><option>email</option><option>whatsapp</option><option>sms</option><option>instagram</option><option>other</option></select>
+    </label>
+    <label>Sender name / display name <input name="sender_name" placeholder="e.g. TCS Service"></label>
+  </div>
+  <div class="row">
+    <label>Sender address (e-mail) <input name="sender_address" placeholder="service@example.com"></label>
+    <label>Number / handle <input name="sender_handle" placeholder="+41 79 000 00 00 or @handle"></label>
+  </div>
+  <label>Subject <input name="subject"></label>
+  <label>Message text, or a pasted raw e-mail with headers
+    <textarea name="text" placeholder="Paste the message here"></textarea></label>
+  <div class="row">
+    <label>Screenshot (OCR not connected yet) <input type="file" name="screenshot" accept="image/*"></label>
+    <label><input type="checkbox" name="share_with_tcs" style="width:auto"> Share with TCS</label>
+  </div>
+  <button>Check</button>
+</form>
+
+<div id="out"></div>
+
+<h2>Alerts / campaigns / feed</h2>
+<button id="refresh" type="button">Refresh</button>
+<pre id="state"></pre>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+$('#f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  let res;
+  const file = fd.get('screenshot');
+  const sender = { name: fd.get('sender_name') || undefined, address: fd.get('sender_address') || undefined, handle_or_number: fd.get('sender_handle') || undefined };
+  if (file && file.size) {
+    const m = new FormData();
+    for (const k of ['channel', 'text', 'subject']) m.append(k, fd.get(k) || '');
+    m.append('sender', JSON.stringify(sender));
+    m.append('share_with_tcs', fd.get('share_with_tcs') ? 'true' : 'false');
+    m.append('screenshot', file);
+    res = await fetch('/api/reports', { method: 'POST', body: m });
+  } else {
+    res = await fetch('/api/reports', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ channel: fd.get('channel'), text: fd.get('text'), subject: fd.get('subject') || undefined, sender, share_with_tcs: Boolean(fd.get('share_with_tcs')) }),
+    });
+  }
+  const r = await res.json();
+  if (!res.ok) { $('#out').innerHTML = `<pre>${esc(JSON.stringify(r, null, 2))}</pre>`; return; }
+  const v = r.verdict;
+  $('#out').innerHTML = `
+    <div class="verdict ${v.verdict}">${v.verdict === 'uncertain' ? "can't tell" : v.verdict} · ${Math.round(v.confidence * 100)}%</div>
+    ${v.warning_text ? `<p><strong>${esc(v.type_name)}</strong>: ${esc(v.warning_text)}</p>` : ''}
+    <ul>${v.reasons.map((x) => `<li>${esc(x.text_en)} <small>(${esc(x.signal)}, ${x.weight})</small></li>`).join('')}</ul>
+    <details><summary>Full report JSON</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
+  refresh();
+});
+
+async function refresh() {
+  const [alerts, campaigns, feed] = await Promise.all(['/api/alerts', '/api/campaigns', '/api/feed'].map((u) => fetch(u).then((r) => r.json())));
+  $('#state').textContent = JSON.stringify({ counters: feed.counters, open_alerts: alerts.map((a) => ({ id: a.id, kind: a.kind, campaign_id: a.campaign_id, reason: a.reason_en })), campaigns: campaigns.map((c) => ({ id: c.id, n: c.report_ids.length, status: c.status, type_id: c.type_id, label: c.label, top_signals: c.top_signals })), feed: feed.items }, null, 2);
+}
+$('#refresh').addEventListener('click', refresh);
+refresh();
+</script>
+</body>
+</html>
