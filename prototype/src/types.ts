@@ -150,7 +150,8 @@ export interface Investigation {
   planner?: 'model' | 'model+fallback' | 'fixed-order';
 }
 
-export type ReportStatus = 'auto' | 'needs_review' | 'confirmed_scam' | 'confirmed_safe';
+/** 'watching': a lone "can't tell" kept in the queue without an analyst alert (yet). */
+export type ReportStatus = 'auto' | 'watching' | 'needs_review' | 'confirmed_scam' | 'confirmed_safe';
 
 /** Stored report. Contains no reporter identity. */
 export interface Report {

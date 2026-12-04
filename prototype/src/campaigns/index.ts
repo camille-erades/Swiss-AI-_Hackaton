@@ -11,8 +11,9 @@
 //             Online, the text part is max(content-word similarity, semantic similarity) where the semantic
 //             similarity (engine/llmSemantic.ts: embeddings of text + English LLM fingerprint) also links
 //             DE/FR/IT/EN variants; it never links a "legit" report with a non-legit one. Offline it is 0.
-//   novelty:  alert 'new_type' when the report matches no known type, starts a NEW campaign and the
-//             verdict is 'uncertain'; alert 'burst' when an untyped campaign reaches BURST_SIZE
+//   novelty:  alert 'new_type' when an untyped campaign with a "can't tell" report reaches
+//             NEW_TYPE_MIN_REPORTS (2) non-legit reports; a lone "can't tell" is
+//             only watched (report status 'watching'), not alerted; alert 'burst' when an untyped campaign reaches BURST_SIZE
 //             non-legit reports. At most one open alert per campaign.
 import type { Alert, Campaign, Report, VerdictLabel } from '../types.ts';
 import type { Store } from '../store.ts';
@@ -36,12 +37,16 @@ export interface CampaignEngine {
 export interface DefaultCampaignOptions {
   joinThreshold?: number;
   burstSize?: number;
+  /** Non-legit reports needed before an unclear campaign raises a 'new_type' alert (default 2). */
+  newTypeMinReports?: number;
   /** Semantic profiles written by the engine (online). Default: the process-wide index; pass `null` to disable. */
   semantic?: SemanticIndex | null;
 }
 
 export const JOIN_THRESHOLD = 0.3;
 export const BURST_SIZE = 3;
+/** A "can't tell" campaign alerts the analyst ('new_type') only once it has this many non-legit reports. */
+export const NEW_TYPE_MIN_REPORTS = 2;
 
 const NEUTRAL_SIGNALS = new Set(['no_links', 'no_sensitive_request', 'unknown_sender', 'no_brand_claim', 'insufficient_context']);
 
@@ -98,6 +103,7 @@ function refreshStats(c: Campaign, store: Store): void {
 export function createDefaultCampaignEngine(opts: DefaultCampaignOptions = {}): CampaignEngine {
   const joinThreshold = opts.joinThreshold ?? JOIN_THRESHOLD;
   const burstSize = opts.burstSize ?? BURST_SIZE;
+  const newTypeMin = opts.newTypeMinReports ?? NEW_TYPE_MIN_REPORTS;
   const semantic = opts.semantic === null ? undefined : (opts.semantic ?? defaultSemanticIndex);
 
   return {
@@ -153,7 +159,9 @@ export function createDefaultCampaignEngine(opts: DefaultCampaignOptions = {}): 
       const hasOpenAlert = Object.values(store.data.alerts).some((a) => a.campaign_id === campaign.id && a.status === 'open');
       if (!known && !hasOpenAlert && campaign.status === 'open') {
         const nonLegit = campaign.verdict_counts.scam + campaign.verdict_counts.uncertain;
-        if (created && report.verdict.verdict === 'uncertain') {
+        // A lone "can't tell" is only watched (no alert): an analyst is called once a similar report joins it.
+        const unclear = campaign.report_ids.some((id) => store.data.reports[id]?.verdict.verdict === 'uncertain');
+        if (unclear && nonLegit >= newTypeMin && nonLegit < burstSize) {
           alert = {
             id: store.nextId('alr'),
             kind: 'new_type',
@@ -161,7 +169,7 @@ export function createDefaultCampaignEngine(opts: DefaultCampaignOptions = {}): 
             report_id: report.id,
             created_at: report.created_at,
             status: 'open',
-            reason_en: 'New pattern: matches no known scam type and no existing campaign, and the engine cannot tell. Please review.',
+            reason_en: `${nonLegit} similar reports that match no known scam type, and the engine cannot tell. Please review.`,
           };
         } else if (nonLegit >= burstSize) {
           alert = {
