@@ -214,6 +214,7 @@ function renderError(err) {
   let msg;
   if (err && err.status === 400) msg = 'Please paste a message, an e-mail or add a screenshot, then try again.';
   else if (err && err.status === 413) msg = 'The screenshot is too large (max 12 MB). Try a smaller one.';
+  else if (err && err.status === 429) msg = 'Too many checks from your connection in the last minute. Please wait a minute and try again.';
   else if (!health.reachable || (err && !err.status)) msg = 'No connection to TCS right now. Check your internet connection and try again.';
   else msg = 'Something went wrong on our side. Please try again in a moment.';
   card.append(el('p', '', msg));
