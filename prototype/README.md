@@ -57,6 +57,43 @@ a raw e-mail only the sender-side headers are kept.
 Types: [`src/types.ts`](src/types.ts). Verdict:
 `{verdict: "scam"|"legit"|"uncertain", confidence, reasons: [{signal, text_en, weight}], signals, campaign_id?, type_id?, type_name?, warning_text?, score}`.
 
+## Detection engine (how a verdict is made)
+
+1. **Parse**: plain text, pasted raw e-mail (From, Reply-To, Return-Path,
+   Authentication-Results, MIME parts, attachment names) or HTML (link text vs real target).
+2. **Signals** (`src/engine/signals.ts` lists all, with weight and English reason):
+   sender (brand in name vs domain / number / handle from `data/synthetic/brands.json`,
+   SPF/DKIM/DMARC, Reply-To, free mailboxes, look-alike letters, invisible characters),
+   links (shorteners, free hosting, IP, punycode, brand in a foreign domain, fake ".ch.",
+   text vs target, risky TLDs, random-looking domains), wording in DE/FR/IT/EN (urgency,
+   threats, card / login / SMS-code / personal-data requests, payment via link, prizes,
+   refunds, fines, invoices, …), attachments (HTML, archives, double endings).
+3. **Optional LLM** wording check (OpenAI-compatible endpoint) adds signals at 0.75× weight;
+   the offline rules always run, so the app works without a key.
+4. **Known types** added by the analyst: matched by similarity to reported examples,
+   keywords and distinctive signals (`src/engine/knownTypes.ts`).
+5. **Verdict**: score = sum of signal weights. Known type → scam; score ≥ 3 → scam;
+   score ≤ 0.5 *and* a verified official sender → legit; everything else → "can't tell".
+
+## Evaluation (offline, no LLM)
+
+`npm run eval` → [`eval/RESULTS.md`](eval/RESULTS.md). Rules were tuned on `train` only.
+
+| split | n | accuracy | scam recall | false alarms on legit | "can't tell" set |
+|---|---:|---:|---:|---:|---:|
+| train | 190 | 100 % | 100 % | 0 % | 100 % |
+| dev (new waves of known families) | 100 | 98 % | 96.7 % | 0 % | 100 % |
+| heldout_unseen (4 never-seen families) | 32 | 62.5 % | 62.5 % (other 37.5 % → "can't tell", none → legit) | n/a | n/a |
+
+## Stubbed / not connected yet
+
+- **OCR**: screenshots are accepted (multipart, JSON base64 or raw `image/*`) and answer
+  "OCR not connected yet" (`OcrProvider` in `src/engine/providers.ts`).
+- **Link sandbox / domain age** (workstream E): `LinkReputationProvider`, default off.
+  Links are never fetched by the app.
+- **Campaign grouping** (workstream C): default text-similarity implementation behind
+  `CampaignEngine` in `src/campaigns/`; replace freely.
+
 ## Layout
 
 | Path | What |
