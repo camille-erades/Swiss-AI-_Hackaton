@@ -24,12 +24,24 @@ export const PRESSURE = new Set([
   'call_emergency_caller_id',
 ]);
 
+/** Signals that pick the "police never collect money" whisper instead of the general alarm. */
+export const HANDOVER = new Set(['fake_authority_money', 'call_cash_handover']);
+
+/** UI string keys of the four levels (call-i18n.js). */
+export const LEVEL_KEYS = ['level0', 'level1', 'level2', 'level3'];
+
+/**
+ * Spoken level-2 whispers: at most 3 per call, at least 8 s after the last spoken one. A whisper shown as a card
+ * only does not count, and reaching the alarm (level 3) is never held back.
+ */
 export const MAX_WHISPERS = 3;
 export const WHISPER_GAP_MS = 8000;
 
+const signalsOf = (v) => (Array.isArray(v?.signals) ? v.signals : []);
+
 /** Level of one verdict on its own (0..3), before the latch. */
 export function rawLevel(v) {
-  const signals = Array.isArray(v?.signals) ? v.signals : [];
+  const signals = signalsOf(v);
   const score = Number(v?.score) || 0;
   const scam = v?.verdict === 'scam';
   if (scam && signals.some((s) => CRITICAL.has(s) || s === 'known_type_match')) return 3;
@@ -39,44 +51,74 @@ export function rawLevel(v) {
   return 0;
 }
 
-/** Fresh state for one call (one playback). */
-export function initialState() {
-  return { level: 0, seenReasons: [], whispers: 0, lastWhisperMs: -Infinity };
+/** Whisper class when the level rises to `level` (null below 2). */
+export function whisperClassFor(level, signals) {
+  if (level >= 3) return (signals || []).some((s) => HANDOVER.has(s)) ? 'handover' : 'alarm';
+  if (level === 2) return 'pressure';
+  return null;
 }
 
 /**
- * Feed one verdict (the check after a caller turn) into the call state.
- * Returns the new state, the latched level, whether it rose, the reasons not seen before in this call
- * and the whisper class to play now ('pressure' | 'handover' | 'alarm' | null).
+ * Fresh state for one call (one playback). `playId` grows with every (re)start of the panel, so late answers
+ * of an earlier playback are dropped (see accepts()).
  */
-export function step(state, verdict, nowMs) {
-  const prev = state ?? initialState();
-  const raw = rawLevel(verdict);
-  const level = Math.max(prev.level, raw);
-  const raised = level > prev.level;
-  const reasons = Array.isArray(verdict?.reasons) ? verdict.reasons : [];
-  const seen = new Set(prev.seenReasons);
-  const newReasons = reasons.filter((r) => r && r.signal && (Number(r.weight) || 0) > 0 && !seen.has(r.signal));
-  for (const r of newReasons) seen.add(r.signal);
+export function initialState(playId = 0) {
+  return { playId, level: 0, lastTurn: -1, seenReasons: [], reasons: [], whispers: 0, lastWhisperMs: -Infinity, whisperClass: null };
+}
 
-  let whisperClass = null;
-  // Spacing (8 s) and the cap (3) hold back level-2 whispers only: reaching the alarm (level 3) always whispers,
-  // even a few seconds after the level-2 card (stage cut: level 2 at 14 s, level 3 at 19.5 s).
+/** True if an answer tagged {playId, turn} belongs to this playback and is newer than the last one applied. */
+export function accepts(state, tag) {
+  return Boolean(state && tag) && tag.playId === state.playId && tag.turn > state.lastTurn;
+}
+
+/** Risk reasons worth showing under "What we heard": positive weight, not marked as not decisive. */
+export function riskReasons(v) {
+  const reasons = Array.isArray(v?.reasons) ? v.reasons : [];
+  return reasons.filter((r) => r && r.signal && (Number(r.weight) || 0) > 0 && r.decisive !== false);
+}
+
+/**
+ * Feed one verdict (the check after a caller turn) into the call state. The old state is not changed.
+ * Returns:
+ * - state: the new state
+ * - level: latched level (max of before and this verdict); raised: it went up
+ * - newReasons: risk reasons whose signal was not shown before in this call
+ * - whisperClass: on a rise to 2 or 3, the whisper for the card ('pressure' | 'handover' | 'alarm'), else null
+ * - speak: the whisper may also be spoken now. Reaching the alarm (level 3) always may; a level-2 whisper only
+ *   while fewer than 3 were spoken and the last one is at least 8 s ago (stage cut: level 2 at 14 s, level 3 at
+ *   19.5 s). The page speaks only inside a whisper slot of the timeline and then calls markSpoken().
+ * `turn` (optional) records which caller turn this answer belongs to.
+ */
+export function step(state, verdict, nowMs, turn) {
+  const prev = state ?? initialState();
+  const level = Math.max(prev.level, rawLevel(verdict));
+  const raised = level > prev.level;
+  const risk = riskReasons(verdict);
+  const newReasons = risk.filter((r) => !prev.seenReasons.includes(r.signal));
+  const whisperClass = raised ? whisperClassFor(level, signalsOf(verdict)) : null;
   const spaced = prev.whispers < MAX_WHISPERS && nowMs - prev.lastWhisperMs >= WHISPER_GAP_MS;
-  if (raised && (level === 3 || (level === 2 && spaced))) {
-    if (level === 2) whisperClass = 'pressure';
-    else {
-      const signals = Array.isArray(verdict?.signals) ? verdict.signals : [];
-      whisperClass = signals.includes('fake_authority_money') || signals.includes('call_cash_handover') ? 'handover' : 'alarm';
-    }
-  }
+  const speak = Boolean(whisperClass) && (level === 3 || spaced);
   const next = {
+    ...prev,
     level,
-    seenReasons: [...seen],
-    whispers: prev.whispers + (whisperClass ? 1 : 0),
-    lastWhisperMs: whisperClass ? nowMs : prev.lastWhisperMs,
+    lastTurn: turn === undefined ? prev.lastTurn : Math.max(prev.lastTurn, turn),
+    seenReasons: [...prev.seenReasons, ...newReasons.map((r) => r.signal)],
+    reasons: mergeReasons(prev.reasons, risk),
+    whisperClass: whisperClass ?? prev.whisperClass,
   };
-  return { state: next, level, raised, newReasons, whisperClass };
+  return { state: next, level, raised, newReasons, whisperClass, speak };
+}
+
+/** Reasons seen so far in this call, in order of first appearance, each with its newest wording. */
+function mergeReasons(old, fresh) {
+  const out = old.map((r) => fresh.find((f) => f.signal === r.signal) ?? r);
+  for (const f of fresh) if (!out.some((r) => r.signal === f.signal)) out.push(f);
+  return out;
+}
+
+/** Records a whisper spoken at nowMs (counts towards the maximum and the spacing). */
+export function markSpoken(state, nowMs) {
+  return { ...state, whispers: state.whispers + 1, lastWhisperMs: nowMs };
 }
 
 /** All caller turns up to and including turn `i` (timeline index), joined by "\n": the text sent to the check. */
@@ -88,22 +130,54 @@ export function callerTextUpTo(timeline, turnIndex) {
     .join('\n');
 }
 
-/** The part of `text` revealed at time `tMs` of a turn that runs from `startMs` to `endMs` (word by word). */
+/**
+ * The part of `text` revealed at time `tMs` of a turn that runs from `startMs` to `endMs`, word by word.
+ * Progress is by characters (long words take longer); a word appears once speech reaches its middle.
+ */
 export function revealText(text, startMs, endMs, tMs) {
   const s = String(text ?? '');
   if (tMs <= startMs) return '';
   if (tMs >= endMs || endMs <= startMs) return s;
-  const words = s.split(/(\s+)/);
-  const count = words.filter((w) => w.trim()).length;
-  const show = Math.ceil(((tMs - startMs) / (endMs - startMs)) * count);
-  let n = 0;
-  let out = '';
-  for (const w of words) {
-    if (w.trim()) {
-      if (n >= show) break;
-      n++;
-    }
-    out += w;
+  const target = ((tMs - startMs) / (endMs - startMs)) * s.length;
+  let cut = 0;
+  for (const m of s.matchAll(/\S+/g)) {
+    if (m.index + m[0].length / 2 <= target) cut = m.index + m[0].length;
+    else break;
   }
-  return out.trimEnd();
+  return s.slice(0, cut);
+}
+
+/** The whisper slot right after turn `turnIndex`, if the timeline has one. */
+export function slotAfter(timeline, turnIndex) {
+  return (Array.isArray(timeline?.whisper_slots) ? timeline.whisper_slots : []).find((s) => s.after_turn === turnIndex) || null;
+}
+
+/** Body of POST /api/reports: a private check per caller turn, or (share = true) the one shared report. */
+export function checkBody(timeline, turnIndex, share) {
+  return {
+    channel: 'call',
+    text: callerTextUpTo(timeline, turnIndex),
+    sender: { name: timeline?.caller?.claimed || '', handle_or_number: timeline?.caller?.number || '' },
+    share_with_tcs: share === true,
+  };
+}
+
+/** Index (`i`) of the last caller turn, or -1. */
+export function lastCallerTurn(timeline) {
+  let last = -1;
+  for (const t of timeline?.turns || []) if (t.speaker === 'caller' && t.i > last) last = t.i;
+  return last;
+}
+
+/** Call length in ms: the declared duration, else the end of the last turn. */
+export function callDuration(timeline) {
+  const ends = (timeline?.turns || []).map((t) => Number(t.end_ms) || 0);
+  return Math.max(Number(timeline?.duration_ms) || 0, ...ends, 0);
+}
+
+/** Which call the entry card offers first: the call in the page language if there is one, else English. */
+export function defaultCall(lang, available) {
+  const want = `fake-police.${lang}.stage`;
+  if (available.includes(want)) return want;
+  return available.includes('fake-police.en.stage') ? 'fake-police.en.stage' : available[0];
 }
