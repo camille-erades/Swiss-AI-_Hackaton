@@ -33,7 +33,7 @@ function isFail(v?: string): boolean {
   return Boolean(v && FAIL.has(v.toLowerCase()));
 }
 
-const ROLE_WORDS = /\b(service|support|team|info|kunden|client|cliente|kundendienst|buchhaltung|accounts?|billing|rechnung|factur|fattur|security|sicherheit|securite|sicurezza|admin|office|cloud|kredit|credit|mail|noreply|no-reply|abo|abonnement|versicherung|assurance|assicurazion|patrouille|pannenhilfe|depannage|soccorso|camping|reservation|booking)\w*/;
+const ROLE_WORDS = /\b(service|support|team|kunden|client|cliente|kundendienst|buchhaltung|accounts?|billing|rechnung|factur|fattur|security|sicherheit|securite|sicurezza|admin|office|cloud|kredit|credit|noreply|no-reply|abo|abonnement|versicherung|assurance|assicurazion|patrouille|pannenhilfe|depannage|soccorso|camping|reservation|booking)\w*/;
 
 export function senderChecks(p: ParsedMessage, db: BrandDb): { hits: Hit[]; facts: SenderFacts } {
   const hits: Hit[] = [];
@@ -67,8 +67,11 @@ export function senderChecks(p: ParsedMessage, db: BrandDb): { hits: Hit[]; fact
         hits.push({ signal: 'auth_aligned' });
       }
     } else if (authFail) {
-      const failed = Object.entries(p.auth).filter(([, v]) => isFail(v)).map(([k]) => k.toUpperCase());
-      hits.push({ signal: 'auth_fail', detail: failed.join(', ') });
+      const failedEntries = Object.entries(p.auth).filter(([, v]) => isFail(v));
+      const failed = failedEntries.map(([k, v]) => `${k.toUpperCase()} ${v}`);
+      // A lone SPF "softfail" is weaker evidence than a hard fail.
+      const onlySoft = failedEntries.every(([, v]) => v === 'softfail');
+      hits.push({ signal: 'auth_fail', detail: failed.join(', '), weight: onlySoft ? 0.5 : undefined });
     }
 
     const freemail = isFreemail(db, dom);

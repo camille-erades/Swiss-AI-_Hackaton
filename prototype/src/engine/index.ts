@@ -91,9 +91,19 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
 
   if (hasZeroWidth(`${parsed.from_name} ${parsed.subject} ${parsed.body}`)) hits.push({ signal: 'zero_width_chars' });
 
-  const linksOfficialOrNone = parsed.links.every((l) => officialBrandOfHost(db, l.host));
+  const unofficialLinks = parsed.links.filter((l) => !officialBrandOfHost(db, l.host));
+  const linksOfficialOrNone = unofficialLinks.length === 0;
+
+  // SMS sender ids, numbers and display names can be spoofed: an "official" chat/SMS sender
+  // that links outside the official domains loses its benign evidence.
+  if (!parsed.from_address && sender.facts.officialSender && unofficialLinks.length) {
+    for (let i = hits.length - 1; i >= 0; i--) if (hits[i].signal === 'official_number' || hits[i].signal === 'official_handle') hits.splice(i, 1);
+    hits.push({ signal: 'official_sender_unofficial_link', detail: unofficialLinks[0].host });
+    sender.facts.officialSender = undefined;
+  }
+
   const now = ctx.now ?? (parsed.received_at ? new Date(parsed.received_at) : new Date());
-  const ruleHits = contentChecks(parsed, { linksOfficialOrNone, now });
+  const ruleHits = contentChecks(parsed, { linksOfficialOrNone, hasUnofficialLink: !linksOfficialOrNone, now });
   hits.push(...ruleHits);
 
   // LLM wording check (optional). Rule hits always stay; the LLM can add signals.

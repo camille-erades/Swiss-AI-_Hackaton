@@ -112,9 +112,13 @@ export function splitSentences(s: string): string[] {
   return s.split(/(?<=[.!?:])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
 }
 
+const PAY_VERB = /\b(pay|payment|settle|pay now|zahlen|bezahlen|begleichen|zahlung|einzahlen|payer|paiement|reglez|regler|acquitter|paga|pagare|paghi|pagamento|saldare|salda)\b/;
+
 export interface ContentOptions {
   /** True when every link is on an official domain (or there are no links). */
   linksOfficialOrNone: boolean;
+  /** True when at least one link is NOT on an official domain. */
+  hasUnofficialLink?: boolean;
   /** Reference date for "expired offer" (message received date or now). */
   now?: Date;
 }
@@ -156,7 +160,12 @@ export function contentChecks(p: ParsedMessage, opts: ContentOptions): Hit[] {
   if (anyMatch(INVEST, full)) add('guaranteed_return');
 
   const firstLine = normalizeForMatch(p.body_clean.trim().split(/\n/)[0] ?? '').trim();
-  if (GENERIC_GREETING.test(firstLine)) add('generic_greeting');
+  const wordCount = full.split(/\s+/).length;
+  // A bare "Hi," in a two-line chat is normal; in a longer formal message it replaces your name.
+  if (GENERIC_GREETING.test(firstLine) && (wordCount > 25 || !/^(hi|hello|hallo|bonjour|salve|buongiorno|guten tag)\b/.test(firstLine))) add('generic_greeting');
+
+  // Payment demanded through a link that is not on an official domain.
+  if (opts.hasUnofficialLink && amounts.length && positive.some((s) => PAY_VERB.test(s))) add('payment_request_link');
 
   if (positive.some((s) => BOOKING.test(s) && VERIFY.test(s))) add('unexpected_booking');
   if (INVOICE.test(full) && (INVOICE_ATTACHED.test(full) || p.attachments.length > 0)) add('unexpected_invoice');
@@ -183,7 +192,7 @@ export function contentChecks(p: ParsedMessage, opts: ContentOptions): Hit[] {
 
   // Benign wording
   if (NEVER_ASK.test(full) || (opts.linksOfficialOrNone && OWN_APP.test(full))) add('points_to_official_app');
-  const requests = ['payment_card_request', 'credential_request', 'verification_code_request', 'small_fee_request', 'personal_data_request', 'advance_fee_reply'];
+  const requests = ['payment_card_request', 'payment_request_link','credential_request', 'verification_code_request', 'small_fee_request', 'personal_data_request', 'advance_fee_reply'];
   if (!hits.some((h) => requests.includes(h.signal))) add('no_sensitive_request');
   return hits;
 }

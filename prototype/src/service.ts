@@ -90,6 +90,12 @@ export function createService(deps: ServiceDeps) {
       const t = store.data.types[campaign.type_id];
       if (t) applyType(report.verdict, t, 'Grouped with a campaign that TCS has identified as this scam type.');
     }
+    // The loop keeps learning: a recognised variant becomes an example of its type.
+    if (report.verdict.type_id) {
+      const t = store.data.types[report.verdict.type_id];
+      const example = `${report.subject}\n${report.text}`.trim();
+      if (t && example && t.examples.length < 100 && !t.examples.includes(example)) t.examples.push(example);
+    }
     if (campaign.status === 'certified_scam') report.status = 'confirmed_scam';
     const openAlert = alert ?? Object.values(store.data.alerts).find((a) => a.campaign_id === campaign.id && a.status === 'open');
     if (report.verdict.verdict === 'uncertain' || openAlert) {

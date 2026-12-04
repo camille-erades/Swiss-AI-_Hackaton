@@ -6,13 +6,14 @@
 //
 // Default behaviour:
 //   grouping: a report joins the most similar open campaign if similarity >= JOIN_THRESHOLD.
-//             similarity = 0.55 * text (char-trigram Dice) + 0.25 * signal Jaccard + 0.20 * link-host overlap
+//             similarity = content-word Jaccard (stop words removed) + 0.1 * signal Jaccard + 0.15 * link-host overlap
+//             (on train: other-family pairs p99 = 0.13 content-word similarity, same family+language median 0.57)
 //   novelty:  alert 'new_type' when the report matches no known type, starts a NEW campaign and the
 //             verdict is 'uncertain'; alert 'burst' when an untyped campaign reaches BURST_SIZE
 //             non-legit reports. At most one open alert per campaign.
 import type { Alert, Campaign, Report, VerdictLabel } from '../types.ts';
 import type { Store } from '../store.ts';
-import { jaccard, textSimilarity } from '../engine/text.ts';
+import { jaccard, tokenSimilarity } from '../engine/text.ts';
 
 export interface AssignResult {
   campaign: Campaign;
@@ -32,7 +33,7 @@ export interface DefaultCampaignOptions {
   burstSize?: number;
 }
 
-export const JOIN_THRESHOLD = 0.42;
+export const JOIN_THRESHOLD = 0.3;
 export const BURST_SIZE = 3;
 
 const NEUTRAL_SIGNALS = new Set(['no_links', 'no_sensitive_request', 'unknown_sender', 'no_brand_claim', 'insufficient_context']);
@@ -50,12 +51,12 @@ function fullText(r: Report): string {
 }
 
 export function reportSimilarity(a: Report, b: Report): number {
-  const text = textSimilarity(fullText(a), fullText(b));
+  const text = tokenSimilarity(fullText(a), fullText(b));
   const sig = jaccard(signalSet(a), signalSet(b));
   const ha = hostSet(a);
   const hb = hostSet(b);
   const host = ha.size && hb.size ? jaccard(ha, hb) : 0;
-  return 0.55 * text + 0.25 * sig + 0.2 * host;
+  return text + 0.1 * sig + 0.15 * host;
 }
 
 function label(r: Report): string {

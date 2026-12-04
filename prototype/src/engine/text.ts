@@ -87,6 +87,20 @@ export function textSimilarity(a: string, b: string): number {
   return (2 * inter) / (A.size + B.size);
 }
 
+// Very common words in DE/FR/IT/EN that say nothing about the topic.
+const STOP = new Set(
+  'the and for you your our are this that with have has will from not can all any was were been please here more than into out who what when which there their them they his her its about would could should hello dear thank thanks regards best kind der die das und ist sie ihr ihre ihren ihrem ihnen wir uns unser unsere ein eine einen einem einer mit von fur auf aus bei bis nach noch nur oder sich sind wird werden wurde nicht auch als wie was wenn dass zum zur dem den des bitte freundliche grusse guten tag hallo liebe lieber les des une est vous votre vos nous notre nos pour par avec dans sur pas qui que quoi sont ete etre avez avons aux ces cette son ses leur bonjour merci cordialement salutations madame monsieur gli della delle degli dei del alla alle allo per con una uno sono suo sua suoi sue nostro nostra nostri che non come anche dal dalla gentile cordiali saluti grazie buongiorno'.split(' '),
+);
+
+export function contentTokens(s: string): Set<string> {
+  return new Set(tokens(s).filter((t) => t.length >= 4 && !STOP.has(t)).map((t) => t.slice(0, 7)));
+}
+
+/** Jaccard over content words (stop words removed, crude 7-char stemming). Lower baseline than trigrams. */
+export function tokenSimilarity(a: string, b: string): number {
+  return jaccard(contentTokens(a), contentTokens(b));
+}
+
 export function countEmoji(s: string): number {
   const m = s.match(/\p{Extended_Pictographic}/gu);
   return m ? m.length : 0;
