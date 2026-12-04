@@ -10,7 +10,7 @@
 // Profiles live in a SemanticIndex keyed by the message text (subject + body), so the campaign engine
 // (synchronous) and type matching can look them up for any stored report or type example.
 import { createHash } from 'node:crypto';
-import { cacheKey, llmKeyFromEnv, memoryCache, postJsonWithRetry, usageOf, LlmError } from './llm.ts';
+import { cacheKey, llmKeyFromEnv, llmProtocolFromEnv, memoryCache, postJsonWithRetry, usageOf, LlmError } from './llm.ts';
 import type { LlmCache, TokenUsage } from './llm.ts';
 import { tokens } from './text.ts';
 
@@ -206,8 +206,10 @@ export function createOpenAiCompatibleEmbedder(cfg: EmbedderConfig): Embedder {
 const envEmbedders = new Map<string, Embedder>();
 
 export function embedderFromEnv(env: NodeJS.ProcessEnv = process.env, opts: Partial<EmbedderConfig> = {}): Embedder | undefined {
-  const apiKey = llmKeyFromEnv(env);
-  const base = env.EMBED_BASE_URL || env.LLM_BASE_URL;
+  // Optional EMBED_API_KEY_ENV: embeddings from another endpoint than the LLM, with their own key.
+  const apiKey = env.EMBED_API_KEY_ENV ? env[env.EMBED_API_KEY_ENV] || undefined : llmKeyFromEnv(env);
+  // A Gradio LLM endpoint (LLM_PROTOCOL=gradio) has no /embeddings: then only EMBED_BASE_URL counts.
+  const base = env.EMBED_BASE_URL || (llmProtocolFromEnv(env) === 'gradio' ? undefined : env.LLM_BASE_URL);
   if (!apiKey || !base || !env.EMBED_MODEL) return undefined;
   const memoKey = opts.cache || opts.fetchImpl ? undefined : cacheKey(base, env.EMBED_MODEL, apiKey);
   if (memoKey && envEmbedders.has(memoKey)) return envEmbedders.get(memoKey);

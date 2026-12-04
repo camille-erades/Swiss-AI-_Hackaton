@@ -42,6 +42,29 @@ the provider or model). If the endpoint fails or times out, that report falls ba
 offline rules (`wording_engine: "offline-rules (LLM failed: …)"`); after an HTTP 402 (no
 credit) the app stops calling the LLM until restart. Answers are cached in memory.
 
+**Apertus on a Hugging Face ZeroGPU Space (`LLM_PROTOCOL=gradio`).** Apertus, the Swiss
+open LLM, can run in our own Gradio Space ([`apertus-space/`](apertus-space/), serving
+`swiss-ai/Apertus-8B-Instruct-2509` on ZeroGPU). Its `/chat` API endpoint takes the chat
+messages and returns the answer; calls run on the ZeroGPU quota of the account whose
+Hugging Face token is sent:
+
+```sh
+# secrets.env: HF_TOKEN=hf_...   (a Hugging Face token)
+LLM_PROTOCOL=gradio
+LLM_BASE_URL=https://<user>-<space>.hf.space
+LLM_MODEL=swiss-ai/Apertus-8B-Instruct-2509   # only used as the cache key
+LLM_API_KEY_ENV=HF_TOKEN
+LLM_TIMEOUT_MS=60000                          # a cold Space needs longer for the first call
+```
+
+The wording check, the cache, the fallback to the offline rules and the simulator's
+online mode work the same way. A "GPU quota exceeded" answer is treated like HTTP 402
+(no more calls until restart). The Space has no embeddings or vision model, so
+`EMBED_MODEL` / `VISION_MODEL` then need their own `EMBED_BASE_URL` / `VISION_BASE_URL`
+(and `EMBED_API_KEY_ENV` / `VISION_API_KEY_ENV` = name of the variable holding that endpoint's key).
+Without an embedding model, campaigns across languages are grouped by the LLM's fingerprint
+words only, which is weaker (see `eval/RESULTS.md`, section Apertus).
+
 **Optional screenshot reading (OCR).** Add `VISION_MODEL=<a vision model id on the
 same endpoint>` to the env file. The base URL and key are reused from `LLM_*`.
 Optionally set `OCR_LOCAL=on` on a Mac to add the offline on-device reader, which

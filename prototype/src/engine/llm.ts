@@ -2,6 +2,9 @@
 // Any OpenAI-compatible chat endpoint via env (keep the env files outside the repo):
 //   LLM_BASE_URL, LLM_MODEL, LLM_API_KEY (or LLM_API_KEY_ENV = name of the variable holding the key),
 //   LLM_TIMEOUT_MS (default 15000), LLM_EXTRA_BODY (optional JSON merged into every request body)
+// Optional LLM_PROTOCOL=gradio: LLM_BASE_URL is then a Gradio app (e.g. a Hugging Face Space serving
+//   Apertus) with an API endpoint `/chat` (messages JSON, max_tokens, temperature → JSON string
+//   {"content", "usage"}), called via /gradio_api/call/chat; see gradioChatOnce below. Default: openai.
 // Without a key the engine uses the deterministic offline rules (content.ts) only.
 // Only message text is sent — never the reporter's identity, and links are replaced by their host.
 //
@@ -151,7 +154,8 @@ export function parseLlmJson(text: string): ParsedLlm | null {
   const opinion = op === 'scam' || op === 'legit' || op === 'uncertain' ? (op as Opinion) : undefined;
   const c = Number(o.confidence);
   const lang = typeof o.language === 'string' ? o.language.toLowerCase().slice(0, 5) : undefined;
-  const scamType = cleanModelText(o.scam_type, 60);
+  // Some models answer with a signal-style id ("verification_code_request"): keep it readable.
+  const scamType = cleanModelText(typeof o.scam_type === 'string' ? o.scam_type.replace(/_/g, ' ') : o.scam_type, 60);
   return {
     signals,
     reasons,
@@ -178,8 +182,8 @@ export class LlmError extends Error {
 
 /** HTTP 402: the endpoint has no credit left. All further calls in this process are skipped. */
 export class LlmCreditError extends LlmError {
-  constructor() {
-    super('LLM endpoint reports no credit (HTTP 402)', false, 402);
+  constructor(message = 'LLM endpoint reports no credit (HTTP 402)') {
+    super(message, false, 402);
   }
 }
 
@@ -230,6 +234,127 @@ export interface HttpJsonOptions {
   retryDelayMs?: number;
   /** Validates/transforms the response JSON; throw LlmError(retryable) to retry. */
   parse: (json: unknown) => unknown;
+  /** 'openai' (default): POST the body to `url`. 'gradio': see gradioChatOnce. */
+  protocol?: LlmProtocol;
+}
+
+// ---------- protocol ----------
+
+/** 'openai' = OpenAI-compatible /chat/completions (default); 'gradio' = Gradio app with a `/chat` API endpoint. */
+export type LlmProtocol = 'openai' | 'gradio';
+
+export function llmProtocolFromEnv(env: NodeJS.ProcessEnv = process.env): LlmProtocol {
+  return (env.LLM_PROTOCOL ?? '').trim().toLowerCase() === 'gradio' ? 'gradio' : 'openai';
+}
+
+export function chatUrl(baseUrl: string, protocol: LlmProtocol = 'openai'): string {
+  const base = baseUrl.replace(/\/+$/, '');
+  return protocol === 'gradio' ? `${base}/gradio_api/call/chat` : `${base}/chat/completions`;
+}
+
+/** fetch with error mapping: timeout/network → retryable; 402 → no credit (stops all calls); 429/5xx → retryable. */
+async function send(o: HttpJsonOptions, url: string, init: RequestInit): Promise<Response> {
+  let res: Response;
+  try {
+    res = await o.fetchImpl(url, init);
+  } catch (err) {
+    const name = (err as Error)?.name;
+    throw new LlmError(name === 'TimeoutError' || name === 'AbortError' ? 'LLM timeout' : 'LLM network error', true);
+  }
+  if (res.status === 402) {
+    creditExhausted = true;
+    throw new LlmCreditError();
+  }
+  if (!res.ok) throw new LlmError(`LLM HTTP ${res.status}`, res.status === 429 || res.status >= 500, res.status);
+  return res;
+}
+
+/** Server-sent events → [{event, data}]. */
+export function parseSse(text: string): Array<{ event: string; data: string }> {
+  const out: Array<{ event: string; data: string }> = [];
+  for (const block of text.split(/\r?\n\r?\n/)) {
+    let event = 'message';
+    const data: string[] = [];
+    for (const line of block.split(/\r?\n/)) {
+      if (line.startsWith('event:')) event = line.slice(6).trim();
+      else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
+    }
+    if (data.length || event !== 'message') out.push({ event, data: data.join('\n') });
+  }
+  return out;
+}
+
+/** GPU quota / credit messages of hosted Gradio apps: treated like HTTP 402 (stop calling). */
+const QUOTA_RE = /quota|exceeded your gpu|out of credit|no credit/i;
+
+/**
+ * One call of a Gradio `/chat` endpoint: POST {data: [messages JSON, max_tokens, temperature]} → {event_id},
+ * then GET <url>/<event_id> (SSE) until `complete`. Returns an OpenAI-shaped response so `parse` stays the same.
+ * The endpoint's answer is a JSON string {"content", "usage"} (plain text is accepted as the content).
+ */
+async function gradioChatOnce(o: HttpJsonOptions): Promise<unknown> {
+  const b = (o.body ?? {}) as { messages?: unknown; max_tokens?: unknown; temperature?: unknown };
+  const signal = AbortSignal.timeout(o.timeoutMs);
+  const auth = { authorization: `Bearer ${o.apiKey}` };
+  const start = await send(o, o.url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...auth },
+    body: JSON.stringify({ data: [JSON.stringify(b.messages ?? []), Number(b.max_tokens ?? 400), Number(b.temperature ?? 0)] }),
+    signal,
+  });
+  let eventId: unknown;
+  try {
+    eventId = ((await start.json()) as { event_id?: unknown })?.event_id;
+  } catch {
+    throw new LlmError('LLM returned invalid JSON', true);
+  }
+  if (typeof eventId !== 'string' || !eventId) throw new LlmError('LLM returned no event id', true);
+  const res = await send(o, `${o.url}/${encodeURIComponent(eventId)}`, { headers: auth, signal });
+  let text: string;
+  try {
+    text = await res.text();
+  } catch (err) {
+    const name = (err as Error)?.name;
+    throw new LlmError(name === 'TimeoutError' || name === 'AbortError' ? 'LLM timeout' : 'LLM network error', true);
+  }
+  for (const ev of parseSse(text)) {
+    if (ev.event === 'error') {
+      let msg = '';
+      try {
+        const d = JSON.parse(ev.data);
+        msg = typeof d === 'string' ? d : d && typeof d === 'object' ? String((d as { message?: unknown }).message ?? JSON.stringify(d)) : '';
+      } catch {
+        msg = ev.data;
+      }
+      if (QUOTA_RE.test(msg)) {
+        creditExhausted = true;
+        throw new LlmCreditError('LLM endpoint reports no GPU quota / credit left');
+      }
+      throw new LlmError('LLM endpoint error', true);
+    }
+    if (ev.event === 'complete') {
+      let first: unknown;
+      try {
+        first = (JSON.parse(ev.data) as unknown[])?.[0];
+      } catch {
+        throw new LlmError('LLM returned invalid JSON', true);
+      }
+      if (typeof first !== 'string') throw new LlmError('LLM returned no text', true);
+      let content = first;
+      let usage: unknown;
+      try {
+        const r = JSON.parse(first) as { content?: unknown; usage?: unknown };
+        if (r && typeof r === 'object' && typeof r.content === 'string') {
+          content = r.content;
+          usage = r.usage;
+        }
+      } catch {
+        // plain-text answer
+      }
+      return { choices: [{ message: { content } }], usage };
+    }
+  }
+  throw new LlmError('LLM stream ended without a result', true);
 }
 
 /** POST JSON with timeout + retry. Never logs the key or the request body. */
@@ -240,28 +365,21 @@ export async function postJsonWithRetry<T>(o: HttpJsonOptions): Promise<T> {
     if (creditExhausted) throw new LlmCreditError();
     if (i > 0) await new Promise((r) => setTimeout(r, o.retryDelayMs ?? 500));
     try {
-      let res: Response;
-      try {
-        res = await o.fetchImpl(o.url, {
+      let json: unknown;
+      if (o.protocol === 'gradio') {
+        json = await gradioChatOnce(o);
+      } else {
+        const res = await send(o, o.url, {
           method: 'POST',
           headers: { 'content-type': 'application/json', authorization: `Bearer ${o.apiKey}` },
           body: JSON.stringify(o.body),
           signal: AbortSignal.timeout(o.timeoutMs),
         });
-      } catch (err) {
-        const name = (err as Error)?.name;
-        throw new LlmError(name === 'TimeoutError' || name === 'AbortError' ? 'LLM timeout' : 'LLM network error', true);
-      }
-      if (res.status === 402) {
-        creditExhausted = true;
-        throw new LlmCreditError();
-      }
-      if (!res.ok) throw new LlmError(`LLM HTTP ${res.status}`, res.status === 429 || res.status >= 500, res.status);
-      let json: unknown;
-      try {
-        json = await res.json();
-      } catch {
-        throw new LlmError('LLM returned invalid JSON', true);
+        try {
+          json = await res.json();
+        } catch {
+          throw new LlmError('LLM returned invalid JSON', true);
+        }
       }
       return o.parse(json) as T;
     } catch (err) {
@@ -288,6 +406,8 @@ export interface OpenAiCompatibleConfig {
   maxTokens?: number;
   /** Called with the token usage of every uncached call (eval cost report). */
   onUsage?: (u: TokenUsage) => void;
+  /** Default 'openai'. */
+  protocol?: LlmProtocol;
 }
 
 export interface TokenUsage {
@@ -314,8 +434,10 @@ export function createOpenAiCompatibleAnalyzer(cfg: OpenAiCompatibleConfig): Wor
       const key = cacheKey('chat', cfg.model, PROMPT_VERSION, user);
       const hit = cache.get(key) as CachedWording | undefined;
       if (hit) return { ...hit, engine: name, cached: true };
+      const protocol = cfg.protocol ?? 'openai';
       const parsed = await postJsonWithRetry<ParsedLlm>({
-        url: `${cfg.baseUrl.replace(/\/+$/, '')}/chat/completions`,
+        url: chatUrl(cfg.baseUrl, protocol),
+        protocol,
         apiKey: cfg.apiKey,
         timeoutMs: cfg.timeoutMs ?? 15000,
         fetchImpl: doFetch,
@@ -326,7 +448,8 @@ export function createOpenAiCompatibleAnalyzer(cfg: OpenAiCompatibleConfig): Wor
           model: cfg.model,
           temperature: 0,
           max_tokens: cfg.maxTokens ?? 400,
-          response_format: { type: 'json_object' },
+          // JSON mode where the endpoint has one; the Gradio endpoint relies on the prompt (and parseLlmJson).
+          ...(protocol === 'openai' ? { response_format: { type: 'json_object' } } : {}),
           messages: [
             { role: 'system', content: SYSTEM_PROMPT },
             { role: 'user', content: user },
@@ -385,7 +508,8 @@ const envAnalyzers = new Map<string, WordingAnalyzer>();
 export function analyzerFromEnv(env: NodeJS.ProcessEnv = process.env, opts: Partial<OpenAiCompatibleConfig> = {}): WordingAnalyzer | undefined {
   const apiKey = llmKeyFromEnv(env);
   if (!apiKey || !env.LLM_BASE_URL || !env.LLM_MODEL) return undefined;
-  const memoKey = opts.cache || opts.fetchImpl ? undefined : cacheKey(env.LLM_BASE_URL, env.LLM_MODEL, apiKey, env.LLM_EXTRA_BODY ?? '', env.LLM_TIMEOUT_MS ?? '');
+  const protocol = llmProtocolFromEnv(env);
+  const memoKey = opts.cache || opts.fetchImpl ? undefined : cacheKey(env.LLM_BASE_URL, env.LLM_MODEL, apiKey, env.LLM_EXTRA_BODY ?? '', env.LLM_TIMEOUT_MS ?? '', protocol);
   if (memoKey && envAnalyzers.has(memoKey)) return envAnalyzers.get(memoKey);
   const a = createOpenAiCompatibleAnalyzer({
     baseUrl: env.LLM_BASE_URL,
@@ -393,6 +517,7 @@ export function analyzerFromEnv(env: NodeJS.ProcessEnv = process.env, opts: Part
     model: env.LLM_MODEL,
     timeoutMs: Number(env.LLM_TIMEOUT_MS ?? 15000),
     extraBody: extraBodyFromEnv(env),
+    protocol,
     ...opts,
   });
   if (memoKey) envAnalyzers.set(memoKey, a);
