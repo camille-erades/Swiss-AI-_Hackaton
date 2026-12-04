@@ -1,3 +1,102 @@
+# TCS Scam Check — collective digital defence (prototype)
+
+**Members check a suspicious message in seconds; TCS only steps in when a new type of scam appears.**
+
+Swiss {ai} Weeks Lausanne Hackathon 2026 · TCS challenge "Building Switzerland's Collective Digital Defense"
+
+Team: Camille · Clement · Marcin · Serge
+
+## The problem
+
+Scams reach people by email, WhatsApp, SMS and social media. TCS members (1.6 million of them) need a quick way to check a suspicious message. Today TCS has no reporting channel for this (per the TCS expert), so every report, warning and lesson is lost.
+
+## How it works
+
+1. A member shares a message, email or screenshot (on a phone: Share, then "TCS Scam Check").
+2. Automatic checks run: sender checks, link checks (links are never opened on the device; a server-side sandbox is planned), a wording check by an open-weight LLM, and screenshot reading.
+3. The member gets a verdict: **likely scam**, **looks legitimate** or **can't tell**, with reasons in plain language.
+4. Reports are grouped into campaigns, across languages (DE/FR/IT/EN).
+5. A TCS analyst at the top of the chain is alerted only when a **new type** of scam appears, and adds the type once.
+6. The loop closes: reporters see "Confirmed by TCS", members get an early warning, and future variants are recognised automatically.
+
+```mermaid
+flowchart LR
+    A[Member shares message,<br/>email or screenshot] --> B[Automatic checks:<br/>sender, links, wording, screenshot]
+    B --> C{Verdict}
+    C --> D[Likely scam]
+    C --> E[Looks legitimate]
+    C --> F[Can't tell]
+    D --> G[Campaign grouping]
+    F --> G
+    G --> H{New type<br/>of scam?}
+    H -- yes --> I[TCS analyst alerted,<br/>adds the type once]
+    H -- no --> J[Recognised automatically]
+    I --> K[Reporters: Confirmed by TCS<br/>Members: early warning]
+    I --> J
+```
+
+## What makes it different
+
+- **Reacts to unseen attacks.** New scam types are caught by wording and behaviour signals, not only by lists of known scams.
+- **A human only for new types.** Everything else is automatic, so it scales to 1.6 million members.
+- **Explains uncertainty instead of guessing.** "Can't tell" is a valid answer, with reasons.
+- **Privacy by design.** The reporter's name and number are stripped, sharing is an explicit switch, and links are never opened on the device.
+
+## Try it
+
+Requirements: Node 24. No install, no dependencies.
+
+```sh
+cd prototype
+node src/server.ts
+```
+
+Then open:
+
+- http://localhost:3000/member.html (member)
+- http://localhost:3000/analyst.html (TCS analyst)
+- http://localhost:3000/demo-control.html (demo controls)
+
+It runs fully offline (rules only). For the optional AI wording check, start the server with one or more `--env-file` files kept outside the repo (see [prototype/README.md](prototype/README.md)).
+
+Tests: `node --test "test/**/*.test.ts"` (from `prototype/`).
+
+## Results so far
+
+Synthetic messages in four languages (details: [prototype/eval/RESULTS.md](prototype/eval/RESULTS.md)). "Held-out" means 4 scam families that were never seen while building the rules or the prompt.
+
+| Test set | Mode | Messages | Accuracy | False alarms on genuine messages |
+|---|---|---:|---:|---:|
+| New waves of known scams (dev) | offline rules | 100 | 98.0 % | 0.0 % |
+| New waves of known scams (dev) | with LLM | 100 | 100.0 % | 0.0 % |
+| Unseen attack types (held-out) | offline rules | 32 | 75.0 % | n/a (scams only) |
+| Unseen attack types (held-out) | with LLM | 32 | 87.5 % | n/a (scams only) |
+
+Every held-out scam was either caught or marked "can't tell". One held-out family was later helped by a rule fix, so its offline score is no longer a clean measurement (see RESULTS.md).
+
+Screenshot reading (15 synthetic screenshots, [prototype/eval/OCR-RESULTS.md](prototype/eval/OCR-RESULTS.md)): the message text is read almost perfectly (median character error 0.0 %), all visible links are found, and no scam screenshot was called legitimate. The verdict matches the expected one on 11 of 15 (13 of 15 when the same message is pasted as text).
+
+All test data is synthetic, inspired by statistics of real TCS samples. Real samples are never stored in this repository.
+
+## Repo map
+
+- `prototype/`: the app
+  - `src/`: server and detection engine
+  - `public/`: screens (member, analyst, demo controls)
+  - `test/`: automated tests
+  - `eval/`: evaluation scripts and results
+  - `data/synthetic/`: synthetic messages and screenshots
+- `docs/`: [PLAN.md](docs/PLAN.md), [DEMO.md](docs/DEMO.md), [synthetic-data.md](docs/synthetic-data.md)
+- `slides/`: slides from the TCS expert session
+
+## Status and limits
+
+- This is a prototype built during the hackathon, not a production system.
+- The link sandbox uses a free service in the prototype. In production TCS would run its own or license one.
+- Apertus, via the Public AI Inference Utility, is planned as the LLM.
+
+## Notes from the TCS expert session
+
 Which channel hurts members most: SMS, WhatsApp, email, calls?
 Mail (phishing) and whatsapp
 
