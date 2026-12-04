@@ -13,6 +13,7 @@ import type { Service, ServiceDeps } from './service.ts';
 import type { ReportInput } from './types.ts';
 import { parseMultipart } from './multipart.ts';
 import { llmMode } from './engine/llm.ts';
+import { simulatorRoutes } from './simulator/routes.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const PROTOTYPE_DIR = resolve(HERE, '..');
@@ -131,6 +132,8 @@ export function createApp(svc: Service): Server {
     ['POST', /^\/api\/campaigns\/([^/]+)\/certify$/, async (req, p) => [200, svc.certifyCampaign(p[0], await readJson(req))]],
     ['GET', /^\/api\/feed$/, async () => [200, svc.feed()]],
     ['GET', /^\/api\/stats$/, async () => [200, svc.counters()]],
+    // Attack simulator + demo reset (workstream F): POST /api/simulate, GET /api/simulate/status, POST /api/demo/reset
+    ...simulatorRoutes(svc),
   ];
 
   return createServer(async (req, res) => {
