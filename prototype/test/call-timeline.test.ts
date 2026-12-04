@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { layout, mixInto, normalise, trimSilence, samplesToMs, SAMPLE_RATE } from '../scripts/voice-call.ts';
+import { compressPauses, layout, mixInto, normalise, trimSilence, samplesToMs, SAMPLE_RATE } from '../scripts/voice-call.ts';
 import { startTestServer } from './helpers.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -49,7 +49,7 @@ for (const file of timelines) {
       assert.ok(existsSync(join(ROOT, 'public', t.whispers[cls].audio)), t.whispers[cls].audio);
     }
     for (const e of t.expect) assert.ok(ids.has(e.after_turn) && [0, 1, 2, 3].includes(e.level));
-    if (t.variant === 'stage') assert.ok(t.duration_ms <= 34000, `stage cut is ${t.duration_ms} ms`);
+    if (t.variant === 'stage') assert.ok(t.duration_ms <= 32000, `stage cut is ${t.duration_ms} ms`);
     // Generic metadata only.
     assert.deepEqual(Object.keys(t).filter((k) => /model|provider|engine/i.test(k)), []);
   });
@@ -82,6 +82,10 @@ test('mixing maths: layout, mixing, trimming, loudness', () => {
   padded.set(tone, SAMPLE_RATE / 2);
   const trimmed = trimSilence(padded);
   assert.ok(Math.abs(samplesToMs(trimmed.length) - 100 - 90) <= 20, `trimmed to ${samplesToMs(trimmed.length)} ms`);
+  const gappy = new Int16Array(SAMPLE_RATE * 2);
+  gappy.set(tone, 0);
+  gappy.set(tone, SAMPLE_RATE * 2 - tone.length);
+  assert.ok(Math.abs(samplesToMs(compressPauses(gappy, 280).length) - 480) <= 20, 'a long pause shrinks to 280 ms');
   const loud = normalise(tone, -20);
   const rms = Math.sqrt(loud.reduce((s, v) => s + v * v, 0) / loud.length);
   assert.ok(Math.abs(20 * Math.log10(rms / 32768) + 20) < 0.5);

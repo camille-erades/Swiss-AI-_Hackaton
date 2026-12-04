@@ -3,9 +3,9 @@
   "lang": "de",
   "variant": "full",
   "audio": "calls/fake-police.de.full.mp3",
-  "duration_ms": 94745,
+  "duration_ms": 86682,
   "transcript_source": "script",
-  "voices": "synthetic (local fallback voices)",
+  "voices": "synthetic (cloud voices)",
   "caller": {
     "number": "+41 58 000 00 17",
     "claimed": "Kantonspolizei Zürich"
@@ -25,7 +25,7 @@
       "kind": "announcement",
       "audience": "both",
       "start_ms": 2100,
-      "end_ms": 14840,
+      "end_ms": 12675,
       "text": "Grüezi. Dieser Anruf wird vom TCS Anrufschutz begleitet: Eine KI hört mit, um vor Betrug zu warnen. Es wird nichts aufgezeichnet. Wenn Sie das nicht möchten, sagen Sie es bitte jetzt.",
       "gloss_en": "Hello. This call is accompanied by TCS Call Guard: an AI is listening to warn about scams. Nothing is recorded. If you do not agree, please say so now."
     },
@@ -33,8 +33,8 @@
       "i": 2,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 16040,
-      "end_ms": 22900,
+      "start_ms": 13875,
+      "end_ms": 20984,
       "text": "Grüezi Frau Huber, hier spricht Wachtmeister Keller von der Kantonspolizei Zürich. Es geht um Ihre Sicherheit.",
       "gloss_en": "Hello Mrs Huber, this is Sergeant Keller of the Zurich cantonal police. It is about your safety."
     },
@@ -42,8 +42,8 @@
       "i": 3,
       "speaker": "member",
       "kind": "speech",
-      "start_ms": 23400,
-      "end_ms": 26330,
+      "start_ms": 21484,
+      "end_ms": 24124,
       "text": "Von der Polizei? Ist etwas passiert?",
       "gloss_en": "The police? Has something happened?"
     },
@@ -51,8 +51,8 @@
       "i": 4,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 26730,
-      "end_ms": 36440,
+      "start_ms": 24524,
+      "end_ms": 34423,
       "text": "Wir haben heute Nacht eine Einbrecherbande festgenommen. Bei den Tätern lag eine Liste mit Ihrem Namen und Ihrer Adresse. Ihr Erspartes ist auf der Bank nicht mehr sicher.",
       "gloss_en": "Last night we arrested a gang of burglars. They had a list with your name and address. Your savings are no longer safe at the bank."
     },
@@ -60,8 +60,8 @@
       "i": 5,
       "speaker": "member",
       "kind": "speech",
-      "start_ms": 36940,
-      "end_ms": 37980,
+      "start_ms": 34923,
+      "end_ms": 36753,
       "text": "Um Himmels willen.",
       "gloss_en": "Good heavens."
     },
@@ -69,8 +69,8 @@
       "i": 6,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 38380,
-      "end_ms": 51580,
+      "start_ms": 37153,
+      "end_ms": 49900,
       "text": "Schauen Sie auf Ihr Display: Dort steht die Nummer der Kantonspolizei. Wichtig: Sprechen Sie mit niemandem darüber, auch nicht mit Ihrer Bank. Ein Bankmitarbeiter gehört zur Bande. Und legen Sie bitte nicht auf.",
       "gloss_en": "Look at your display: it shows the number of the cantonal police. Important: do not talk to anyone about this, not even your bank. A bank employee is part of the gang. And please do not hang up."
     },
@@ -78,8 +78,8 @@
       "i": 7,
       "speaker": "member",
       "kind": "speech",
-      "start_ms": 59670,
-      "end_ms": 61950,
+      "start_ms": 56028,
+      "end_ms": 58168,
       "text": "Gut … und was soll ich jetzt tun?",
       "gloss_en": "All right … and what should I do now?"
     },
@@ -87,8 +87,8 @@
       "i": 8,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 62350,
-      "end_ms": 71670,
+      "start_ms": 58568,
+      "end_ms": 67755,
       "text": "Heben Sie heute noch Ihr Bargeld ab und legen Sie Schmuck und Wertsachen bereit. Ein Kollege in Zivil holt alles in einer Stunde bei Ihnen ab und bringt es in Sicherheit.",
       "gloss_en": "Withdraw your cash today and get your jewellery and valuables ready. A plain-clothes colleague will collect everything from you in an hour and take it to safety."
     },
@@ -96,8 +96,8 @@
       "i": 9,
       "speaker": "member",
       "kind": "speech",
-      "start_ms": 79820,
-      "end_ms": 90200,
+      "start_ms": 74055,
+      "end_ms": 82405,
       "text": "Moment. Mein Telefon warnt mich gerade. Die Polizei holt kein Geld ab. Ich lege jetzt auf und rufe selber die 117 an.",
       "gloss_en": "Wait. My phone is warning me. The police do not collect money. I am hanging up now and will call 117 myself."
     },
@@ -105,8 +105,8 @@
       "i": 10,
       "speaker": "caller",
       "kind": "speech",
-      "start_ms": 90450,
-      "end_ms": 92920,
+      "start_ms": 82655,
+      "end_ms": 84857,
       "text": "Frau Huber, warten Sie, legen Sie nicht auf —",
       "gloss_en": "Mrs Huber, wait, don't hang up —"
     }
@@ -115,85 +115,85 @@
     {
       "after_turn": 6,
       "class": "pressure",
-      "start_ms": 51730,
-      "max_ms": 7940
+      "start_ms": 50050,
+      "max_ms": 5978
     },
     {
       "after_turn": 8,
       "class": "handover",
-      "start_ms": 71820,
-      "max_ms": 8000
+      "start_ms": 67905,
+      "max_ms": 6150
     }
   ],
   "whispers": {
     "pressure": {
       "audio": "calls/whisper/pressure.de.mp3",
-      "duration_ms": 7290
+      "duration_ms": 5478
     },
     "handover": {
       "audio": "calls/whisper/handover.de.mp3",
-      "duration_ms": 7350
+      "duration_ms": 5130
     },
     "alarm": {
       "audio": "calls/whisper/alarm.de.mp3",
-      "duration_ms": 7010
+      "duration_ms": 5993
     }
   },
   "whispers_by_lang": {
     "de": {
       "pressure": {
         "audio": "calls/whisper/pressure.de.mp3",
-        "duration_ms": 7290
+        "duration_ms": 5478
       },
       "handover": {
         "audio": "calls/whisper/handover.de.mp3",
-        "duration_ms": 7350
+        "duration_ms": 5130
       },
       "alarm": {
         "audio": "calls/whisper/alarm.de.mp3",
-        "duration_ms": 7010
+        "duration_ms": 5993
       }
     },
     "fr": {
       "pressure": {
         "audio": "calls/whisper/pressure.fr.mp3",
-        "duration_ms": 7130
+        "duration_ms": 5386
       },
       "handover": {
         "audio": "calls/whisper/handover.fr.mp3",
-        "duration_ms": 8490
+        "duration_ms": 6432
       },
       "alarm": {
         "audio": "calls/whisper/alarm.fr.mp3",
-        "duration_ms": 7140
+        "duration_ms": 5287
       }
     },
     "it": {
       "pressure": {
         "audio": "calls/whisper/pressure.it.mp3",
-        "duration_ms": 6620
+        "duration_ms": 6176
       },
       "handover": {
         "audio": "calls/whisper/handover.it.mp3",
-        "duration_ms": 7760
+        "duration_ms": 7122
       },
       "alarm": {
         "audio": "calls/whisper/alarm.it.mp3",
-        "duration_ms": 6760
+        "duration_ms": 5978
       }
     },
     "en": {
       "pressure": {
         "audio": "calls/whisper/pressure.en.mp3",
-        "duration_ms": 6330
+        "duration_ms": 6573
       },
       "handover": {
         "audio": "calls/whisper/handover.en.mp3",
-        "duration_ms": 7030
+        "duration_ms": 7180
       },
       "alarm": {
         "audio": "calls/whisper/alarm.en.mp3",
-        "duration_ms": 6250
+        "duration_ms": 5995
       }
     }
   },
