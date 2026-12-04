@@ -32,6 +32,15 @@ TCS challenge "Building Switzerland's Collective Digital Defense". A member shar
 | Presentation & pitch | Serge |
 | Deadline | Midnight Fri 4 Dec: code complete and working demo. Slides and pitch: Sat morning (Serge), ready for the 09:00 pitch briefing. Code freeze/submission Sat 5 Dec 14:00, pitch 16:15. |
 
+## 3a. Git workflow (agreed)
+
+- Everyone works on short-lived branches named `<name>/<topic>` (e.g. `camille/member-ui`, `clement/analyst`, `engine/link-signals`).
+- Merge into `main` only via pull request; small PRs, at least every 1–2 hours; `main` must always run (`npm test` passes).
+- Before opening a PR: `git fetch origin` and `git rebase origin/main`.
+- Each person owns their folders; a PR touching only your own folders can be merged by you once tests pass.
+- Shared files (`prototype/src/types.ts`, `package.json`, server routes, shared parts of `prototype/public/`) change only via a small PR approved by one teammate, announced in the team chat.
+- Never force-push to `main`; never commit keys, `.env` files or real TCS samples.
+
 ## 4. Team & roles
 
 | Person | Workstream | Contact on site |
@@ -115,5 +124,5 @@ TCS challenge "Building Switzerland's Collective Digital Defense". A member shar
 - [ ] Which LLM until Apertus, and who holds the key? Answer: _
 - [ ] Where does the demo run on Saturday (which laptop / hosting so the jury can open it)? Answer: _
 - [ ] How is the analyst alerted (in-app banner only)? Answer: _
-- [ ] Work on main with small commits, or short branches? Answer: _
+- [x] Work on main with small commits, or short branches? Answer: branches + PRs.
 - [x] Is "midnight" code-complete only, or also slides ready? Answer: code and working demo; slides on Saturday morning.
