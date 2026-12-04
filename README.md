@@ -41,7 +41,7 @@ flowchart LR
 - **A human only for new types.** Everything else is automatic, so it scales to 1.6 million members.
 - **Explains uncertainty instead of guessing.** "Can't tell" is a valid answer, with reasons.
 - **An agent for the unclear cases.** A bounded investigator agent handles the unclear cases, with a visible trace (`INVESTIGATOR=on`).
-- **Privacy by design.** We don't ask who the reporter is: no account, no cookie, no IP log. Sharing is an explicit switch; with it off, nothing is stored. A shared message is kept as pasted (masking before storage is a next step). Links are never opened.
+- **Privacy by design.** We don't ask who the reporter is: no account, no cookie, no IP log. Sharing is an explicit switch; with it off, nothing is stored. Personal details in a message (names, IBAN, phone, address, plate, member number) are masked before it is stored or sent to a model, and shared reports are deleted after 30 days (`RETENTION_DAYS`). Links are never opened.
 
 ## Try it
 
