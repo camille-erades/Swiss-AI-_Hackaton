@@ -21,6 +21,19 @@ li{margin:.6vh 0}
 .cols ul{font-size:clamp(16px,1.9vw,28px)}
 .tag{display:inline-block;background:#d92d20;color:#fff;border-radius:8px;padding:.3vh .8vw;font-size:clamp(14px,1.5vw,22px);margin-bottom:2vh;width:fit-content}
 #c{position:fixed;right:20px;bottom:14px;font-size:16px;color:#6b7280}
+@page{size:1280px 720px;margin:0}
+@media print{
+html,body{height:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.slide,.slide.on{display:flex;width:1280px;height:720px;padding:36px 90px;break-after:page;page-break-after:always;overflow:hidden}
+.slide:last-of-type{break-after:auto;page-break-after:auto}
+#c{display:none}
+h2{margin:0 0 24px}
+.flow{flex-wrap:nowrap;gap:12px}
+.box{min-width:0;padding:16px 14px;font-size:19px}
+.arrow{font-size:30px}
+.cols{gap:24px}
+.cols>div{padding:16px 20px}
+}
 </style></head><body>
 
 <section class="slide on">
