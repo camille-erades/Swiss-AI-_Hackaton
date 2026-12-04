@@ -9,6 +9,7 @@ import {
   brandsMentioned,
   domainMatches,
   isFreemail,
+  countryCallingCode,
   isPhoneNumber,
   normalizeNumber,
   officialBrandOfHandle,
@@ -127,7 +128,7 @@ export function senderChecks(p: ParsedMessage, db: BrandDb): { hits: Hit[]; fact
         hits.push({ signal: 'official_number', detail: handle });
       } else {
         if (facts.claimedBrand) hits.push({ signal: 'unofficial_number', detail: handle });
-        if (nn.startsWith('+') && !nn.startsWith('+41') && !nn.startsWith('+423')) hits.push({ signal: 'foreign_number', detail: nn.slice(0, 3) });
+        if (nn.startsWith('+') && !nn.startsWith('+41') && !nn.startsWith('+423')) hits.push({ signal: 'foreign_number', detail: countryCallingCode(nn) ?? nn.slice(0, 3) });
       }
     } else {
       // Alphanumeric SMS sender id, e.g. "TCS"

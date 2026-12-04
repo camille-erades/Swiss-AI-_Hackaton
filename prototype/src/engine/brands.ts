@@ -90,6 +90,23 @@ export function normalizeNumber(n: string): string {
   return (n ?? '').replace(/[^\d+]/g, '').replace(/^00/, '+');
 }
 
+// ITU country calling codes are prefix-free: 1 and 7 have one digit, these have two, all others three.
+const TWO_DIGIT_CODES = new Set([
+  '20', '27', '30', '31', '32', '33', '34', '36', '39', '40', '41', '43', '44', '45', '46', '47', '48', '49',
+  '51', '52', '53', '54', '55', '56', '57', '58', '60', '61', '62', '63', '64', '65', '66',
+  '81', '82', '84', '86', '90', '91', '92', '93', '94', '95', '98',
+]);
+
+/** Country calling code of an international number ("+1 202 …" → "+1", "+44 7700 …" → "+44", "+352 …" → "+352"). */
+export function countryCallingCode(n: string): string | undefined {
+  const nn = normalizeNumber(n);
+  const d = nn.match(/^\+(\d+)/)?.[1];
+  if (!d) return undefined;
+  if (d[0] === '1' || d[0] === '7') return `+${d[0]}`;
+  if (TWO_DIGIT_CODES.has(d.slice(0, 2))) return `+${d.slice(0, 2)}`;
+  return d.length >= 3 ? `+${d.slice(0, 3)}` : undefined;
+}
+
 export function isPhoneNumber(s: string): boolean {
   return /^\+?[\d\s().-]{7,}$/.test((s ?? '').trim());
 }
