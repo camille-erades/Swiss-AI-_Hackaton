@@ -137,6 +137,17 @@ export interface Verdict {
   /** Which wording analyser ran: 'llm:<model>' or 'offline-rules'. */
   wording_engine: string;
   engine_version: string;
+  /** Step trace of the investigator agent (INVESTIGATOR=on, "can't tell" verdicts only). */
+  investigation?: Investigation;
+}
+
+/** Investigator agent trace (engine/investigator). Its outcome is never "legit". */
+export interface Investigation {
+  steps: Array<{ tool: string; input_summary: string; finding: string }>;
+  /** 'scam' = upgraded from "can't tell"; 'uncertain' = still can't tell. */
+  outcome: 'scam' | 'uncertain';
+  /** Who chose the steps: the language model, the model with a fixed-order fallback, or the fixed order (offline). */
+  planner?: 'model' | 'model+fallback' | 'fixed-order';
 }
 
 export type ReportStatus = 'auto' | 'needs_review' | 'confirmed_scam' | 'confirmed_safe';

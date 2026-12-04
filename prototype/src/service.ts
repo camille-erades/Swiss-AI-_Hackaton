@@ -6,6 +6,7 @@ import type { CampaignEngine } from './campaigns/index.ts';
 import { createDefaultCampaignEngine } from './campaigns/index.ts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { analyze } from './engine/index.ts';
+import { similarFromStore } from './engine/investigator/index.ts';
 import type { EngineOptions } from './engine/index.ts';
 
 export class HttpError extends Error {
@@ -67,7 +68,7 @@ export function createService(deps: ServiceDeps) {
     // evaluation have always been grouped).
     const shared = clean.share_with_tcs !== false;
 
-    const { parsed, verdict } = await analyze(clean, { types: types(), ...(deps.engine ?? {}) });
+    const { parsed, verdict } = await analyze(clean, { types: types(), similarCampaigns: similarFromStore(store.data), ...(deps.engine ?? {}) });
     const report: Report = {
       // Random, unguessable ids: GET /api/reports/:id stays open for the member's own report.
       id: shared ? `rep-${randomBytes(12).toString('hex')}` : `private-${randomUUID()}`,

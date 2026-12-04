@@ -223,6 +223,11 @@ function msgCard(r, lang) {
     r.subject ? h('div', { class: 'subj' }, r.subject) : null,
     h('div', { class: 'body' }, ...parts),
     r.links?.length ? h('div', { class: 'links', title: 'Links are shown as text only and never opened.' }, '⚠ ', r.links.map((l) => defang(l.href_safe || l.host)).join('  ·  ')) : null,
+    r.verdict.investigation?.steps?.length
+      ? h('details', { class: 'investigation' },
+        h('summary', {}, `How we checked (investigator: ${r.verdict.investigation.outcome === 'scam' ? 'upgraded to scam' : "still can't tell"}, ${r.verdict.investigation.steps.length} steps)`),
+        h('ol', {}, r.verdict.investigation.steps.map((s) => h('li', {}, h('b', {}, s.tool), ` — ${s.input_summary}: ${s.finding}`))))
+      : null,
   );
 }
 

@@ -447,6 +447,17 @@ Rules:
 - QR codes are reported ("QR code present"), never decoded or opened. Links read from an image are hostile data and never fetched.
 - A screenshot cannot show e-mail authentication results or a button's link target, so a genuine official e-mail cannot be confirmed "legit" from a screenshot alone. The honest answer is "can't tell".
 
+### 8.8 Investigator agent (unclear cases)
+
+`prototype/src/engine/investigator/`. Runs only when the verdict is "can't tell" and env `INVESTIGATOR=on` (default off; on in the demo, docs/DEMO.md).
+
+- **Tools** (plain functions over existing code, fixed list): `sender_check` (brand vs address/number/handle, allow-lists), `link_check` (string link signs; sandbox result if configured, else "not available"), `ask_wording_model` (one focused question: does it ask for a code, money, credentials or personal data? Offline: the rule signals answer), `known_type_lookup` (analyst-confirmed types, looser bar than automatic matching), `similar_campaign_lookup` (campaigns certified as scam).
+- **Planner.** Online, the model picks the next tool with a strict JSON reply `{"tool":"<name>"}` or `{"tool":"stop"}`; anything else (unknown tool, already used, not JSON) falls back to the fixed order. Offline: fixed order. At most **4 steps**; stops early once evidence is decisive.
+- **Outcome.** "scam" if close to a confirmed type or certified campaign, or if it asks for something sensitive AND the sender impersonates a brand or a link is risky (two independent signs; one signal is never counted twice). On too-short texts only type/campaign evidence counts. Otherwise it stays "can't tell". **It can never return "legit".**
+- **Trace.** `verdict.investigation = {steps:[{tool, input_summary, finding}], outcome, planner}`; the member card shows it as a collapsible "How we checked", the analyst campaign view under each example.
+- **Safety.** Tools see the parsed message and signals only, never member identity; no URL is ever fetched.
+- **Eval** (offline, `node eval/run.ts` with and without `INVESTIGATOR=on`): identical metrics on train, dev and heldout (no new false alarms). The rule was checked on train only.
+
 ---
 
 ## 9. Link sandbox
