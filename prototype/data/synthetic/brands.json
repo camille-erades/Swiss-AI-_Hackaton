@@ -1,0 +1,84 @@
+{
+  "_warning": "SYNTHETIC allow-list for the prototype. Only tcs.ch and admin.ch are real domains; every other brand, handle and number is fictional.",
+  "brands": {
+    "TCS": {
+      "official_domains": [
+        "tcs.ch"
+      ],
+      "official_handles": {
+        "instagram": [
+          "tcs.synthetic.official"
+        ]
+      },
+      "official_numbers": [
+        "+41 58 000 00 10",
+        "+41 58 000 00 11"
+      ],
+      "sms_sender_ids": [
+        "TCS"
+      ],
+      "note": "Domain tcs.ch is real. Handles and numbers are SYNTHETIC placeholders, not real TCS accounts."
+    },
+    "Helvaria Bank": {
+      "official_domains": [
+        "helvaria-bank.ch"
+      ],
+      "official_numbers": [
+        "+41 58 000 00 20"
+      ],
+      "sms_sender_ids": [
+        "Helvaria"
+      ],
+      "note": "Fictional bank."
+    },
+    "ParcelNord": {
+      "official_domains": [
+        "parcelnord.ch"
+      ],
+      "official_numbers": [],
+      "sms_sender_ids": [
+        "ParcelNord"
+      ],
+      "note": "Fictional parcel carrier."
+    },
+    "BAZG": {
+      "official_domains": [
+        "admin.ch"
+      ],
+      "official_numbers": [],
+      "sms_sender_ids": [],
+      "note": "Swiss federal customs. Real domain admin.ch; used only as the claimed brand in held-out scams."
+    },
+    "Meta": {
+      "official_domains": [
+        "facebookmail.com",
+        "meta.com"
+      ],
+      "official_numbers": [],
+      "sms_sender_ids": [],
+      "note": "Claimed brand in page-verification scams. No real Meta mail is in the dataset."
+    }
+  },
+  "shorteners": [
+    "bit.ly",
+    "tinyurl.com",
+    "t.ly",
+    "cutt.ly",
+    "is.gd"
+  ],
+  "free_hosting_suffixes": [
+    "pages.dev",
+    "web.app",
+    "r2.dev",
+    "netlify.app",
+    "glitch.me"
+  ],
+  "freemail_domains": [
+    "gmail.com",
+    "outlook.com",
+    "hotmail.com",
+    "yahoo.com",
+    "gmx.net",
+    "proton.me"
+  ]
+}

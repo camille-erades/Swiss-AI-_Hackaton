@@ -1,0 +1,258 @@
+{
+  "brand_domain_mismatch": {
+    "polarity": "risk",
+    "description": "Sender name claims a brand but the sending domain is not on that brand's allow-list."
+  },
+  "spoofed_official_domain": {
+    "polarity": "risk",
+    "description": "From address uses an official domain but SPF/DMARC fail."
+  },
+  "auth_fail": {
+    "polarity": "risk",
+    "description": "SPF, DKIM or DMARC failed."
+  },
+  "reply_to_mismatch": {
+    "polarity": "risk",
+    "description": "Reply-To is on a different domain than From."
+  },
+  "freemail_sender": {
+    "polarity": "risk",
+    "description": "Sent from a free mailbox (gmail, outlook, ...)."
+  },
+  "freemail_reply_to": {
+    "polarity": "risk",
+    "description": "Replies go to a free mailbox."
+  },
+  "unrelated_sender_domain": {
+    "polarity": "risk",
+    "description": "Sending domain has nothing to do with the content (e.g. a carpentry or university mailbox)."
+  },
+  "homoglyph_in_name": {
+    "polarity": "risk",
+    "description": "Look-alike Greek/Cyrillic letters inside a Latin brand or sender name."
+  },
+  "zero_width_chars": {
+    "polarity": "risk",
+    "description": "Invisible zero-width characters inserted into words."
+  },
+  "lookalike_handle": {
+    "polarity": "risk",
+    "description": "Social handle imitates the official one (extra underscores, dots, suffixes)."
+  },
+  "low_follower_account": {
+    "polarity": "risk",
+    "description": "Account claiming a big brand has very few followers or posts."
+  },
+  "unofficial_number": {
+    "polarity": "risk",
+    "description": "Message claims a brand but comes from a number not on its allow-list."
+  },
+  "foreign_number": {
+    "polarity": "risk",
+    "description": "Foreign country code for a Swiss service."
+  },
+  "whatsapp_name_mismatch": {
+    "polarity": "risk",
+    "description": "WhatsApp Business name does not match the brand claimed in the text."
+  },
+  "fake_reply_thread": {
+    "polarity": "risk",
+    "description": "Subject starts with Re:/Aw: but there is no earlier conversation."
+  },
+  "all_caps_subject": {
+    "polarity": "risk",
+    "description": "Subject written in capitals."
+  },
+  "emoji_heavy": {
+    "polarity": "risk",
+    "description": "Many emoji, typical for prize lures."
+  },
+  "lookalike_domain": {
+    "polarity": "risk",
+    "description": "Link or sender domain contains the brand name but is not the brand's domain."
+  },
+  "link_domain_unrelated": {
+    "polarity": "risk",
+    "description": "Link points to a domain unrelated to the claimed sender."
+  },
+  "random_string_domain": {
+    "polarity": "risk",
+    "description": "Link domain is a random-looking string."
+  },
+  "url_shortener": {
+    "polarity": "risk",
+    "description": "Link hidden behind a URL shortener."
+  },
+  "free_hosting": {
+    "polarity": "risk",
+    "description": "Link on a free hosting / app platform sub-domain."
+  },
+  "link_text_mismatch": {
+    "polarity": "risk",
+    "description": "Visible link text shows one address, the real target is another."
+  },
+  "qr_code_lure": {
+    "polarity": "risk",
+    "description": "Asks you to scan a QR code to pay or log in."
+  },
+  "risky_attachment_html": {
+    "polarity": "risk",
+    "description": "HTML/SVG attachment pretending to be a document."
+  },
+  "risky_attachment_archive": {
+    "polarity": "risk",
+    "description": "Archive attachment (.zip/.rar/.arj) on an invoice or order."
+  },
+  "double_extension": {
+    "polarity": "risk",
+    "description": "File name with a double extension such as .pdf.html."
+  },
+  "urgency": {
+    "polarity": "risk",
+    "description": "Pressure to act now (today, 24 h, 48 h)."
+  },
+  "threat_of_loss": {
+    "polarity": "risk",
+    "description": "Threat of losing a service, cover, files or account."
+  },
+  "prize_unexpected": {
+    "polarity": "risk",
+    "description": "A prize or gift you never entered for."
+  },
+  "survey_for_gift": {
+    "polarity": "risk",
+    "description": "Short survey in exchange for a valuable gift."
+  },
+  "small_fee_request": {
+    "polarity": "risk",
+    "description": "Asks for a small fee (shipping, customs, renewal) to unlock something."
+  },
+  "payment_card_request": {
+    "polarity": "risk",
+    "description": "Asks you to enter or confirm card details."
+  },
+  "credential_request": {
+    "polarity": "risk",
+    "description": "Asks you to log in or confirm your identity via a link."
+  },
+  "verification_code_request": {
+    "polarity": "risk",
+    "description": "Asks you to send back a code you received by SMS/app."
+  },
+  "refund_lure": {
+    "polarity": "risk",
+    "description": "Promises a refund or reimbursement you must claim."
+  },
+  "money_amount_large": {
+    "polarity": "risk",
+    "description": "Large sums of money (donation, inheritance, lottery)."
+  },
+  "advance_fee_reply": {
+    "polarity": "risk",
+    "description": "Asks you to reply with personal details to receive money."
+  },
+  "guaranteed_return": {
+    "polarity": "risk",
+    "description": "Promises high or guaranteed investment returns."
+  },
+  "generic_greeting": {
+    "polarity": "risk",
+    "description": "Generic greeting instead of your name."
+  },
+  "unexpected_booking": {
+    "polarity": "risk",
+    "description": "Confirms or asks about a booking you may not recognise."
+  },
+  "language_mismatch": {
+    "polarity": "risk",
+    "description": "Language does not fit the sender or context."
+  },
+  "placeholder_footer": {
+    "polarity": "risk",
+    "description": "Placeholder address or contact data in the footer."
+  },
+  "expired_offer": {
+    "polarity": "risk",
+    "description": "Offer date already expired or inconsistent."
+  },
+  "unexpected_invoice": {
+    "polarity": "risk",
+    "description": "Invoice or payment demand for something you did not order."
+  },
+  "pretext_recent_service": {
+    "polarity": "risk",
+    "description": "Refers to a recent real-looking service event to gain trust."
+  },
+  "fine_threat": {
+    "polarity": "risk",
+    "description": "Threatens a fine, surcharge or legal step."
+  },
+  "official_sender_domain": {
+    "polarity": "benign",
+    "description": "Sending domain is on the brand allow-list and authentication passes."
+  },
+  "auth_aligned": {
+    "polarity": "benign",
+    "description": "SPF, DKIM and DMARC pass and align with the From domain."
+  },
+  "official_links_only": {
+    "polarity": "benign",
+    "description": "All links point to the brand's official domain."
+  },
+  "no_links": {
+    "polarity": "neutral",
+    "description": "Contains no links (common in harmless mail, but also in reply-based scams)."
+  },
+  "no_sensitive_request": {
+    "polarity": "benign",
+    "description": "Asks for no payment, card, password or code."
+  },
+  "official_handle": {
+    "polarity": "benign",
+    "description": "Comes from the official, verified social account."
+  },
+  "official_number": {
+    "polarity": "benign",
+    "description": "Comes from a number on the brand allow-list."
+  },
+  "known_reference": {
+    "polarity": "benign",
+    "description": "Mentions a reference that the member can check in the official app."
+  },
+  "points_to_official_app": {
+    "polarity": "benign",
+    "description": "Tells you to act in the official app or website yourself, not through a link."
+  },
+  "known_contact": {
+    "polarity": "benign",
+    "description": "From a personal contact already in the address book."
+  },
+  "scary_but_benign": {
+    "polarity": "neutral",
+    "description": "Contains deadline or warning wording that is normal for this kind of message."
+  },
+  "insufficient_context": {
+    "polarity": "neutral",
+    "description": "Too little content to decide."
+  },
+  "link_only": {
+    "polarity": "neutral",
+    "description": "Only a link and a greeting."
+  },
+  "unknown_sender": {
+    "polarity": "neutral",
+    "description": "Sender is unknown and not clearly impersonating anyone."
+  },
+  "no_brand_claim": {
+    "polarity": "neutral",
+    "description": "Does not claim to be any brand."
+  },
+  "reply_bait_possible": {
+    "polarity": "neutral",
+    "description": "Could be harmless or a first contact to start a scam conversation."
+  },
+  "tracking_redirect": {
+    "polarity": "neutral",
+    "description": "Links go through an e-mail-marketing click tracker."
+  }
+}
