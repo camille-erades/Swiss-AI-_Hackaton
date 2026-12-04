@@ -20,8 +20,17 @@ test('member screen is served with its CSS and JS', async () => {
     assert.doesNotMatch(code, /innerHTML|insertAdjacentHTML|document\.write/);
     assert.doesNotMatch(code, /createElement\(['"]a['"]\)/);
     // The pill says "Connected" (not "Online", which read as "AI on" in offline mode).
-    assert.match(code, /Connected · AI check:/);
-    assert.doesNotMatch(code, /`Online ·/);
+    const i18n = await fetch(srv.base + '/member-i18n.js');
+    assert.equal(i18n.status, 200);
+    assert.match(i18n.headers.get('content-type') ?? '', /javascript/);
+    const strings = await i18n.text();
+    assert.match(strings, /Connected · AI check:/);
+    assert.doesNotMatch(strings + code, /Online ·/);
+    assert.doesNotMatch(strings, /innerHTML|insertAdjacentHTML|document\.write/);
+    assert.match(page, /<script src="member-i18n\.js"><\/script>\s*<script src="member\.js">/);
+    // Language switch DE · FR · IT · EN; the html lang attribute follows it.
+    for (const l of ['de', 'fr', 'it', 'en']) assert.match(page, new RegExp(`data-lang="${l}"`));
+    assert.match(code, /document\.documentElement\.lang = lang/);
     // My report ids survive a reload; storage access is always guarded.
     assert.match(code, /restoreReports\(\)/);
     for (const m of code.matchAll(/localStorage\.(getItem|setItem)/g)) {

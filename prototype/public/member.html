@@ -8,67 +8,75 @@
 </head>
 <body>
 <div class="stage">
-  <div class="phone" role="application" aria-label="TCS Scam Check member app (prototype)">
+  <div class="phone" role="application" aria-label="TCS Scam Check member app (prototype)" data-i18n-aria="appAria">
     <header class="app-head">
-      <div class="wordmark"><span class="wm-tcs">TCS</span> Scam Check <span class="wm-proto">(prototype)</span></div>
-      <div class="status-pill" id="health" title="Connection and AI check status">
-        <span class="dot"></span><span id="health-text">Connecting…</span>
-      </div>
+      <div class="wordmark"><span class="wm-tcs">TCS</span> Scam Check <span class="wm-proto" data-i18n="proto">(prototype)</span></div>
     </header>
+    <div class="lang-bar">
+      <div class="status-pill" id="health" title="Connection and AI check status" data-i18n-title="healthTitle">
+        <span class="dot"></span><span id="health-text" data-i18n="connecting">Connecting…</span>
+      </div>
+      <div class="lang-btns" role="group" aria-label="Language" data-i18n-aria="langLabel">
+        <button type="button" class="lang-btn" data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="false">DE</button>
+        <button type="button" class="lang-btn" data-lang="fr" lang="fr" aria-label="Français" aria-pressed="false">FR</button>
+        <button type="button" class="lang-btn" data-lang="it" lang="it" aria-label="Italiano" aria-pressed="false">IT</button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+      </div>
+    </div>
 
     <div class="scroll" id="scroll">
       <div id="banners" aria-live="polite"></div>
 
       <section class="card intro">
-        <h1>Is this message a scam?</h1>
-        <p class="muted">Paste a suspicious message, e-mail or screenshot. We check the sender, the links and the wording.</p>
-        <p class="share-hint">On a phone you would tap <b>Share → TCS Scam Check</b> in WhatsApp, Messages or Mail.</p>
+        <h1 data-i18n="introTitle">Is this message a scam?</h1>
+        <p class="muted" data-i18n="introText">Paste a suspicious message, e-mail or screenshot. We check the sender, the links and the wording.</p>
+        <p class="share-hint"><span data-i18n="shareHintPre">On a phone you would tap </span><b data-i18n="shareHintBold">Share → TCS Scam Check</b><span data-i18n="shareHintPost"> in WhatsApp, Messages or Mail.</span></p>
       </section>
 
       <form class="card" id="form" novalidate>
         <div class="tabs" role="tablist">
-          <button type="button" role="tab" class="tab active" data-tab="message" aria-selected="true">Paste message</button>
-          <button type="button" role="tab" class="tab" data-tab="email" aria-selected="false">Paste email</button>
-          <button type="button" role="tab" class="tab" data-tab="screenshot" aria-selected="false">Screenshot</button>
+          <button type="button" role="tab" class="tab active" data-tab="message" aria-selected="true" data-i18n="tabMessage">Paste message</button>
+          <button type="button" role="tab" class="tab" data-tab="email" aria-selected="false" data-i18n="tabEmail">Paste e-mail</button>
+          <button type="button" role="tab" class="tab" data-tab="screenshot" aria-selected="false" data-i18n="tabScreenshot">Screenshot</button>
         </div>
 
         <div class="pane" data-pane="message">
-          <label class="field">Where did you get it?
+          <label class="field"><span data-i18n="whereFrom">Where did you get it?</span>
             <select id="m-channel">
               <option value="whatsapp">WhatsApp</option>
               <option value="sms">SMS</option>
-              <option value="email">Email</option>
+              <option value="email" data-i18n="channelEmail">E-mail</option>
               <option value="instagram">Instagram</option>
             </select>
           </label>
-          <label class="field">Message
-            <textarea id="m-text" rows="6" placeholder="Paste the message text here"></textarea>
+          <label class="field"><span data-i18n="messageLabel">Message</span>
+            <textarea id="m-text" rows="6" placeholder="Paste the message text here" data-i18n-ph="messagePh"></textarea>
           </label>
-          <label class="field">Sender name or number <span class="opt">(optional)</span>
-            <input id="m-sender" type="text" autocomplete="off" placeholder="e.g. +41 79 000 00 00 or TCS Service">
+          <label class="field"><span data-i18n="senderLabel">Sender name or number</span> <span class="opt" data-i18n="optional">(optional)</span>
+            <input id="m-sender" type="text" autocomplete="off" placeholder="e.g. +41 79 000 00 00 or TCS Service" data-i18n-ph="senderPh">
           </label>
         </div>
 
         <div class="pane" data-pane="email" hidden>
-          <label class="field">Raw email with headers
-            <textarea id="e-raw" rows="9" class="mono" placeholder="In your mail app choose &quot;Show original&quot; / &quot;View source&quot; and paste everything here (From:, Reply-To:, …)"></textarea>
+          <label class="field"><span data-i18n="rawEmailLabel">Raw e-mail with headers</span>
+            <textarea id="e-raw" rows="9" class="mono" placeholder="In your mail app choose &quot;Show original&quot; / &quot;View source&quot; and paste everything here (From:, Reply-To:, …)" data-i18n-ph="rawEmailPh"></textarea>
           </label>
-          <p class="hint">The headers show who really sent the e-mail.</p>
+          <p class="hint" data-i18n="rawEmailHint">The headers show who really sent the e-mail.</p>
         </div>
 
         <div class="pane" data-pane="screenshot" hidden>
-          <label class="field">Where did you get it?
+          <label class="field"><span data-i18n="whereFrom">Where did you get it?</span>
             <select id="s-channel">
               <option value="whatsapp">WhatsApp</option>
               <option value="sms">SMS</option>
-              <option value="email">Email</option>
+              <option value="email" data-i18n="channelEmail">E-mail</option>
               <option value="instagram">Instagram</option>
             </select>
           </label>
           <label class="drop" id="drop">
             <input id="s-file" type="file" accept="image/png,image/jpeg">
             <span id="drop-text">Choose a screenshot (PNG or JPEG)</span>
-            <img id="s-preview" alt="Screenshot preview" hidden>
+            <img id="s-preview" alt="Screenshot preview" data-i18n-alt="shotAlt" hidden>
           </label>
           <p class="hint" id="ocr-hint"></p>
         </div>
@@ -77,9 +85,9 @@
           <label class="switch">
             <input type="checkbox" id="share" role="switch" checked>
             <span class="slider" aria-hidden="true"></span>
-            <span class="share-label">Share with TCS (anonymous)</span>
+            <span class="share-label" data-i18n="shareLabel">Share with TCS (anonymous)</span>
           </label>
-          <p class="hint">Helps TCS warn other members. We don't ask who you are. Personal details like names, numbers and IBANs are removed before anything is stored or sent to an AI check.</p>
+          <p class="hint" data-i18n="shareNote">Helps TCS warn other members. We don't ask who you are. Personal details like names, numbers and IBANs are removed before anything is stored or sent to an AI check.</p>
         </div>
 
         <p class="form-error" id="form-error" role="alert" hidden></p>
@@ -89,15 +97,16 @@
       <section id="result" aria-live="polite"></section>
 
       <section class="card feed">
-        <h2>Early warnings from TCS</h2>
-        <ul id="feed" class="feed-list"><li class="muted">No warnings yet.</li></ul>
+        <h2 data-i18n="feedTitle">Early warnings from TCS</h2>
+        <ul id="feed" class="feed-list"><li class="muted" data-i18n="noWarnings">No warnings yet.</li></ul>
         <p class="hint" id="feed-counter"></p>
       </section>
 
-      <footer class="foot muted">Prototype for the Swiss {ai} Weeks hackathon. Not an official TCS service. Links in messages are never opened.</footer>
+      <footer class="foot muted" data-i18n="footer">Prototype for the Swiss {ai} Weeks hackathon. Not an official TCS service. Links in messages are never opened.</footer>
     </div>
   </div>
 </div>
+<script src="member-i18n.js"></script>
 <script src="member.js"></script>
 </body>
 </html>
