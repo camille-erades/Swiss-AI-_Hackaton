@@ -62,7 +62,7 @@ The analyst is deliberately not in the loop for every report. Everything that ma
    - **Paste message**: where it came from (WhatsApp, SMS, e-mail, Instagram), the text, and optionally the sender name or number;
    - **Paste email**: the raw e-mail with headers ("Show original" / "View source");
    - **Screenshot**: where it came from, and a PNG or JPEG.
-3. The **Share with TCS (anonymous)** switch is on by default on the page. The hint says "Your name and number are removed."
+3. The **Share with TCS (anonymous)** switch is on by default on the page. The hint says "We don't ask who you are. The message is shared with TCS as you pasted it."
 4. The member taps **Check message**. A progress card shows the steps ("Reading screenshot…", "Checking sender and links…", "Checking the wording…").
 5. The verdict card appears (states below) with reasons, the links found (defanged, never clickable) and "what to do now" steps.
 
@@ -512,7 +512,7 @@ Until the adapter lands, verdicts rely on the local link checks (section 8.2).
 | `OCR_LOCAL`, `OCR` | On-device reader on macOS; `OCR=off` disables screenshot reading |
 
 - The configuration lives in env files **outside the repository** (`node --env-file=<secrets> --env-file=<settings> src/server.ts`). A gitignored `prototype/.env` is also read.
-- We use **open-weight models**. **Apertus**, through the Public AI Inference Utility, is planned as the LLM; no code change is needed, only the settings.
+- We use **open-weight models**. The LLM is **Apertus** (`swiss-ai/Apertus-8B-Instruct-2509`) in our own Hugging Face ZeroGPU Space (`LLM_PROTOCOL=gradio`, source in `prototype/apertus-space/`). On the laptop demo it runs hybrid with a multilingual embedding model for cross-language grouping; the hosted demo uses Apertus without cross-language grouping.
 - The model returns strict JSON: signals from a fixed vocabulary with a short English reason each, an opinion with confidence, a scam-type guess, the language, and an English one-line fingerprint.
 - Answers are cached in memory by model, prompt version and message.
 - The API and the UI never reveal the provider, host or model: `/api/health` says only `online` / `offline`, verdicts say only `llm+offline-rules`.
@@ -613,9 +613,9 @@ Screenshots ([OCR-RESULTS.md](../prototype/eval/OCR-RESULTS.md)): median body ch
 |---|---|---|
 | Entry point | Web page; paste or upload | Native iOS / Android app with a **Share target** ("Share → TCS Scam Check"), or integration into the TCS app |
 | Link sandbox | Interface only, not connected | TCS-run sandbox (internal environment) or a licensed commercial one behind `LinkReputationProvider`; private scans, "pending" state, quotas |
-| LLM | Any OpenAI-compatible endpoint, open-weight models | **Apertus** via the Public AI Inference Utility, or self-hosted in Switzerland |
+| LLM | Apertus 8B in our own Hugging Face ZeroGPU Space (any compatible open-weight endpoint works) | **Apertus** self-hosted by TCS or hosted in Switzerland, with masking before the model |
 | Store | One JSON file; semantic profiles in memory only (after a restart, older reports fall back to text similarity) | Persistent database with retention rules and persisted embeddings |
-| Analyst | No login; alerts only inside the console | Analyst authentication, roles, an **audit log** of every type and certification, notifications outside the console, a second reviewer for poisoning resistance |
+| Analyst | No login locally; one shared analyst password (HTTP Basic) on the hosted demo; alerts only inside the console | Analyst authentication, roles, an **audit log** of every type and certification, notifications outside the console, a second reviewer for poisoning resistance |
 | Share switch | Gates processing: unshared reports get a verdict but are not stored, grouped, counted or shown to analysts | Consent wording and retention in the nFADP notice; an "I changed my mind, share it" action on the verdict card |
 | Calls and voice | Out of scope | Call / voicemail transcripts as a new input channel |
 | Learning | Recognised variants become type examples | **Feedback from certified verdicts**: re-tune thresholds and rules from analyst decisions; certificates looping back to the app, as the TCS expert suggested |

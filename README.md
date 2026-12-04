@@ -13,9 +13,9 @@ Scams reach people by email, WhatsApp, SMS and social media. TCS members (1.6 mi
 ## How it works
 
 1. A member shares a message, email or screenshot (on a phone: Share, then "TCS Scam Check").
-2. Automatic checks run: sender checks, link checks (links are never opened on the device; a server-side sandbox is planned), a wording check by an open-weight LLM, and screenshot reading.
-3. The member gets a verdict: **likely scam**, **looks legitimate** or **can't tell**, with reasons in plain language.
-4. Reports are grouped into campaigns, across languages (DE/FR/IT/EN).
+2. Automatic checks run: sender checks, link checks (links are never opened; the checks look at the link text only), offline wording rules, an optional wording check by Apertus (the Swiss open LLM), and screenshot reading.
+3. The member gets a verdict: **likely scam**, **looks legitimate** or **can't tell**, with reasons in plain language. A message that asks for a code, card details, a password, a fee or personal data is never called legitimate, whoever the sender claims to be.
+4. Reports are grouped into campaigns (DE/FR/IT/EN). Grouping across languages needs the multilingual embedding model (laptop demo); without it, campaigns form per language.
 5. A TCS analyst at the top of the chain is alerted only when a **new type** of scam appears, and adds the type once.
 6. The loop closes: reporters see "Confirmed by TCS", members get an early warning, and future variants are recognised automatically.
 
@@ -40,11 +40,11 @@ flowchart LR
 - **Reacts to unseen attacks.** New scam types are caught by wording and behaviour signals, not only by lists of known scams.
 - **A human only for new types.** Everything else is automatic, so it scales to 1.6 million members.
 - **Explains uncertainty instead of guessing.** "Can't tell" is a valid answer, with reasons.
-- **Privacy by design.** The reporter's name and number are stripped, sharing is an explicit switch, and links are never opened on the device.
+- **Privacy by design.** We don't ask who the reporter is: no account, no cookie, no IP log. Sharing is an explicit switch; with it off, nothing is stored. A shared message is kept as pasted (masking before storage is a next step). Links are never opened.
 
 ## Try it
 
-Live demo: https://addiscentis-tcs-scam-check.hf.space/member.html (rules only; see docs/DEMO.md)
+Live demo: https://addiscentis-tcs-scam-check.hf.space/member.html (AI check with Apertus on top of the offline rules; no screenshot reading and no cross-language grouping there; see [docs/DEMO.md](docs/DEMO.md))
 
 Requirements: Node 24. No install, no dependencies.
 
@@ -95,8 +95,9 @@ All test data is synthetic, inspired by statistics of real TCS samples. Real sam
 ## Status and limits
 
 - This is a prototype built during the hackathon, not a production system.
-- The link sandbox uses a free service in the prototype. In production TCS would run its own or license one.
-- Apertus, via the Public AI Inference Utility, is planned as the LLM.
+- Link sandbox: interface only. No sandbox is connected in the prototype; in production TCS runs its own or licenses one.
+- LLM: Apertus (`swiss-ai/Apertus-8B-Instruct-2509`) running in our own Hugging Face ZeroGPU Space ([prototype/apertus-space/](prototype/apertus-space/)). On the laptop demo it runs hybrid with a multilingual embedding model for cross-language grouping; the hosted demo uses Apertus without cross-language grouping. Without any model, the offline rules answer on their own.
+- All results are on synthetic messages; they test the pipeline, not real-world accuracy.
 
 ## Notes from the TCS expert session
 
