@@ -148,7 +148,7 @@ Status: **I** = Implemented, **P** = Partial, **Pl** = Planned.
 | FR-22 | New-type alert and burst alert, at most one open alert per campaign | I | `campaigns/index.ts` |
 | FR-23 | Analyst adds a type from a campaign; the campaign is certified, its alerts resolved, its reports confirmed | I | `service.ts` `addType` |
 | FR-24 | Analyst certifies a campaign as scam or safe | I | `service.ts` `certifyCampaign` |
-| FR-25 | A later variant grouped into a typed campaign inherits the type; each recognised variant becomes a new example of its type (max 100) | I | `service.ts` |
+| FR-25 | A later variant grouped into a typed campaign inherits the type. Types learn only from analyst decisions: a recognised variant is **not** added as an example on its own (since 2026-12-04, against poisoning) | I | `service.ts` |
 | FR-26 | Early-warning feed (last 50 items) and live counter "automatic vs needed a human" | I | `service.ts` |
 | FR-27 | Member page shows status changes and confirmation banners (polling) | I | `public/member.js` |
 | FR-28 | Analyst console: alerts, campaign view, insight, add type, mark safe, known types, feed, counters (polls every 2 s) | I | `public/analyst.*` |
@@ -301,7 +301,7 @@ The input shape (`ReportInput`) also accepts `raw_email`, `auth`, `received_at` 
 
 ### 6.5 ScamType
 
-`{id, name, signals[], keywords[], warning_text, examples[], created_at, source_campaign_id?}`. Examples come from the source campaign (up to 20 reports) and grow with each recognised variant (up to 100).
+`{id, name, signals[], keywords[], warning_text, examples[], created_at, source_campaign_id?}`. Examples come from the source campaign (up to 20 reports) and from the analyst's `examples` field; they do not grow from later reports on their own.
 
 ### 6.6 FeedItem and Counters
 
@@ -618,7 +618,7 @@ Screenshots ([OCR-RESULTS.md](../prototype/eval/OCR-RESULTS.md)): median body ch
 | Analyst | No login locally; one shared analyst password (HTTP Basic) on the hosted demo; alerts only inside the console | Analyst authentication, roles, an **audit log** of every type and certification, notifications outside the console, a second reviewer for poisoning resistance |
 | Share switch | Gates processing: unshared reports get a verdict but are not stored, grouped, counted or shown to analysts | Consent wording and retention in the nFADP notice; an "I changed my mind, share it" action on the verdict card |
 | Calls and voice | Out of scope | Call / voicemail transcripts as a new input channel |
-| Learning | Recognised variants become type examples | **Feedback from certified verdicts**: re-tune thresholds and rules from analyst decisions; certificates looping back to the app, as the TCS expert suggested |
+| Learning | Types learn only from analyst decisions (type from a campaign, certification) | **Feedback from certified verdicts**: re-tune thresholds and rules from analyst decisions; certificates looping back to the app, as the TCS expert suggested |
 | Grouping | Near-synonym families can merge online | **Near-synonym grouping fix**: stricter semantic threshold or a pretext-level check before merging; analyst split / merge of campaigns |
 | UI language | English | DE / FR / IT member UI and reasons |
 | Threat intel | None (the expert reports no usable free API) | Exchange with national reporting bodies if an interface becomes available |
