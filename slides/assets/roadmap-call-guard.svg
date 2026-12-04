@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title>Roadmap: from prototype to production, and the AI call guard</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6675"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="#ffffff"/>
+  <text x="40" y="66" font-size="30" font-weight="800" fill="#1b2430">TCS Scam Check · roadmap</text>
+
+  <!-- Timeline -->
+  <line x1="60" y1="118" x2="1540" y2="118" stroke="#c9d0da" stroke-width="4"/>
+  <circle cx="300" cy="118" r="12" fill="#1f5fae"/>
+  <circle cx="800" cy="118" r="12" fill="#6a3fb5"/>
+  <circle cx="1300" cy="118" r="12" fill="#2e7d32"/>
+
+  <g font-size="17" fill="#1b2430">
+    <rect x="60" y="145" width="480" height="270" rx="18" fill="#eef4fb" stroke="#1f5fae" stroke-width="2"/>
+    <text x="84" y="183" font-size="23" font-weight="800" fill="#1f5fae">Today · prototype</text>
+    <text x="84" y="220">• Messages, e-mails, screenshots</text>
+    <text x="84" y="250">• Rules + bounded Apertus wording check</text>
+    <text x="84" y="280">• Campaigns DE/FR/IT/EN, analyst loop</text>
+    <text x="84" y="310">• No account, no cookie, no IP log</text>
+    <text x="84" y="340">• Link sandbox: interface only</text>
+    <text x="84" y="370">• Hosted demo on Hugging Face</text>
+
+    <rect x="560" y="145" width="480" height="270" rx="18" fill="#f3eefb" stroke="#6a3fb5" stroke-width="2"/>
+    <text x="584" y="183" font-size="23" font-weight="800" fill="#4a2a85">Pilot with TCS</text>
+    <text x="584" y="220">• Measure on real TCS samples, counts only</text>
+    <text x="584" y="250">• TCS-run link sandbox behind the interface</text>
+    <text x="584" y="280">• Mask names and numbers before storage,</text>
+    <text x="584" y="304">  retention limit</text>
+    <text x="584" y="334">• Second reviewer + audit log for new types</text>
+    <text x="584" y="364">• AI call guard pilot (cloud telephony)</text>
+
+    <rect x="1060" y="145" width="480" height="270" rx="18" fill="#f1f8f1" stroke="#2e7d32" stroke-width="2"/>
+    <text x="1084" y="183" font-size="23" font-weight="800" fill="#1b5e20">Production</text>
+    <text x="1084" y="220">• Swiss hosting, Apertus run by TCS</text>
+    <text x="1084" y="250">• Native app: Share → TCS Scam Check</text>
+    <text x="1084" y="280">• Verdicts in the member's language</text>
+    <text x="1084" y="310">• Early warnings to 1.6M members</text>
+    <text x="1084" y="340">• Call guard for members who opt in</text>
+  </g>
+
+  <!-- Call guard -->
+  <rect x="40" y="445" width="1520" height="430" rx="22" fill="#f8f9fb" stroke="#c9d0da" stroke-width="2"/>
+  <text x="70" y="490" font-size="26" font-weight="800" fill="#1b2430">AI call guard (roadmap)</text>
+  <text x="70" y="520" font-size="17" fill="#5b6675">Same checks, same loop: the call transcript goes in instead of a message.</text>
+
+  <!-- Caller -->
+  <g>
+    <rect x="70" y="560" width="200" height="120" rx="16" fill="#ffffff" stroke="#c9d0da" stroke-width="2"/>
+    <text x="170" y="605" text-anchor="middle" font-size="21" font-weight="700" fill="#1b2430">Caller</text>
+    <text x="170" y="632" text-anchor="middle" font-size="15" fill="#5b6675">"Your card is blocked,</text>
+    <text x="170" y="652" text-anchor="middle" font-size="15" fill="#5b6675">read me the code…"</text>
+  </g>
+  <line x1="270" y1="620" x2="362" y2="620" stroke="#5b6675" stroke-width="3" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <!-- Member -->
+  <g>
+    <rect x="370" y="560" width="220" height="120" rx="16" fill="#ffffff" stroke="#c9d0da" stroke-width="2"/>
+    <text x="480" y="600" text-anchor="middle" font-size="21" font-weight="700" fill="#1b2430">Member</text>
+    <text x="480" y="627" text-anchor="middle" font-size="15" fill="#5b6675">adds the TCS guard</text>
+    <text x="480" y="647" text-anchor="middle" font-size="15" fill="#5b6675">to the call (merge)</text>
+  </g>
+  <line x1="590" y1="620" x2="682" y2="620" stroke="#5b6675" stroke-width="3" marker-end="url(#arr)"/>
+  <!-- Guard -->
+  <g>
+    <rect x="690" y="550" width="330" height="140" rx="16" fill="#eef4fb" stroke="#1f5fae" stroke-width="2"/>
+    <text x="855" y="586" text-anchor="middle" font-size="21" font-weight="700" fill="#1f5fae">TCS guard joins the call</text>
+    <text x="855" y="614" text-anchor="middle" font-size="15" fill="#1b2430">announces itself to both sides:</text>
+    <text x="855" y="638" text-anchor="middle" font-size="15" font-style="italic" fill="#1b2430">"This call is protected by TCS</text>
+    <text x="855" y="658" text-anchor="middle" font-size="15" font-style="italic" fill="#1b2430">Scam Check."</text>
+  </g>
+  <line x1="1020" y1="620" x2="1092" y2="620" stroke="#5b6675" stroke-width="3" marker-end="url(#arr)"/>
+  <!-- Checks -> private alert -->
+  <g>
+    <rect x="1100" y="550" width="210" height="140" rx="16" fill="#ffffff" stroke="#1f5fae" stroke-width="2"/>
+    <text x="1205" y="588" text-anchor="middle" font-size="19" font-weight="700" fill="#1b2430">Live transcript</text>
+    <text x="1205" y="614" text-anchor="middle" font-size="15" fill="#5b6675">same checks +</text>
+    <text x="1205" y="634" text-anchor="middle" font-size="15" fill="#5b6675">known scam types</text>
+    <text x="1205" y="660" text-anchor="middle" font-size="15" fill="#5b6675">nothing stored by default</text>
+  </g>
+  <line x1="1310" y1="620" x2="1352" y2="620" stroke="#5b6675" stroke-width="3" marker-end="url(#arr)"/>
+  <g>
+    <rect x="1360" y="550" width="175" height="140" rx="16" fill="#fdecea" stroke="#c62828" stroke-width="2"/>
+    <text x="1447" y="588" text-anchor="middle" font-size="18" font-weight="700" fill="#b71c1c">Private alert</text>
+    <text x="1447" y="612" text-anchor="middle" font-size="15" fill="#1b2430">to the member</text>
+    <text x="1447" y="638" text-anchor="middle" font-size="15" fill="#1b2430">"Hang up: this</text>
+    <text x="1447" y="658" text-anchor="middle" font-size="15" fill="#1b2430">caller wants a code"</text>
+  </g>
+
+  <!-- Legal note -->
+  <rect x="70" y="715" width="1465" height="135" rx="14" fill="#fff8e6" stroke="#b26a00" stroke-width="1.5"/>
+  <text x="94" y="750" font-size="18" font-weight="700" fill="#8a5200">Why it announces itself</text>
+  <text x="94" y="780" font-size="16" fill="#1b2430">Swiss law (Art. 179bis StGB): listening in on a non-public conversation needs the consent of all participants. The guard</text>
+  <text x="94" y="804" font-size="16" fill="#1b2430">is a declared participant, heard by both sides; a scammer who hangs up at the announcement is a success. Pilot route:</text>
+  <text x="94" y="828" font-size="16" fill="#1b2430">member merges a TCS number into the call via cloud telephony; phones don't let apps hear calls. Not legal advice. [verify wording on fedlex.admin.ch]</text>
+</svg>

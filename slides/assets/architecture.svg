@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title>TCS Scam Check: how a message is checked and how the loop closes</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6675"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="#ffffff"/>
+
+  <!-- Member -->
+  <g>
+    <rect x="40" y="290" width="200" height="230" rx="18" fill="#f3f5f8" stroke="#c9d0da" stroke-width="2"/>
+    <rect x="110" y="315" width="60" height="100" rx="10" fill="#ffffff" stroke="#1b2430" stroke-width="3"/>
+    <rect x="122" y="333" width="36" height="14" rx="7" fill="#d84a3a"/>
+    <rect x="122" y="353" width="28" height="8" rx="4" fill="#c9d0da"/>
+    <rect x="122" y="367" width="32" height="8" rx="4" fill="#c9d0da"/>
+    <text x="140" y="450" text-anchor="middle" font-size="26" font-weight="700" fill="#1b2430">Member</text>
+    <text x="140" y="478" text-anchor="middle" font-size="17" fill="#5b6675">shares a message,</text>
+    <text x="140" y="500" text-anchor="middle" font-size="17" fill="#5b6675">e-mail or screenshot</text>
+  </g>
+  <line x1="240" y1="405" x2="292" y2="405" stroke="#5b6675" stroke-width="3" marker-end="url(#arr)"/>
+
+  <!-- Automatic layers -->
+  <g>
+    <rect x="300" y="140" width="430" height="500" rx="20" fill="#eef4fb" stroke="#1f5fae" stroke-width="2"/>
+    <text x="325" y="180" font-size="24" font-weight="700" fill="#1f5fae">Automatic checks, in seconds</text>
+    <g font-size="21" fill="#1b2430">
+      <rect x="325" y="200" width="380" height="68" rx="12" fill="#ffffff" stroke="#b9cce6"/>
+      <text x="345" y="232" font-weight="700">Sender</text>
+      <text x="345" y="256" font-size="16" fill="#5b6675">official numbers, look-alike domains</text>
+
+      <rect x="325" y="280" width="380" height="68" rx="12" fill="#ffffff" stroke="#b9cce6"/>
+      <text x="345" y="312" font-weight="700">Links</text>
+      <text x="345" y="336" font-size="16" fill="#5b6675">never opened · sandbox interface ready</text>
+
+      <rect x="325" y="360" width="380" height="68" rx="12" fill="#ffffff" stroke="#b9cce6"/>
+      <text x="345" y="392" font-weight="700">Wording</text>
+      <text x="345" y="416" font-size="16" fill="#5b6675">auditable rules + bounded Apertus check</text>
+
+      <rect x="325" y="440" width="380" height="68" rx="12" fill="#ffffff" stroke="#b9cce6"/>
+      <text x="345" y="472" font-weight="700">Screenshot reading</text>
+      <text x="345" y="496" font-size="16" fill="#5b6675">text and links read from the picture</text>
+
+      <rect x="325" y="520" width="380" height="96" rx="12" fill="#ffffff" stroke="#1f5fae" stroke-width="2" stroke-dasharray="8 6"/>
+      <text x="345" y="552" font-weight="700">Investigator</text>
+      <text x="345" y="576" font-size="16" fill="#5b6675">unclear cases only: a few bounded steps</text>
+      <text x="345" y="598" font-size="16" fill="#5b6675">(sender, links, similar campaigns)</text>
+    </g>
+  </g>
+  <line x1="730" y1="390" x2="782" y2="390" stroke="#5b6675" stroke-width="3" marker-end="url(#arr)"/>
+
+  <!-- Verdict -->
+  <g>
+    <text x="800" y="225" font-size="24" font-weight="700" fill="#1b2430">Verdict + reasons</text>
+    <rect x="790" y="245" width="250" height="60" rx="30" fill="#fdecea" stroke="#c62828" stroke-width="2"/>
+    <text x="915" y="283" text-anchor="middle" font-size="21" font-weight="700" fill="#b71c1c">Likely scam</text>
+    <rect x="790" y="320" width="250" height="60" rx="30" fill="#fff4e0" stroke="#b26a00" stroke-width="2"/>
+    <text x="915" y="358" text-anchor="middle" font-size="21" font-weight="700" fill="#8a5200">Can't tell</text>
+    <rect x="790" y="395" width="250" height="60" rx="30" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+    <text x="915" y="423" text-anchor="middle" font-size="18" font-weight="700" fill="#1b5e20">No warning signs</text>
+    <text x="915" y="444" text-anchor="middle" font-size="18" font-weight="700" fill="#1b5e20">found</text>
+    <text x="800" y="490" font-size="16" fill="#5b6675">Asks for a code, card, password,</text>
+    <text x="800" y="511" font-size="16" fill="#5b6675">fee or personal data? Never green.</text>
+  </g>
+  <line x1="1040" y1="300" x2="1092" y2="275" stroke="#5b6675" stroke-width="3" marker-end="url(#arr)"/>
+  <text x="1046" y="253" font-size="14" fill="#5b6675">shared</text>
+  <text x="1046" y="270" font-size="14" fill="#5b6675">reports</text>
+
+  <!-- Campaigns -->
+  <g>
+    <rect x="1100" y="190" width="230" height="150" rx="18" fill="#eef4fb" stroke="#1f5fae" stroke-width="2"/>
+    <text x="1215" y="228" text-anchor="middle" font-size="21" font-weight="700" fill="#1f5fae">Campaigns</text>
+    <text x="1215" y="254" text-anchor="middle" font-size="16" fill="#5b6675">grouped across languages</text>
+    <g font-size="15" font-weight="700" fill="#1f5fae" text-anchor="middle">
+      <rect x="1121" y="282" width="40" height="30" rx="8" fill="#ffffff" stroke="#b9cce6"/><text x="1141" y="303">DE</text>
+      <rect x="1169" y="282" width="40" height="30" rx="8" fill="#ffffff" stroke="#b9cce6"/><text x="1189" y="303">FR</text>
+      <rect x="1217" y="282" width="40" height="30" rx="8" fill="#ffffff" stroke="#b9cce6"/><text x="1237" y="303">IT</text>
+      <rect x="1265" y="282" width="40" height="30" rx="8" fill="#ffffff" stroke="#b9cce6"/><text x="1285" y="303">EN</text>
+    </g>
+  </g>
+  <line x1="1215" y1="340" x2="1215" y2="382" stroke="#5b6675" stroke-width="3" marker-end="url(#arr)"/>
+
+  <!-- New type? -->
+  <g>
+    <polygon points="1215,390 1290,450 1215,510 1140,450" fill="#ffffff" stroke="#1b2430" stroke-width="2"/>
+    <text x="1215" y="446" text-anchor="middle" font-size="18" font-weight="700" fill="#1b2430">New type</text>
+    <text x="1215" y="468" text-anchor="middle" font-size="18" font-weight="700" fill="#1b2430">of scam?</text>
+  </g>
+  <line x1="1290" y1="450" x2="1352" y2="450" stroke="#5b6675" stroke-width="3" marker-end="url(#arr)"/>
+  <text x="1305" y="438" font-size="16" fill="#5b6675">yes</text>
+  <line x1="1215" y1="510" x2="1215" y2="552" stroke="#5b6675" stroke-width="3" marker-end="url(#arr)"/>
+  <text x="1232" y="540" font-size="16" fill="#5b6675">no</text>
+
+  <!-- Analyst -->
+  <g>
+    <rect x="1360" y="385" width="210" height="140" rx="18" fill="#f3eefb" stroke="#6a3fb5" stroke-width="2"/>
+    <circle cx="1465" cy="418" r="15" fill="#6a3fb5"/>
+    <path d="M1440,452 q25,-26 50,0" fill="#6a3fb5"/>
+    <text x="1465" y="478" text-anchor="middle" font-size="20" font-weight="700" fill="#4a2a85">TCS analyst</text>
+    <text x="1465" y="502" text-anchor="middle" font-size="15" fill="#5b6675">human gate, new types only:</text>
+    <text x="1465" y="519" text-anchor="middle" font-size="15" fill="#5b6675">adds the type once</text>
+  </g>
+
+  <!-- Auto recognised -->
+  <g>
+    <rect x="1100" y="560" width="230" height="64" rx="14" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+    <text x="1215" y="589" text-anchor="middle" font-size="18" font-weight="700" fill="#1b5e20">Recognised</text>
+    <text x="1215" y="611" text-anchor="middle" font-size="18" font-weight="700" fill="#1b5e20">automatically</text>
+  </g>
+
+  <!-- Loop back band -->
+  <path d="M1465,525 L1465,712" stroke="#2e7d32" stroke-width="3" fill="none" marker-end="url(#arrG)"/>
+  <g>
+    <rect x="300" y="720" width="1270" height="120" rx="20" fill="#f1f8f1" stroke="#2e7d32" stroke-width="2"/>
+    <text x="325" y="758" font-size="22" font-weight="700" fill="#1b5e20">The loop closes</text>
+    <g font-size="19" fill="#1b2430">
+      <circle cx="335" cy="800" r="7" fill="#2e7d32"/>
+      <text x="350" y="806">Reporters see "Confirmed by TCS"</text>
+      <circle cx="725" cy="800" r="7" fill="#2e7d32"/>
+      <text x="740" y="806">Every member gets an early warning</text>
+      <circle cx="1120" cy="800" r="7" fill="#2e7d32"/>
+      <text x="1135" y="806">Future variants recognised</text>
+    </g>
+  </g>
+  <path d="M520,720 L520,650" stroke="#2e7d32" stroke-width="3" fill="none" marker-end="url(#arrG)"/>
+  <text x="532" y="692" font-size="15" fill="#2e7d32">new type joins the checks</text>
+
+  <!-- Wordmark -->
+  <text x="40" y="70" font-size="30" font-weight="800" fill="#1b2430">TCS Scam Check</text>
+  <text x="40" y="100" font-size="18" fill="#5b6675">Automatic for known patterns · a human only for new types of scam</text>
+  <text x="1560" y="880" text-anchor="end" font-size="14" fill="#8a94a3">prototype · Swiss {ai} Weeks 2026</text>
+</svg>
