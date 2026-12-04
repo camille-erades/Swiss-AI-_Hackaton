@@ -7,21 +7,11 @@ visual backup.
 
 ## Hosted demo (backup / jury link)
 
-Member app: https://addiscentis-tcs-scam-check.hf.space/member.html
+Hosted demo (backup / jury link): https://addiscentis-tcs-scam-check.hf.space/member.html — AI check on, with Apertus (the Swiss open LLM, swiss-ai/Apertus-8B-Instruct-2509) running in our own Hugging Face ZeroGPU Space, on top of the offline rules. The first check after a pause can take up to a minute while Apertus wakes up; after that a check takes about 3–9 s. If the AI step fails, the rules still answer. No screenshot reading and no cross-language grouping on the public demo. The analyst console (/analyst.html) asks for the analyst password (any user name; ask Marcin). Demo controls are disabled there; checks are limited to 20 per minute per visitor. Data is synthetic, kept in memory and cleared when the Space restarts.
 
 ![QR code for the hosted demo](qr-hosted-demo.png)
 
-- Space page: https://huggingface.co/spaces/addiscentis/tcs-scam-check
-- Analyst console: `/analyst.html` on the same address, protected by the analyst password (any
-  user name). Ask Marcin for the password; it is never stored in the repo. Open the console
-  from the app link above, not from the huggingface.co Space page, where the embedded frame
-  may hide the password box.
-- Rules only on the hosted demo (AI check and screenshot reading are off).
-- Synthetic data, shared by all visitors.
-- Demo controls (simulator, reset) are disabled.
-- Limit of 20 checks per minute per visitor.
-- Data is cleared on restart.
-- The live 3-minute demo still runs on the laptop.
+The live 3-minute demo still runs on the laptop.
 
 ## What the jury should take away
 
@@ -80,7 +70,7 @@ answers in under 1 s (the wave then takes interval × 7).
 
 | Time | Who clicks what | Serge says (suggestion) | Expected screen (measured) |
 |---|---|---|---|
-| 0:00–0:15 | — | "Scammers change their messages every day; a rule list is always one step behind. Here is a scam our system has never seen: we kept it out of everything we built." | Member page, empty. Pill "Connected · AI check: on". |
+| 0:00–0:15 | — | "Scammers change their messages every day; a rule list is always one step behind. Here is a scam family we held out while building the rules. To be honest: after an early demo missed its German wording, we strengthened our generic SMS-code rule." | Member page, empty. Pill "Connected · AI check: on". |
 | 0:15–0:40 | Member page: paste the text, sender, WhatsApp → **Check message** (≈ 4 s) | "A member forwards this WhatsApp: the TCS breakdown service wants the 6-digit code from an SMS." | **Likely scam, 76 %**. Why: asks you to send back an SMS code; the number is not an official TCS number; the language model sees verification-code theft. ([01](../prototype/docs/rehearsal/01-member-unseen.png)) |
 | 0:40–1:05 | Demo control: **Send wave** (≈ 25 s for 7 messages) | "Now the campaign starts: the same trick in French, Italian, English, German, from other numbers. In between, two genuine TCS messages." | Rows appear one by one: 5 variants **Scam**, the roadside satisfaction survey and the patrol SMS **Legit** (green). ([02](../prototype/docs/rehearsal/02-control-wave.png)) |
 | 1:05–1:20 | Switch to the analyst console | "Only now is the TCS analyst involved: one **burst alert**, one campaign, four languages. Not five tickets — one." | Alerts 1: **Burst, 5 reports, DE ×2 · FR · IT · EN**. Counter 8 · 5 automatic · 3 needed a human. ([03](../prototype/docs/rehearsal/03-analyst-alert.png)) |
@@ -93,6 +83,7 @@ answers in under 1 s (the wave then takes interval × 7).
 **Short extras if there is time or a question** (all rehearsed online):
 
 - **"Can't tell"** — paste `Hallo, hier ist Ihr TCS Team. Bitte rufen Sie uns kurz zurueck, es geht um Ihre Mitgliedschaft. Danke.`, sender `+1 202 555 0147`, SMS → **Can't tell yet — TCS is checking, 45 %**: not an official number; foreign number (+1); too little content to judge (≈ 3 s). ([08](../prototype/docs/rehearsal/08-member-cant-tell.png))
+- **"Let me type TCS as the sender"** — paste the opening scam (the SMS-code message) with sender `TCS`, SMS → **never "Looks legitimate"**: a message that asks for a code, card, password, fee or personal data is at most "can't tell", whatever the sender says (since 4 Dec 2026, `decide()` in `engine/index.ts`). Say: "A typed sender is a stand-in; with Share-to-app or a forwarded e-mail the sender comes from the message itself."
 - **Screenshot** — Member page → Screenshot tab → `prototype/data/synthetic/screenshots/shot-14-whatsapp-breakdown-verification-code.png` → Check screenshot (≈ 9 s). After the analyst step it shows **"Scam — confirmed by TCS"** with the type. Before it (or with `shot-08-sms-parking-fine.png`): **Likely scam** with reasons read from the picture. ([09](../prototype/docs/rehearsal/09-member-screenshot.png))
 - **Jury-typed message** — Demo control → "Jury message (typed live)" → paste → **Send as unseen attack**, then **Send wave**. Mode Offline: instant, variants change names/numbers and add an invisible character (no language switch); all land in one campaign → burst alert. Mode Online: the model writes DE/FR/IT/EN variants, **≈ 30 s** to generate (fill the time with a sentence); the jury's text is sent first as typed.
 - **New scam invented live** (Mode Online, "Kind of scam" field) — ≈ 30 s to generate, then the same loop. Links are forced to `.invalid`/`.example`/`.test`. Results vary between runs; use only if the last rehearsal worked.
@@ -191,15 +182,66 @@ now honoured (switch off = verdict only, nothing stored or grouped).
 - **Counter semantics.** A report counts as "needed a human" when the engine said "can't tell"
   or its campaign had an open alert. It is not rewritten after the analyst acts, so the counter
   shows the real cost of the first wave.
-- **Privacy.** The reporter's identity is stripped (a `reporter` field is dropped; the member
-  is never asked for a name or number). Screenshots are read in memory and not stored. With
-  **Share with TCS** off, the member gets the verdict only: nothing is stored, grouped, counted
-  or shown to analysts. Links are never opened by the app.
+- **Privacy.** We don't ask who the reporter is: no account, no cookie, no IP log (a `reporter`
+  field is dropped). Screenshots are read in memory and not stored. With **Share with TCS** off,
+  the member gets the verdict only: nothing is stored, grouped, counted or shown to analysts.
+  With it on, TCS keeps the message **as pasted**, including any names or numbers in it (masking
+  before storage and a retention limit are next steps). The lists of shared reports, alerts,
+  campaigns and types need the analyst password on the hosted demo, and report ids are random.
+  When the AI check is on, the message text also goes to the model (our own Apertus Space),
+  even with sharing off. Links are never opened by the app.
 - **Link checking.** In this prototype, links are only judged by their text (shorteners, look-
-  alike domains, …). A link sandbox is designed (the prototype would use a free sandbox service
-  with private scans; in production TCS's own sandbox), but not connected yet.
-- **AI provider.** Any OpenAI-compatible endpoint works; keys stay in env files outside the
-  repo, are never logged and never returned. Without a key everything runs offline.
+  alike domains, …). The link sandbox is an interface only: no sandbox is connected in the
+  prototype; in production TCS runs its own or licenses one.
+- **AI model.** Apertus (`swiss-ai/Apertus-8B-Instruct-2509`) in our own Hugging Face ZeroGPU
+  Space; on the laptop demo hybrid with a multilingual embedding model for cross-language
+  grouping. Keys stay in env files outside the repo, are never logged and never returned.
+  Without a key everything runs offline.
+- **Learning.** Scam types learn only from analyst decisions (adding a type, certifying a
+  campaign). A single member report never changes a type on its own.
+
+## Q&A preparation
+
+Prepared answers to the eight questions the review committee expects (4 Dec 2026), as true
+after that evening's fixes.
+
+1. **"Anyone can type TCS as the sender. Why trust it?"**
+   "We don't for anything that asks for something: a request for a code, card, password, fee or
+   personal data can never be green. A sender name alone only supports 'no warning signs found'.
+   In production the sender comes from the forwarded message, not from typing."
+2. **"Where is the agent?"**
+   "The core is deterministic rules with a bounded LLM, by design: the model can add suspicion
+   but can never reassure on its own. The autonomous part is the loop that groups reports,
+   decides when a human is needed and applies the analyst's decision to later variants."
+3. **"How does it perform on our real samples?"**
+   Give Saturday's counts if they exist. Until then: "Our published numbers are synthetic and
+   test the pipeline, not real-world accuracy. Real samples contain personal data, so we only
+   report counts, never the messages."
+4. **"What stops someone poisoning the system?"**
+   "Nothing reaches members without an analyst decision, and types learn only from analyst
+   decisions, never from a single report. Flooding only creates one alert per campaign. In the
+   prototype the analyst's type definition is powerful and has no undo; a second reviewer, an
+   audit log and scoped keywords are the next step."
+5. **"What happens to my message, and where does it go?"**
+   "No account, no cookie, no IP log. With sharing off nothing is stored. With sharing on, TCS
+   keeps the message as pasted, and only analysts with the password can list it. When the AI
+   check is on, the text goes to the model host; here that is Apertus in our own Space, in
+   production a Swiss-hosted open model with masking first."
+6. **"The TCS expert said consent is implied, share everything. Why be stricter?"**
+   "We agree members expect their report to be used. Implied consent covers what a member can
+   foresee, not the other people named in a message, so we designed it to work with less."
+7. **"Is 'unseen' really unseen?"**
+   "Four families were held out. One was later helped by a rule fix after a demo miss, and we
+   say so in RESULTS.md. The other three are clean: every held-out scam was caught or marked
+   'can't tell', none was called legitimate."
+8. **"Why Apertus, and what does it add?"**
+   "A Swiss open model that TCS can host itself, so member messages need not leave
+   Switzerland. Today it is the wording check on top of the rules (dev 99 %, held-out 87.5 %,
+   0 false alarms on our synthetic set, see RESULTS.md); the rules still answer if it fails."
+   Claim only what is merged by 14:00.
+
+Also be ready for "calls?" (out of scope; same loop with a transcript in) and "links?" (never
+opened; string checks today; TCS's own sandbox plugs into the existing interface).
 
 ## Current evaluation numbers (synthetic set)
 
