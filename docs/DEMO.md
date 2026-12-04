@@ -38,6 +38,10 @@ node --env-file=/path/outside/repo/secrets.env --env-file=/path/outside/repo/llm
 node src/server.ts
 ```
 
+For the demo, turn the investigator agent on: put `INVESTIGATOR=on` in the llm env file (or a
+third `--env-file`). "Can't tell" cards then show a collapsible "How we checked" step trace
+(docs/SPEC.md §8.8). Default is off.
+
 `http://localhost:3000/api/health` must show `"llm": "online"` for the online run (and
 `"ocr": "vision-model"` for the screenshot). Never show the env files or the terminal with
 the start command on the projector.

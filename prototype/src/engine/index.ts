@@ -29,6 +29,8 @@ import { SIGNALS, softTextOf, textOf, weightOf } from './signals.ts';
 import type { Hit } from './signals.ts';
 import { hasZeroWidth, normalizeForMatch } from './text.ts';
 import { maskParsed } from '../privacy/mask.ts';
+import { askFromEnv, investigate, investigatorEnabled } from './investigator/index.ts';
+import type { AskFn, SimilarCampaignFn } from './investigator/index.ts';
 
 export const ENGINE_VERSION = '0.2.0';
 export const SCAM_THRESHOLD = 3;
@@ -49,6 +51,12 @@ export interface EngineOptions {
   ocr?: OcrProvider;
   /** Reference "now" (for expired-offer checks); default: message received_at or the current time. */
   now?: Date;
+  /** Investigator agent on "can't tell" verdicts. Default: env INVESTIGATOR=on. */
+  investigator?: boolean;
+  /** Override the investigator's LLM question function (tests). Default: from env LLM_*. */
+  investigatorAsk?: AskFn;
+  /** Certified scam campaigns for the investigator's similar_campaign_lookup (the service passes the store). */
+  similarCampaigns?: SimilarCampaignFn;
 }
 
 export interface EngineContext extends EngineOptions {
@@ -255,6 +263,18 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
     v.type_id = match.type.id;
     v.type_name = match.type.name;
     v.warning_text = match.type.warning_text;
+  }
+  // Investigator agent (engine/investigator): "can't tell" only; may upgrade to scam, never to legit.
+  // It works on the masked copy (it may ask the model a question).
+  if (v.verdict === 'uncertain' && (ctx.investigator ?? investigatorEnabled())) {
+    const ask = ctx.useLlm === false ? undefined : (ctx.investigatorAsk ?? askFromEnv());
+    const inv = await investigate({ parsed: masked, hits: distinct, types: ctx.types, similar: ctx.similarCampaigns, ask, sandbox: Boolean(ctx.linkReputation) });
+    v.investigation = inv;
+    if (inv.outcome === 'scam') {
+      v.verdict = 'scam';
+      v.confidence = 0.7;
+      v.reasons.unshift({ signal: 'investigator', text_en: 'A step-by-step check found decisive warning signs (see "How we checked").', weight: 0 });
+    }
   }
   // `parsed` returned to callers is the masked copy: that is what gets stored and shown.
   return { parsed: masked, verdict: v, hits: distinct, wording: wordingResult, profile };
