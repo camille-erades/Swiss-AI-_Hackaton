@@ -185,10 +185,23 @@ export function createApp(svc: Service, opts: { env?: NodeJS.ProcessEnv } = {}):
   });
 }
 
+export const DEFAULT_RETENTION_DAYS = 30;
+
 export function startServer(deps?: Partial<ServiceDeps>, port = Number(process.env.PORT ?? 3000)): Server {
   const store = deps?.store ?? new Store(process.env.STORE_FILE ?? join(PROTOTYPE_DIR, 'var', 'store.json'));
   const svc = createService({ ...deps, store });
   const server = createApp(svc);
+  // Retention: shared reports older than RETENTION_DAYS (default 30; 0 = keep forever) are deleted at
+  // start and every hour.
+  const days = Number(process.env.RETENTION_DAYS ?? DEFAULT_RETENTION_DAYS);
+  if (days > 0) {
+    const purge = () => {
+      const n = svc.purgeExpired(days);
+      if (n.reports) console.log(`[retention] deleted ${n.reports} reports older than ${days} days (${n.campaigns} campaigns, ${n.alerts} alerts)`);
+    };
+    purge();
+    setInterval(purge, 3_600_000).unref();
+  }
   server.listen(port, () => console.log(`TCS scam check running on http://localhost:${port}  (dev page: /dev.html)`));
   return server;
 }

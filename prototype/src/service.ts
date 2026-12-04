@@ -258,12 +258,46 @@ export function createService(deps: ServiceDeps) {
     return Object.values(store.data.reports).sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
 
+  /**
+   * Retention (env RETENTION_DAYS, see server.ts): delete shared reports older than `days` days. Campaigns
+   * left without reports are deleted with their alerts; an alert whose report was deleted points to the
+   * campaign's newest remaining report. Types (analyst decisions, masked examples) and the feed stay.
+   */
+  function purgeExpired(days: number): { reports: number; campaigns: number; alerts: number } {
+    const removed = { reports: 0, campaigns: 0, alerts: 0 };
+    if (!(days > 0)) return removed;
+    const cutoff = new Date(now().getTime() - days * 86_400_000).toISOString();
+    for (const [id, r] of Object.entries(store.data.reports)) {
+      if (r.created_at < cutoff) {
+        delete store.data.reports[id];
+        removed.reports++;
+      }
+    }
+    if (!removed.reports) return removed;
+    for (const [id, c] of Object.entries(store.data.campaigns)) {
+      c.report_ids = c.report_ids.filter((rid) => store.data.reports[rid]);
+      if (!c.report_ids.length) {
+        delete store.data.campaigns[id];
+        removed.campaigns++;
+      }
+    }
+    for (const [id, a] of Object.entries(store.data.alerts)) {
+      const c = store.data.campaigns[a.campaign_id];
+      if (!c) {
+        delete store.data.alerts[id];
+        removed.alerts++;
+      } else if (!store.data.reports[a.report_id]) a.report_id = c.report_ids[c.report_ids.length - 1];
+    }
+    store.save();
+    return removed;
+  }
+
   /** Clear all reports, campaigns, types, alerts and the feed (demo reset; used by POST /api/demo/reset). */
   function reset(): void {
     store.reset();
   }
 
-  return { submitReport, getReport, memberReport, listAlerts, addType, certifyCampaign, feed, counters, listCampaigns, getCampaign, listReports, types, reset };
+  return { submitReport, getReport, memberReport, listAlerts, addType, certifyCampaign, feed, counters, listCampaigns, getCampaign, listReports, types, reset, purgeExpired };
 }
 
 export type Service = ReturnType<typeof createService>;
