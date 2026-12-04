@@ -1,0 +1,9 @@
+# Keep TCS phishing samples and secrets out of this public repo
+Phish-Samples*
+Sent-to-TCS*
+Sent-to-Members/
+*.eml
+*.msg
+.env
+.env.*
+.DS_Store

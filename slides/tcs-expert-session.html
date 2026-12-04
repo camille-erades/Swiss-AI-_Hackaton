@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Share it, check it</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#f6f7fb;color:#1b2333;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.slide{display:none;height:100vh;padding:5vh 7vw;flex-direction:column;justify-content:center}
+.slide.on{display:flex}
+h1{font-size:clamp(34px,5.4vw,76px);margin:0 0 2vh;line-height:1.1}
+h2{font-size:clamp(28px,3.6vw,52px);margin:0 0 3vh;color:#0b3d91}
+.sub{font-size:clamp(18px,2.2vw,32px);color:#4a5568}
+ul{font-size:clamp(18px,2.2vw,32px);line-height:1.45;margin:0;padding-left:1.2em}
+li{margin:.6vh 0}
+.flow{display:flex;gap:1.2vw;align-items:stretch;flex-wrap:wrap}
+.box{flex:1;min-width:200px;background:#fff;border:2px solid #cfd8ea;border-radius:14px;padding:2vh 1.4vw;font-size:clamp(16px,1.7vw,26px);line-height:1.35}
+.box b{display:block;color:#0b3d91;font-size:1.15em;margin-bottom:.6vh}
+.arrow{align-self:center;font-size:clamp(24px,3vw,44px);color:#0b3d91}
+.cols{display:flex;gap:2vw}
+.cols>div{flex:1;background:#fff;border:2px solid #cfd8ea;border-radius:14px;padding:2vh 1.6vw}
+.cols h3{margin:0 0 1vh;font-size:clamp(20px,2.4vw,34px);color:#0b3d91}
+.cols ul{font-size:clamp(16px,1.9vw,28px)}
+.tag{display:inline-block;background:#d92d20;color:#fff;border-radius:8px;padding:.3vh .8vw;font-size:clamp(14px,1.5vw,22px);margin-bottom:2vh;width:fit-content}
+#c{position:fixed;right:20px;bottom:14px;font-size:16px;color:#6b7280}
+</style></head><body>
+
+<section class="slide on">
+<span class="tag">Swiss {ai} Weeks Lausanne</span>
+<h1>Share it, check it: a scam check for TCS members</h1>
+<div class="sub">Challenge: Building Switzerland's Collective Digital Defense</div>
+</section>
+
+<section class="slide">
+<h2>The idea</h2>
+<div class="flow">
+<div class="box"><b>1. Share</b>Member shares a suspicious SMS, mail or screenshot to the app</div>
+<div class="arrow">&rarr;</div>
+<div class="box"><b>2. Analyse</b>Content: asks for personal data, urgency, impersonated brand<br><br>Links: match known-scam database, else check signals: domain age, lookalike domain, shortener, HTTPS/certificate, redirects</div>
+<div class="arrow">&rarr;</div>
+<div class="box"><b>3. Verdict + reasons</b>Likely scam / looks safe / <u>can't tell</u>, always with the reasons shown</div>
+<div class="arrow">&rarr;</div>
+<div class="box"><b>4. Anonymous report</b>One tap feeds the shared early-warning feed, reporter protected</div>
+</div>
+</section>
+
+<section class="slide">
+<h2>Our open problem: access to messages</h2>
+<ul>
+<li>iPhone: apps cannot read SMS at all. Android: only the default SMS app may (Google Play policy)</li>
+<li>Option A: Share sheet to the app (user-initiated)</li>
+<li>Option B: forward to a TCS number or email address</li>
+<li>Option C: screenshot + OCR (works for WhatsApp, Instagram)</li>
+<li>Our lean: Share sheet first, forwarding as fallback</li>
+<li>Question: what fits TCS members best?</li>
+</ul>
+</section>
+
+<section class="slide">
+<h2>Questions for Samuel (1/2)</h2>
+<div class="cols">
+<div><h3>Access and channels</h3><ul>
+<li>Which channel hurts members most: SMS, WhatsApp, email, calls?</li>
+<li>Is Share-to-app acceptable UX?</li>
+<li>Does TCS already have a reporting address, number or app to plug into?</li></ul></div>
+<div><h3>Link checking</h3><ul>
+<li>Which scam-URL or threat-intel sources are usable (NCSC/BACS, Swiss phishing lists)?</li>
+<li>How to inspect a live link safely, without exposing the user?</li></ul></div>
+</div>
+</section>
+
+<section class="slide">
+<h2>Questions for Samuel (2/2)</h2>
+<div class="cols">
+<div><h3>Shared feed and privacy</h3><ul>
+<li>What can be shared: hashed URL or number, sender domain, wording?</li>
+<li>Who validates reports to avoid poisoning and false alarms?</li></ul></div>
+<div><h3>Reliability and uncertainty</h3><ul>
+<li>What false-positive rate is acceptable?</li>
+<li>When unsure, show a score, "can't tell", or refer to TCS?</li></ul></div>
+<div><h3>Success</h3><ul>
+<li>What would convince TCS this is reliable?</li>
+<li>What do you want to see in the demo?</li></ul></div>
+</div>
+</section>
+
+<div id="c"></div>
+<script>
+var s=document.querySelectorAll('.slide'),i=0,c=document.getElementById('c');
+function show(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach(function(e,k){e.classList.toggle('on',k===i)});c.textContent=(i+1)+' / '+s.length}
+document.addEventListener('keydown',function(e){if(['ArrowRight','ArrowDown',' ','PageDown'].indexOf(e.key)>=0){e.preventDefault();show(i+1)}else if(['ArrowLeft','ArrowUp','PageUp'].indexOf(e.key)>=0){show(i-1)}});
+document.addEventListener('click',function(e){show(e.clientX<innerWidth*0.25?i-1:i+1)});
+show(0);
+</script>
+</body></html>
