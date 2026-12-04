@@ -20,7 +20,8 @@ import { matchKnownTypes } from './knownTypes.ts';
 import { analyzerFromEnv } from './llm.ts';
 import type { WordingAnalyzer, WordingResult } from './llm.ts';
 import { llmHits, LLM_WEIGHT_FACTOR } from './llmCombine.ts';
-import { noLinkReputation, noOcr } from './providers.ts';
+import { noLinkReputation } from './providers.ts';
+import { ocrFromEnv, readScreenshot } from './ocr.ts';
 import type { LinkReputationProvider, OcrProvider } from './providers.ts';
 import { SIGNALS, textOf, weightOf } from './signals.ts';
 import type { Hit } from './signals.ts';
@@ -76,15 +77,11 @@ export function decide(score: number, hasBenignEvidence: boolean, typeMatched: b
 
 export async function analyze(input: ReportInput, ctx: EngineContext): Promise<AnalyzeResult> {
   const hits: Hit[] = [];
-  let effective = input;
-
-  // Screenshot: OCR (interface only for now)
-  if (input.screenshot) {
-    const ocr = ctx.ocr ?? noOcr;
-    const res = await ocr.extract(input.screenshot).catch(() => null);
-    if (res && res.text.trim()) effective = { ...input, text: [input.text, res.text].filter(Boolean).join('\n') };
-    else hits.push({ signal: 'ocr_not_connected' });
-  }
+  // Screenshot: read text, links and sender (engine/ocr.ts). Reader from env (VISION_MODEL,
+  // OCR_LOCAL) unless the context passes one; none configured → "OCR not connected" reason.
+  const shot = await readScreenshot(input, ctx.ocr ?? ocrFromEnv());
+  const effective = shot.input;
+  hits.push(...shot.hits);
 
   const parsed = parseInput(effective);
   const db = loadBrands();
@@ -148,18 +145,21 @@ export async function analyze(input: ReportInput, ctx: EngineContext): Promise<A
   const { verdict, confidence } = decide(score, hasBenign, Boolean(match));
 
   const reasons: Reason[] = distinct
-    .filter((h) => weightOf(h) !== 0 || h.signal === 'ocr_not_connected' || (h.signal === 'insufficient_context' && verdict === 'uncertain'))
+    // Screenshot reasons (ocr_*) explain with weight 0; "read from screenshot" (ocr_read) goes last, others first.
+    .filter((h) => (weightOf(h) !== 0 || h.signal.startsWith('ocr_') || (h.signal === 'insufficient_context' && verdict === 'uncertain')) && h.signal !== 'ocr_read')
     .map((h) => ({ signal: h.signal, text_en: textOf(h), weight: round(weightOf(h)) }))
     .sort((a, b) => {
       // For a scam verdict show risk first; for legit show reassuring reasons first.
       const dir = verdict === 'legit' ? 1 : -1;
       if (a.signal === 'known_type_match') return -1;
       if (b.signal === 'known_type_match') return 1;
-      if (a.signal === 'ocr_not_connected') return -1;
-      if (b.signal === 'ocr_not_connected') return 1;
+      if (a.signal.startsWith('ocr_')) return -1;
+      if (b.signal.startsWith('ocr_')) return 1;
       return dir * (a.weight - b.weight);
     })
     .slice(0, 10);
+  const ocrRead = distinct.find((h) => h.signal === 'ocr_read');
+  if (ocrRead) reasons.push({ signal: ocrRead.signal, text_en: textOf(ocrRead), weight: 0 });
 
   const v: Verdict = {
     verdict,

@@ -14,6 +14,7 @@ import type { ReportInput } from './types.ts';
 import { parseMultipart } from './multipart.ts';
 import { llmMode } from './engine/llm.ts';
 import { simulatorRoutes } from './simulator/routes.ts';
+import { ocrMode } from './engine/ocr.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const PROTOTYPE_DIR = resolve(HERE, '..');
@@ -120,7 +121,7 @@ type Handler = (req: IncomingMessage, params: string[], url: URL) => Promise<[nu
 
 export function createApp(svc: Service): Server {
   const routes: Array<[string, RegExp, Handler]> = [
-    ['GET', /^\/api\/health$/, async () => [200, { ok: true, llm: llmMode() }]],
+    ['GET', /^\/api\/health$/, async () => [200, { ok: true, llm: llmMode(), ocr: ocrMode() }]],
     ['POST', /^\/api\/reports$/, async (req) => [201, await svc.submitReport(await readReportInput(req))]],
     ['GET', /^\/api\/reports$/, async () => [200, svc.listReports()]],
     ['GET', /^\/api\/reports\/([^/]+)$/, async (_q, p) => [200, svc.getReport(p[0])]],
@@ -186,4 +187,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (existsSync(envFile)) process.loadEnvFile(envFile);
   startServer();
   console.log(`LLM wording check: ${llmMode()}`);
+  console.log(`Screenshot reading (OCR): ${ocrMode()}`);
 }
