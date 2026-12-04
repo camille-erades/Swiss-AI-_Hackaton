@@ -20,7 +20,7 @@ export interface LlmConfig {
 export function llmConfigFromEnv(env: NodeJS.ProcessEnv = process.env): LlmConfig | undefined {
   const apiKey = env[env.LLM_API_KEY_ENV || 'LLM_API_KEY'];
   if (!apiKey || !env.LLM_BASE_URL || !env.LLM_MODEL) return undefined;
-  return { baseUrl: env.LLM_BASE_URL, apiKey, model: env.LLM_MODEL, timeoutMs: Number(env.SIM_LLM_TIMEOUT_MS ?? 30000) };
+  return { baseUrl: env.LLM_BASE_URL, apiKey, model: env.LLM_MODEL, timeoutMs: Number(env.SIM_LLM_TIMEOUT_MS ?? 45000) }; // rehearsal: a full campaign took 28–31 s
 }
 
 const CHANNELS = ['sms', 'whatsapp', 'email'] as const;
@@ -41,7 +41,7 @@ Return ONLY a JSON object, no prose:
  "sender_name": "<display name the scammer uses>",
  "sender": "<fictional phone number or fake e-mail address>",
  "messages": [{"language": "de"|"fr"|"it"|"en", "subject": "<e-mail subject or empty>", "text": "<message text, max 600 characters>"}],
- "analyst": {"name": "<type name for TCS analysts>", "keywords": ["<6 to 12 short distinctive phrases, mixed languages>"], "warning_text": "<one or two sentences warning members, English>"}}`;
+ "analyst": {"type_name": "<short English name of this kind of scam (not a person's name), e.g. Fake TCS renewal paid by link>", "keywords": ["<6 to 12 short distinctive word groups taken from the messages, mixed languages; no links, no amounts, no dates>"], "warning_text": "<one or two sentences warning members, English>"}}`;
 }
 
 export interface GeneratedCampaign {
@@ -56,6 +56,16 @@ export interface GeneratedCampaign {
 
 function str(v: unknown, max: number): string {
   return typeof v === 'string' ? v.trim().slice(0, max) : '';
+}
+
+/**
+ * A keyword the analyst's type can use: words, not links, wildcards, domains, amounts or "24h"
+ * (those match genuine messages or nothing at all).
+ */
+export function usableKeyword(k: string): boolean {
+  if (/:\/\/|[*@/\\]|\bwww\./i.test(k)) return false;
+  if (/[a-z0-9-]\.[a-z]{2,}\b/i.test(k)) return false; // domain-like
+  return /\p{L}{4,}/u.test(k);
 }
 
 /** Parse + validate + sanitize the model output. Throws with a short reason if unusable. */
@@ -92,9 +102,12 @@ export function validateGenerated(raw: string, opts: { minMessages: number; lang
   const a = o.analyst && typeof o.analyst === 'object' ? o.analyst : {};
   const keywords = (Array.isArray(a.keywords) ? a.keywords : [])
     .map((k: unknown) => sanitizeText(str(k, 60)))
-    .filter((k: string) => k.length >= 3 && !findViolations(k).length)
+    .filter((k: string) => k.length >= 3 && !findViolations(k).length && usableKeyword(k))
     .slice(0, 16);
   const label = str(o.label, 100) || 'Generated scam campaign';
+  // The type name: models sometimes put a person's name ("the analyst") into `name`, so the
+  // campaign label is preferred over it.
+  const typeName = str(a.type_name, 100) || label;
   return {
     label,
     channel,
@@ -102,7 +115,7 @@ export function validateGenerated(raw: string, opts: { minMessages: number; lang
     sender,
     messages,
     analyst: {
-      name: str(a.name, 100) || label,
+      name: typeName,
       signals: [],
       keywords: keywords.length >= 2 ? keywords : keywordsOf(messages.map((x: { text: string }) => x.text).join(' '), 8),
       warning_text:
