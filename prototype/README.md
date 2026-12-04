@@ -14,10 +14,21 @@ npm start                 # → http://localhost:3000  (no npm? use: node src/se
 Without any configuration the app runs fully **offline** (rules only); the whole
 demo works that way. `GET /api/health` reports `llm: "offline"` or `"online"`.
 
-**Optional LLM wording check.** Start with one or more env files kept
-**outside the repo** (see [`.env.example`](.env.example) for the variable names:
-`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, or `LLM_API_KEY_ENV` = the *name* of
-another variable that holds the key):
+**Optional LLM wording check (online mode).** Any OpenAI-compatible endpoint works.
+Keep two env files **outside the repo**: one with the key, one with the non-secret settings.
+
+```sh
+# /path/outside/repo/secrets.env  (chmod 600) — only the key
+MY_LLM_KEY=...
+
+# /path/outside/repo/llm.env      (chmod 600) — settings, no secrets
+LLM_BASE_URL=https://<endpoint>/v1
+LLM_API_KEY_ENV=MY_LLM_KEY        # NAME of the variable holding the key (or set LLM_API_KEY directly)
+LLM_MODEL=<chat model id>         # an instruction model with JSON output, multilingual (DE/FR/IT/EN)
+LLM_TIMEOUT_MS=20000              # per call; one retry on timeout / 429 / 5xx / unparsable answer
+# EMBED_MODEL=<embedding model id>  (optional, multilingual; used for cross-language grouping)
+# LLM_EXTRA_BODY={"...":{}}       (optional JSON merged into every chat request, endpoint-specific switches)
+```
 
 ```sh
 node --env-file=/path/outside/repo/secrets.env --env-file=/path/outside/repo/llm.env src/server.ts
@@ -26,10 +37,15 @@ npm start -- --env-file=/path/outside/repo/secrets.env --env-file=/path/outside/
 ```
 
 A gitignored `prototype/.env` is also read if present. Keys are never logged or
-returned by the API.
+returned by the API, and verdicts only say `wording_engine: "llm+offline-rules"` (never
+the provider or model). If the endpoint fails or times out, that report falls back to the
+offline rules (`wording_engine: "offline-rules (LLM failed: …)"`); after an HTTP 402 (no
+credit) the app stops calling the LLM until restart. Answers are cached in memory.
 
 - `npm test` — unit + API tests (`node:test`, no network)
 - `npm run eval` — offline evaluation on the synthetic set → `eval/RESULTS.md`
+  (keeps the last online numbers). Online: `node --env-file=<secrets> --env-file=<llm.env> eval/run.ts --online`
+  (LLM answers cached in the gitignored `eval/.cache/`, so re-runs are free; stops on HTTP 402)
 - `npm run dev` — restart on file changes
 - Reset the demo state: stop the server and delete `prototype/var/store.json`.
 
@@ -68,22 +84,32 @@ Types: [`src/types.ts`](src/types.ts). Verdict:
    text vs target, risky TLDs, random-looking domains), wording in DE/FR/IT/EN (urgency,
    threats, card / login / SMS-code / personal-data requests, payment via link, prizes,
    refunds, fines, invoices, …), attachments (HTML, archives, double endings).
-3. **Optional LLM** wording check (OpenAI-compatible endpoint) adds signals at 0.75× weight;
-   the offline rules always run, so the app works without a key.
+3. **Optional LLM** wording check (OpenAI-compatible endpoint, `src/engine/llm.ts`): the model
+   returns strict JSON — signals from the same vocabulary with a short English reason each, an
+   opinion + confidence, a scam-type guess, the language and an English one-line "fingerprint"
+   (*impersonated sender | pretext | requested action*). Combination (`src/engine/llmCombine.ts`):
+   LLM-only signals count 0.75× their weight; the opinion counts only at confidence ≥ 0.7
+   (`llm_suspicious_wording` +1, or `llm_benign_wording` −0.5 without request signals); the LLM adds
+   at most +3 (+0.75 for messages under 25 words). The offline rules always run, so the app works
+   without a key, and the "can't tell" band stays.
 4. **Known types** added by the analyst: matched by similarity to reported examples,
    keywords and distinctive signals (`src/engine/knownTypes.ts`).
 5. **Verdict**: score = sum of signal weights. Known type → scam; score ≥ 3 → scam;
    score ≤ 0.5 *and* a verified official sender → legit; everything else → "can't tell".
 
-## Evaluation (offline, no LLM)
+## Evaluation (offline vs online)
 
-`npm run eval` → [`eval/RESULTS.md`](eval/RESULTS.md). Rules were tuned on `train` only.
+`npm run eval` → [`eval/RESULTS.md`](eval/RESULTS.md). Rules, prompt and thresholds were tuned on
+`train` only. Online = the same rules plus the LLM wording check with an open-weight LLM.
 
-| split | n | accuracy | scam recall | false alarms on legit | "can't tell" set |
-|---|---:|---:|---:|---:|---:|
-| train | 190 | 100 % | 100 % | 0 % | 100 % |
-| dev (new waves of known families) | 100 | 98 % | 96.7 % | 0 % | 100 % |
-| heldout_unseen (4 never-seen families) | 32 | 62.5 % | 62.5 % (other 37.5 % → "can't tell", none → legit) | n/a | n/a |
+| split | mode | n | accuracy | scam recall | false alarms on legit | "can't tell" set |
+|---|---|---:|---:|---:|---:|---:|
+| train | offline | 190 | 100 % | 100 % | 0 % | 100 % |
+| train | online | 190 | 100 % | 100 % | 0 % | 100 % |
+| dev (new waves of known families) | offline | 100 | 98 % | 96.7 % | 0 % | 100 % |
+| dev | online | 100 | 100 % | 100 % | 0 % | 100 % |
+| heldout_unseen (4 never-seen families) | offline | 32 | 62.5 % | 62.5 % (rest → "can't tell", none → legit) | n/a | n/a |
+| heldout_unseen | online | 32 | 87.5 % | 87.5 % (rest → "can't tell", none → legit) | n/a | n/a |
 
 ## Stubbed / not connected yet
 

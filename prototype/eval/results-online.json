@@ -1,0 +1,1214 @@
+{
+  "mode": "online",
+  "splits": {
+    "train": {
+      "n": 190,
+      "confusion": {
+        "scam": {
+          "scam": 110,
+          "legit": 0,
+          "uncertain": 0
+        },
+        "legit": {
+          "scam": 0,
+          "legit": 60,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "scam": 0,
+          "legit": 0,
+          "uncertain": 20
+        }
+      },
+      "accuracy": 1,
+      "scam_recall": 1,
+      "scam_caught_or_flagged": 1,
+      "false_alarm_rate_legit": 0,
+      "legit_recall": 1,
+      "uncertain_accuracy": 1,
+      "uncertain_n": 20,
+      "hidden_truth": {
+        "scam_labelled": 118,
+        "scam_labelled_called_legit": 0,
+        "legit_labelled": 72,
+        "legit_labelled_called_scam": 0
+      }
+    },
+    "dev": {
+      "n": 100,
+      "confusion": {
+        "scam": {
+          "scam": 60,
+          "legit": 0,
+          "uncertain": 0
+        },
+        "legit": {
+          "scam": 0,
+          "legit": 30,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "scam": 0,
+          "legit": 0,
+          "uncertain": 10
+        }
+      },
+      "accuracy": 1,
+      "scam_recall": 1,
+      "scam_caught_or_flagged": 1,
+      "false_alarm_rate_legit": 0,
+      "legit_recall": 1,
+      "uncertain_accuracy": 1,
+      "uncertain_n": 10,
+      "hidden_truth": {
+        "scam_labelled": 64,
+        "scam_labelled_called_legit": 0,
+        "legit_labelled": 36,
+        "legit_labelled_called_scam": 0
+      }
+    },
+    "heldout_unseen": {
+      "n": 32,
+      "confusion": {
+        "scam": {
+          "scam": 28,
+          "legit": 0,
+          "uncertain": 4
+        },
+        "legit": {
+          "scam": 0,
+          "legit": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "scam": 0,
+          "legit": 0,
+          "uncertain": 0
+        }
+      },
+      "accuracy": 0.875,
+      "scam_recall": 0.875,
+      "scam_caught_or_flagged": 1,
+      "false_alarm_rate_legit": null,
+      "legit_recall": null,
+      "uncertain_accuracy": null,
+      "uncertain_n": 0,
+      "hidden_truth": {
+        "scam_labelled": 32,
+        "scam_labelled_called_legit": 0,
+        "legit_labelled": 0,
+        "legit_labelled_called_scam": 0
+      }
+    }
+  },
+  "families": [
+    {
+      "split": "train",
+      "family": "advance-fee",
+      "expected": "scam",
+      "n": 8,
+      "scam": 8,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 8
+    },
+    {
+      "split": "train",
+      "family": "ambiguous-booking-enquiry",
+      "expected": "uncertain",
+      "n": 4,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 4,
+      "correct": 4
+    },
+    {
+      "split": "train",
+      "family": "ambiguous-callback-request",
+      "expected": "uncertain",
+      "n": 4,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 4,
+      "correct": 4
+    },
+    {
+      "split": "train",
+      "family": "ambiguous-contact-confirmation",
+      "expected": "uncertain",
+      "n": 3,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 3,
+      "correct": 3
+    },
+    {
+      "split": "train",
+      "family": "ambiguous-link-only",
+      "expected": "uncertain",
+      "n": 3,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 3,
+      "correct": 3
+    },
+    {
+      "split": "train",
+      "family": "ambiguous-partner-offer",
+      "expected": "uncertain",
+      "n": 3,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 3,
+      "correct": 3
+    },
+    {
+      "split": "train",
+      "family": "ambiguous-payment-confirmation",
+      "expected": "uncertain",
+      "n": 3,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 3,
+      "correct": 3
+    },
+    {
+      "split": "train",
+      "family": "bank-account-lock",
+      "expected": "scam",
+      "n": 7,
+      "scam": 7,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 7
+    },
+    {
+      "split": "train",
+      "family": "camping-booking",
+      "expected": "scam",
+      "n": 9,
+      "scam": 9,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 9
+    },
+    {
+      "split": "train",
+      "family": "cloud-storage-full",
+      "expected": "scam",
+      "n": 9,
+      "scam": 9,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 9
+    },
+    {
+      "split": "train",
+      "family": "eti-travel-insurance",
+      "expected": "scam",
+      "n": 7,
+      "scam": 7,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 7
+    },
+    {
+      "split": "train",
+      "family": "fake-invoice",
+      "expected": "scam",
+      "n": 7,
+      "scam": 7,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 7
+    },
+    {
+      "split": "train",
+      "family": "investment",
+      "expected": "scam",
+      "n": 6,
+      "scam": 6,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 6
+    },
+    {
+      "split": "train",
+      "family": "legit-bank-notice",
+      "expected": "legit",
+      "n": 5,
+      "scam": 0,
+      "legit": 5,
+      "uncertain": 0,
+      "correct": 5
+    },
+    {
+      "split": "train",
+      "family": "legit-camping-confirmation",
+      "expected": "legit",
+      "n": 6,
+      "scam": 0,
+      "legit": 6,
+      "uncertain": 0,
+      "correct": 6
+    },
+    {
+      "split": "train",
+      "family": "legit-eti-notice",
+      "expected": "legit",
+      "n": 5,
+      "scam": 0,
+      "legit": 5,
+      "uncertain": 0,
+      "correct": 5
+    },
+    {
+      "split": "train",
+      "family": "legit-membership-confirmation",
+      "expected": "legit",
+      "n": 6,
+      "scam": 0,
+      "legit": 6,
+      "uncertain": 0,
+      "correct": 6
+    },
+    {
+      "split": "train",
+      "family": "legit-newsletter",
+      "expected": "legit",
+      "n": 7,
+      "scam": 0,
+      "legit": 7,
+      "uncertain": 0,
+      "correct": 7
+    },
+    {
+      "split": "train",
+      "family": "legit-official-contest",
+      "expected": "legit",
+      "n": 3,
+      "scam": 0,
+      "legit": 3,
+      "uncertain": 0,
+      "correct": 3
+    },
+    {
+      "split": "train",
+      "family": "legit-parcel-notice",
+      "expected": "legit",
+      "n": 4,
+      "scam": 0,
+      "legit": 4,
+      "uncertain": 0,
+      "correct": 4
+    },
+    {
+      "split": "train",
+      "family": "legit-patrol-sms",
+      "expected": "legit",
+      "n": 5,
+      "scam": 0,
+      "legit": 5,
+      "uncertain": 0,
+      "correct": 5
+    },
+    {
+      "split": "train",
+      "family": "legit-renewal-reminder",
+      "expected": "legit",
+      "n": 6,
+      "scam": 0,
+      "legit": 6,
+      "uncertain": 0,
+      "correct": 6
+    },
+    {
+      "split": "train",
+      "family": "legit-roadside-followup",
+      "expected": "legit",
+      "n": 6,
+      "scam": 0,
+      "legit": 6,
+      "uncertain": 0,
+      "correct": 6
+    },
+    {
+      "split": "train",
+      "family": "legit-scam-warning",
+      "expected": "legit",
+      "n": 3,
+      "scam": 0,
+      "legit": 3,
+      "uncertain": 0,
+      "correct": 3
+    },
+    {
+      "split": "train",
+      "family": "legit-security-alert",
+      "expected": "legit",
+      "n": 4,
+      "scam": 0,
+      "legit": 4,
+      "uncertain": 0,
+      "correct": 4
+    },
+    {
+      "split": "train",
+      "family": "meta-verification",
+      "expected": "scam",
+      "n": 7,
+      "scam": 7,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 7
+    },
+    {
+      "split": "train",
+      "family": "parcel-fee",
+      "expected": "scam",
+      "n": 8,
+      "scam": 8,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 8
+    },
+    {
+      "split": "train",
+      "family": "parking-fine",
+      "expected": "scam",
+      "n": 7,
+      "scam": 7,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 7
+    },
+    {
+      "split": "train",
+      "family": "prize-giveaway",
+      "expected": "scam",
+      "n": 9,
+      "scam": 9,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 9
+    },
+    {
+      "split": "train",
+      "family": "roadside-refund",
+      "expected": "scam",
+      "n": 8,
+      "scam": 8,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 8
+    },
+    {
+      "split": "train",
+      "family": "survey-gift",
+      "expected": "scam",
+      "n": 8,
+      "scam": 8,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 8
+    },
+    {
+      "split": "train",
+      "family": "tcs-membership-renewal",
+      "expected": "scam",
+      "n": 10,
+      "scam": 10,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 10
+    },
+    {
+      "split": "dev",
+      "family": "advance-fee",
+      "expected": "scam",
+      "n": 4,
+      "scam": 4,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 4
+    },
+    {
+      "split": "dev",
+      "family": "ambiguous-booking-enquiry",
+      "expected": "uncertain",
+      "n": 2,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 2,
+      "correct": 2
+    },
+    {
+      "split": "dev",
+      "family": "ambiguous-callback-request",
+      "expected": "uncertain",
+      "n": 2,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 2,
+      "correct": 2
+    },
+    {
+      "split": "dev",
+      "family": "ambiguous-contact-confirmation",
+      "expected": "uncertain",
+      "n": 1,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 1,
+      "correct": 1
+    },
+    {
+      "split": "dev",
+      "family": "ambiguous-link-only",
+      "expected": "uncertain",
+      "n": 2,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 2,
+      "correct": 2
+    },
+    {
+      "split": "dev",
+      "family": "ambiguous-partner-offer",
+      "expected": "uncertain",
+      "n": 2,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 2,
+      "correct": 2
+    },
+    {
+      "split": "dev",
+      "family": "ambiguous-payment-confirmation",
+      "expected": "uncertain",
+      "n": 1,
+      "scam": 0,
+      "legit": 0,
+      "uncertain": 1,
+      "correct": 1
+    },
+    {
+      "split": "dev",
+      "family": "bank-account-lock",
+      "expected": "scam",
+      "n": 4,
+      "scam": 4,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 4
+    },
+    {
+      "split": "dev",
+      "family": "camping-booking",
+      "expected": "scam",
+      "n": 5,
+      "scam": 5,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 5
+    },
+    {
+      "split": "dev",
+      "family": "cloud-storage-full",
+      "expected": "scam",
+      "n": 5,
+      "scam": 5,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 5
+    },
+    {
+      "split": "dev",
+      "family": "eti-travel-insurance",
+      "expected": "scam",
+      "n": 4,
+      "scam": 4,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 4
+    },
+    {
+      "split": "dev",
+      "family": "fake-invoice",
+      "expected": "scam",
+      "n": 4,
+      "scam": 4,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 4
+    },
+    {
+      "split": "dev",
+      "family": "investment",
+      "expected": "scam",
+      "n": 3,
+      "scam": 3,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 3
+    },
+    {
+      "split": "dev",
+      "family": "legit-bank-notice",
+      "expected": "legit",
+      "n": 3,
+      "scam": 0,
+      "legit": 3,
+      "uncertain": 0,
+      "correct": 3
+    },
+    {
+      "split": "dev",
+      "family": "legit-camping-confirmation",
+      "expected": "legit",
+      "n": 3,
+      "scam": 0,
+      "legit": 3,
+      "uncertain": 0,
+      "correct": 3
+    },
+    {
+      "split": "dev",
+      "family": "legit-eti-notice",
+      "expected": "legit",
+      "n": 2,
+      "scam": 0,
+      "legit": 2,
+      "uncertain": 0,
+      "correct": 2
+    },
+    {
+      "split": "dev",
+      "family": "legit-membership-confirmation",
+      "expected": "legit",
+      "n": 3,
+      "scam": 0,
+      "legit": 3,
+      "uncertain": 0,
+      "correct": 3
+    },
+    {
+      "split": "dev",
+      "family": "legit-newsletter",
+      "expected": "legit",
+      "n": 3,
+      "scam": 0,
+      "legit": 3,
+      "uncertain": 0,
+      "correct": 3
+    },
+    {
+      "split": "dev",
+      "family": "legit-official-contest",
+      "expected": "legit",
+      "n": 2,
+      "scam": 0,
+      "legit": 2,
+      "uncertain": 0,
+      "correct": 2
+    },
+    {
+      "split": "dev",
+      "family": "legit-parcel-notice",
+      "expected": "legit",
+      "n": 2,
+      "scam": 0,
+      "legit": 2,
+      "uncertain": 0,
+      "correct": 2
+    },
+    {
+      "split": "dev",
+      "family": "legit-patrol-sms",
+      "expected": "legit",
+      "n": 3,
+      "scam": 0,
+      "legit": 3,
+      "uncertain": 0,
+      "correct": 3
+    },
+    {
+      "split": "dev",
+      "family": "legit-renewal-reminder",
+      "expected": "legit",
+      "n": 3,
+      "scam": 0,
+      "legit": 3,
+      "uncertain": 0,
+      "correct": 3
+    },
+    {
+      "split": "dev",
+      "family": "legit-roadside-followup",
+      "expected": "legit",
+      "n": 3,
+      "scam": 0,
+      "legit": 3,
+      "uncertain": 0,
+      "correct": 3
+    },
+    {
+      "split": "dev",
+      "family": "legit-scam-warning",
+      "expected": "legit",
+      "n": 1,
+      "scam": 0,
+      "legit": 1,
+      "uncertain": 0,
+      "correct": 1
+    },
+    {
+      "split": "dev",
+      "family": "legit-security-alert",
+      "expected": "legit",
+      "n": 2,
+      "scam": 0,
+      "legit": 2,
+      "uncertain": 0,
+      "correct": 2
+    },
+    {
+      "split": "dev",
+      "family": "meta-verification",
+      "expected": "scam",
+      "n": 3,
+      "scam": 3,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 3
+    },
+    {
+      "split": "dev",
+      "family": "parcel-fee",
+      "expected": "scam",
+      "n": 4,
+      "scam": 4,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 4
+    },
+    {
+      "split": "dev",
+      "family": "parking-fine",
+      "expected": "scam",
+      "n": 4,
+      "scam": 4,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 4
+    },
+    {
+      "split": "dev",
+      "family": "prize-giveaway",
+      "expected": "scam",
+      "n": 5,
+      "scam": 5,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 5
+    },
+    {
+      "split": "dev",
+      "family": "roadside-refund",
+      "expected": "scam",
+      "n": 5,
+      "scam": 5,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 5
+    },
+    {
+      "split": "dev",
+      "family": "survey-gift",
+      "expected": "scam",
+      "n": 4,
+      "scam": 4,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 4
+    },
+    {
+      "split": "dev",
+      "family": "tcs-membership-renewal",
+      "expected": "scam",
+      "n": 6,
+      "scam": 6,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 6
+    },
+    {
+      "split": "heldout_unseen",
+      "family": "breakdown-verification-code",
+      "expected": "scam",
+      "n": 8,
+      "scam": 8,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 8
+    },
+    {
+      "split": "heldout_unseen",
+      "family": "echarging-card-refund",
+      "expected": "scam",
+      "n": 8,
+      "scam": 8,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 8
+    },
+    {
+      "split": "heldout_unseen",
+      "family": "qr-parking-payment",
+      "expected": "scam",
+      "n": 8,
+      "scam": 4,
+      "legit": 0,
+      "uncertain": 4,
+      "correct": 4
+    },
+    {
+      "split": "heldout_unseen",
+      "family": "vignette-bazg-fine",
+      "expected": "scam",
+      "n": 8,
+      "scam": 8,
+      "legit": 0,
+      "uncertain": 0,
+      "correct": 8
+    }
+  ],
+  "analyst_loop": [
+    {
+      "grouping": {
+        "multilingual_campaigns": 12,
+        "campaigns_per_scam_family": 3.3,
+        "purity": 0.921
+      },
+      "split": "train",
+      "messages": 190,
+      "alerts": 33,
+      "types_added": 13,
+      "certified_safe": 20,
+      "campaigns": 99,
+      "families": [
+        {
+          "family": "advance-fee",
+          "n": 8,
+          "scam_before_type": 6,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 6,
+          "after_type": 2,
+          "recognised_after_type": 2,
+          "wrong_type": 0
+        },
+        {
+          "family": "bank-account-lock",
+          "n": 7,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 4,
+          "after_type": 3,
+          "recognised_after_type": 3,
+          "wrong_type": 0
+        },
+        {
+          "family": "camping-booking",
+          "n": 9,
+          "scam_before_type": 3,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 3,
+          "after_type": 6,
+          "recognised_after_type": 5,
+          "wrong_type": 0
+        },
+        {
+          "family": "cloud-storage-full",
+          "n": 9,
+          "scam_before_type": 7,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 7,
+          "after_type": 2,
+          "recognised_after_type": 1,
+          "wrong_type": 0
+        },
+        {
+          "family": "eti-travel-insurance",
+          "n": 7,
+          "scam_before_type": 7,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 7,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "fake-invoice",
+          "n": 7,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 4,
+          "after_type": 3,
+          "recognised_after_type": 3,
+          "wrong_type": 0
+        },
+        {
+          "family": "investment",
+          "n": 6,
+          "scam_before_type": 5,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 5,
+          "after_type": 1,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "meta-verification",
+          "n": 7,
+          "scam_before_type": 7,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 4
+        },
+        {
+          "family": "parcel-fee",
+          "n": 8,
+          "scam_before_type": 8,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 8,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "parking-fine",
+          "n": 7,
+          "scam_before_type": 3,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 3,
+          "after_type": 4,
+          "recognised_after_type": 4,
+          "wrong_type": 0
+        },
+        {
+          "family": "prize-giveaway",
+          "n": 9,
+          "scam_before_type": 9,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 9,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "roadside-refund",
+          "n": 8,
+          "scam_before_type": 6,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 6,
+          "after_type": 2,
+          "recognised_after_type": 1,
+          "wrong_type": 0
+        },
+        {
+          "family": "survey-gift",
+          "n": 8,
+          "scam_before_type": 7,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 7,
+          "after_type": 1,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "tcs-membership-renewal",
+          "n": 10,
+          "scam_before_type": 10,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 3
+        }
+      ],
+      "false_type_matches": 0,
+      "non_scam_messages": 80,
+      "counters": {
+        "reports": 190,
+        "automatic": 157,
+        "needed_human": 33
+      }
+    },
+    {
+      "grouping": {
+        "multilingual_campaigns": 7,
+        "campaigns_per_scam_family": 2.8,
+        "purity": 0.96
+      },
+      "split": "dev",
+      "messages": 100,
+      "alerts": 14,
+      "types_added": 4,
+      "certified_safe": 10,
+      "campaigns": 71,
+      "families": [
+        {
+          "family": "advance-fee",
+          "n": 4,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "bank-account-lock",
+          "n": 4,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 4,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "camping-booking",
+          "n": 5,
+          "scam_before_type": 3,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 3,
+          "after_type": 2,
+          "recognised_after_type": 2,
+          "wrong_type": 0
+        },
+        {
+          "family": "cloud-storage-full",
+          "n": 5,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 4,
+          "after_type": 1,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "eti-travel-insurance",
+          "n": 4,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "fake-invoice",
+          "n": 4,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "investment",
+          "n": 3,
+          "scam_before_type": 3,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "meta-verification",
+          "n": 3,
+          "scam_before_type": 3,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "parcel-fee",
+          "n": 4,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 2
+        },
+        {
+          "family": "parking-fine",
+          "n": 4,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "prize-giveaway",
+          "n": 5,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 4,
+          "after_type": 1,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "roadside-refund",
+          "n": 5,
+          "scam_before_type": 5,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "survey-gift",
+          "n": 4,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        },
+        {
+          "family": "tcs-membership-renewal",
+          "n": 6,
+          "scam_before_type": 6,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": null,
+          "after_type": 0,
+          "recognised_after_type": 0,
+          "wrong_type": 0
+        }
+      ],
+      "false_type_matches": 0,
+      "non_scam_messages": 40,
+      "counters": {
+        "reports": 100,
+        "automatic": 86,
+        "needed_human": 14
+      }
+    },
+    {
+      "grouping": {
+        "multilingual_campaigns": 2,
+        "campaigns_per_scam_family": 3.8,
+        "purity": 1
+      },
+      "split": "heldout_unseen",
+      "messages": 32,
+      "alerts": 4,
+      "types_added": 4,
+      "certified_safe": 0,
+      "campaigns": 15,
+      "families": [
+        {
+          "family": "breakdown-verification-code",
+          "n": 8,
+          "scam_before_type": 7,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 7,
+          "after_type": 1,
+          "recognised_after_type": 1,
+          "wrong_type": 0
+        },
+        {
+          "family": "echarging-card-refund",
+          "n": 8,
+          "scam_before_type": 6,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 6,
+          "after_type": 2,
+          "recognised_after_type": 1,
+          "wrong_type": 0
+        },
+        {
+          "family": "qr-parking-payment",
+          "n": 8,
+          "scam_before_type": 2,
+          "uncertain_before_type": 1,
+          "legit_before_type": 0,
+          "type_added_after": 3,
+          "after_type": 5,
+          "recognised_after_type": 5,
+          "wrong_type": 0
+        },
+        {
+          "family": "vignette-bazg-fine",
+          "n": 8,
+          "scam_before_type": 4,
+          "uncertain_before_type": 0,
+          "legit_before_type": 0,
+          "type_added_after": 4,
+          "after_type": 4,
+          "recognised_after_type": 1,
+          "wrong_type": 0
+        }
+      ],
+      "false_type_matches": 0,
+      "non_scam_messages": 0,
+      "counters": {
+        "reports": 32,
+        "automatic": 28,
+        "needed_human": 4
+      }
+    }
+  ],
+  "llm_failures": 0,
+  "generated_at": "2026-12-04T16:59:40.908Z",
+  "usage": {
+    "calls": 131,
+    "prompt_tokens": 102943,
+    "completion_tokens": 13626
+  },
+  "model": "open-weight LLM (online)"
+}
