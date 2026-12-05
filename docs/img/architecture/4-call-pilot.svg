@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 536" width="728" height="536" role="img" aria-label="Pilot design: call forwarding to a TCS guard number, contact check, announcement, speech-to-text, rules, and private warning, with a latency budget">
+<title>Pilot design: call forwarding to a TCS guard number, contact check, announcement, speech-to-text, rules, and private warning, with a latency budget</title>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:11px}
+.b{stroke-width:1}
+.lane{stroke-width:1}
+.opt{stroke-width:1.2;stroke-dasharray:5 3}
+.warn{stroke-width:1.2}
+.bad{stroke-width:1.2}
+.ok{stroke-width:1.4}
+.h{font-size:12.5px;font-weight:700}
+.s{font-size:11px}
+.f{font-size:11px}
+.m{font-size:10.5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.ar{stroke-width:1.4;fill:none}
+.ard{stroke-width:1.3;fill:none;stroke-dasharray:5 3}
+.nt{font-size:10.5px;font-weight:700}
+.seg1{opacity:.28}.seg2{opacity:.38}.seg3{opacity:.28}
+.segl{fill:none}
+.l1{stroke-width:2.4;fill:none;stroke-linejoin:round}
+.l2{stroke-width:2.4;fill:none;stroke-linejoin:round}
+.lt{stroke-width:1.6;fill:none;stroke-dasharray:5 3}
+.lw{stroke-width:2;fill:none}
+.mix{stroke-width:1.6}
+.bg{fill:#f6f7f9}
+text{fill:#141a23}
+.b{fill:#ffffff;stroke:#d3d8e0}
+.lane{fill:#e9ecf1;stroke:#d3d8e0}
+.opt{fill:#ffffff;stroke:#0b6c96}
+.warn{fill:#fbf0dc;stroke:#b3610a}
+.bad{fill:#fbe9e7;stroke:#b3261e}
+.ok{fill:#ffffff;stroke:#1d7a4c}
+.s,.m{fill:#566173}
+.ar{stroke:#566173}
+.ard{stroke:#0b6c96}
+.ah{fill:#566173}
+.nc{fill:#1c4e8f}
+.nt{fill:#ffffff}
+.tg{fill:#e9ecf1;stroke:#d3d8e0}
+.seg1{fill:#2466b8}.seg2{fill:#a23c86}.seg3{fill:#b97a10}
+.segl{stroke:#d3d8e0}
+.l1{stroke:#2466b8}.l2{stroke:#a23c86}.lt{stroke:#0b6c96}.lw{stroke:#b3610a}
+.a1{fill:#2466b8}.a2{fill:#a23c86}.at{fill:#0b6c96}.aw{fill:#b3610a}
+.mix{fill:#ffffff;stroke:#b3610a}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1318}
+text{fill:#e7ebf1}
+.b{fill:#171c24;stroke:#2d3541}
+.lane{fill:#1d232c;stroke:#2d3541}
+.opt{fill:#171c24;stroke:#5fc1e6}
+.warn{fill:#33270f;stroke:#efb14c}
+.bad{fill:#3a1a18;stroke:#f2877e}
+.ok{fill:#171c24;stroke:#5fcb94}
+.s,.m{fill:#9ba6b5}
+.ar{stroke:#9ba6b5}
+.ard{stroke:#5fc1e6}
+.ah{fill:#9ba6b5}
+.nc{fill:#82b2f0}
+.nt{fill:#0b1524}
+.tg{fill:#1d232c;stroke:#2d3541}
+.seg1{fill:#6ea8ef}.seg2{fill:#dc8fcb}.seg3{fill:#e0a94c}
+.segl{stroke:#2d3541}
+.l1{stroke:#6ea8ef}.l2{stroke:#dc8fcb}.lt{stroke:#5fc1e6}.lw{stroke:#efb14c}
+.a1{fill:#6ea8ef}.a2{fill:#dc8fcb}.at{fill:#5fc1e6}.aw{fill:#efb14c}
+.mix{fill:#171c24;stroke:#efb14c}
+}
+</style>
+<rect class="bg" x="0" y="0" width="728" height="536" rx="8" fill="#f6f7f9"/>
+<defs><marker id="axa4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="ah" fill="#566173"/></marker></defs>
+<rect class="b" x="8" y="14" width="120" height="56" rx="6"/>
+<text class="h" x="18" y="34">Caller</text><text class="s" x="18" y="52">phone network</text>
+<rect class="b" x="160" y="14" width="160" height="56" rx="6"/>
+<text class="h" x="170" y="34">Member's number</text><text class="s" x="170" y="52">forwards calls, set once</text>
+<rect class="b" x="352" y="14" width="160" height="56" rx="6"/>
+<text class="h" x="362" y="34">TCS guard number</text><text class="s" x="362" y="52">one per member, Swiss</text>
+<rect class="b" x="544" y="14" width="176" height="56" rx="6"/>
+<text class="h" x="554" y="34">TCS app, by push</text><text class="s" x="554" y="52">gets the displayed number</text>
+<path class="ar" d="M128,42 H159" marker-end="url(#axa4)"/><path class="ar" d="M320,42 H351" marker-end="url(#axa4)"/><path class="ar" d="M512,42 H543" marker-end="url(#axa4)"/>
+<path class="ar" d="M632,70 V86 H173 V99" marker-end="url(#axa4)"/>
+
+<rect class="b" x="8" y="100" width="330" height="60" rx="6"/>
+<text class="h" x="18" y="121">Contact, or on the “never guard” list?</text>
+<text class="s" x="18" y="139">checked on the phone · no reply in 400 ms = no</text>
+<rect class="b" x="390" y="100" width="330" height="60" rx="6"/>
+<text class="h" x="400" y="121">Connect straight through</text>
+<text class="s" x="400" y="139">no announcement, no listening</text>
+<path class="ar" d="M338,130 H389" marker-end="url(#axa4)"/><text class="s" x="364" y="124" text-anchor="middle">yes</text>
+<path class="ar" d="M122,160 V187" marker-end="url(#axa4)"/><text class="s" x="130" y="178">no → guard</text>
+
+<rect class="b" x="8" y="188" width="228" height="82" rx="6"/>
+<text class="h" x="18" y="207">1 · Announcement</text>
+<text class="s" x="18" y="224">the caller hears it while the</text>
+<text class="s" x="18" y="238">member's phone rings; if the</text>
+<text class="s" x="18" y="252">caller objects, the guard leaves</text>
+<rect class="b" x="250" y="188" width="228" height="82" rx="6"/>
+<text class="h" x="260" y="207">2 · Member answers with guard</text>
+<text class="s" x="260" y="224">the call reaches the app over</text>
+<text class="s" x="260" y="238">mobile data; one track per</text>
+<text class="s" x="260" y="252">speaker, in memory only</text>
+<rect class="b" x="492" y="188" width="228" height="82" rx="6"/>
+<text class="h" x="502" y="207">3 · Speech-to-text</text>
+<text class="s" x="502" y="224">hosted in Switzerland; only the</text>
+<text class="s" x="502" y="238">caller's words are analysed;</text>
+<text class="s" x="502" y="252">no audio is stored</text>
+<path class="ar" d="M236,229 H249" marker-end="url(#axa4)"/><path class="ar" d="M478,229 H491" marker-end="url(#axa4)"/>
+<path class="ar" d="M606,270 V284 H122 V297" marker-end="url(#axa4)"/>
+
+<rect class="b" x="8" y="298" width="228" height="82" rx="6"/>
+<text class="h" x="18" y="317">4 · The same rules as today</text>
+<text class="s" x="18" y="334">on every finished caller sentence;</text>
+<text class="s" x="18" y="348">the level only goes up</text>
+<rect class="b" x="250" y="298" width="228" height="82" rx="6"/>
+<text class="h" x="260" y="317">5 · Warning, member only</text>
+<text class="s" x="260" y="334">screen, vibration, whisper on</text>
+<text class="s" x="260" y="348">the member's leg; the caller</text>
+<text class="s" x="260" y="362">hears nothing after step 1</text>
+<rect class="opt" x="492" y="298" width="228" height="82" rx="6"/>
+<text class="h" x="502" y="317">Apertus, beside the rules</text>
+<text class="s" x="502" y="334">3–9 s per answer; can only</text>
+<text class="s" x="502" y="348">raise the level, never lower it</text>
+<path class="ar" d="M236,339 H249" marker-end="url(#axa4)"/>
+<path class="ard" d="M492,339 H480"/>
+
+<text class="h" x="8" y="408">Latency budget: end of a caller sentence → warning</text>
+<rect class="seg1" x="8" y="418" width="440" height="30"/><rect class="seg2" x="448" y="418" width="110" height="30"/><rect class="seg3" x="558" y="418" width="162" height="30"/>
+<rect class="segl" x="8" y="418" width="712" height="30"/><path class="segl" d="M448,418 V448 M558,418 V448"/>
+<text class="f" x="228" y="437" text-anchor="middle">speech-to-text 0.4–1.2 s</text>
+<text class="f" x="503" y="437" text-anchor="middle">rules &lt; 50 ms</text>
+<text class="f" x="639" y="437" text-anchor="middle">pre-recorded whisper</text>
+<text class="s" x="8" y="466">Total about 1–1.6 s. A design estimate from SPEC §17.1, not measured: no speech-to-text is connected.</text>
+
+<rect class="warn" x="8" y="482" width="350" height="46" rx="6"/>
+<text class="h" x="18" y="501">Fails open, never blocks</text>
+<text class="f" x="18" y="517">guard or speech-to-text down → a normal call</text>
+<rect class="ok" x="370" y="482" width="350" height="46" rx="6"/>
+<text class="h" x="380" y="501">After the call: Report to TCS</text>
+<text class="f" x="380" y="517">the same loop as today (this part is built)</text>
+</svg>

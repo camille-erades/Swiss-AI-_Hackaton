@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 408" width="728" height="408" role="img" aria-label="Pilot call path: the caller's leg arrives over the phone network at a telephony platform in Switzerland, which bridges it to the member's leg over mobile data. A copy of the caller's audio only goes to speech-to-text and the rules; the whisper is added on the member's leg only. Contacts are connected straight through.">
+<title>Pilot call path: the caller's leg arrives over the phone network at a telephony platform in Switzerland, which bridges it to the member's leg over mobile data. A copy of the caller's audio only goes to speech-to-text and the rules; the whisper is added on the member's leg only. Contacts are connected straight through.</title>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:11px}
+.b{stroke-width:1}
+.lane{stroke-width:1}
+.opt{stroke-width:1.2;stroke-dasharray:5 3}
+.warn{stroke-width:1.2}
+.bad{stroke-width:1.2}
+.ok{stroke-width:1.4}
+.h{font-size:12.5px;font-weight:700}
+.s{font-size:11px}
+.f{font-size:11px}
+.m{font-size:10.5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.ar{stroke-width:1.4;fill:none}
+.ard{stroke-width:1.3;fill:none;stroke-dasharray:5 3}
+.nt{font-size:10.5px;font-weight:700}
+.seg1{opacity:.28}.seg2{opacity:.38}.seg3{opacity:.28}
+.segl{fill:none}
+.l1{stroke-width:2.4;fill:none;stroke-linejoin:round}
+.l2{stroke-width:2.4;fill:none;stroke-linejoin:round}
+.lt{stroke-width:1.6;fill:none;stroke-dasharray:5 3}
+.lw{stroke-width:2;fill:none}
+.mix{stroke-width:1.6}
+.bg{fill:#f6f7f9}
+text{fill:#141a23}
+.b{fill:#ffffff;stroke:#d3d8e0}
+.lane{fill:#e9ecf1;stroke:#d3d8e0}
+.opt{fill:#ffffff;stroke:#0b6c96}
+.warn{fill:#fbf0dc;stroke:#b3610a}
+.bad{fill:#fbe9e7;stroke:#b3261e}
+.ok{fill:#ffffff;stroke:#1d7a4c}
+.s,.m{fill:#566173}
+.ar{stroke:#566173}
+.ard{stroke:#0b6c96}
+.ah{fill:#566173}
+.nc{fill:#1c4e8f}
+.nt{fill:#ffffff}
+.tg{fill:#e9ecf1;stroke:#d3d8e0}
+.seg1{fill:#2466b8}.seg2{fill:#a23c86}.seg3{fill:#b97a10}
+.segl{stroke:#d3d8e0}
+.l1{stroke:#2466b8}.l2{stroke:#a23c86}.lt{stroke:#0b6c96}.lw{stroke:#b3610a}
+.a1{fill:#2466b8}.a2{fill:#a23c86}.at{fill:#0b6c96}.aw{fill:#b3610a}
+.mix{fill:#ffffff;stroke:#b3610a}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1318}
+text{fill:#e7ebf1}
+.b{fill:#171c24;stroke:#2d3541}
+.lane{fill:#1d232c;stroke:#2d3541}
+.opt{fill:#171c24;stroke:#5fc1e6}
+.warn{fill:#33270f;stroke:#efb14c}
+.bad{fill:#3a1a18;stroke:#f2877e}
+.ok{fill:#171c24;stroke:#5fcb94}
+.s,.m{fill:#9ba6b5}
+.ar{stroke:#9ba6b5}
+.ard{stroke:#5fc1e6}
+.ah{fill:#9ba6b5}
+.nc{fill:#82b2f0}
+.nt{fill:#0b1524}
+.tg{fill:#1d232c;stroke:#2d3541}
+.seg1{fill:#6ea8ef}.seg2{fill:#dc8fcb}.seg3{fill:#e0a94c}
+.segl{stroke:#2d3541}
+.l1{stroke:#6ea8ef}.l2{stroke:#dc8fcb}.lt{stroke:#5fc1e6}.lw{stroke:#efb14c}
+.a1{fill:#6ea8ef}.a2{fill:#dc8fcb}.at{fill:#5fc1e6}.aw{fill:#efb14c}
+.mix{fill:#171c24;stroke:#efb14c}
+}
+</style>
+<rect class="bg" x="0" y="0" width="728" height="408" rx="8" fill="#f6f7f9"/>
+<defs>
+<marker id="axm1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="a1" fill="#2466b8"/></marker>
+<marker id="axm2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="a2" fill="#a23c86"/></marker>
+<marker id="axmt" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="at" fill="#0b6c96"/></marker>
+<marker id="axmw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="aw" fill="#b3610a"/></marker>
+<marker id="axm0" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="ah" fill="#566173"/></marker>
+</defs>
+
+<text class="s" x="8" y="20">Caller leg: phone network</text>
+<path class="l1" d="M8,27 H160"/>
+<text class="s" x="568" y="20">Member leg: mobile data</text>
+<path class="l2" d="M568,27 H720"/>
+
+<rect class="b" x="8" y="36" width="152" height="50" rx="6"/>
+<text class="h" x="18" y="56">Caller</text>
+<text class="s" x="18" y="73">any phone or network</text>
+<path class="l1" d="M84,86 V115" marker-end="url(#axm1)"/>
+
+<rect class="b" x="8" y="116" width="152" height="92" rx="6"/>
+<text class="h" x="18" y="136">Member's number</text>
+<text class="s" x="18" y="153">at the member's own</text>
+<text class="s" x="18" y="167">carrier: forwards all</text>
+<text class="s" x="18" y="181">incoming calls, set</text>
+<text class="s" x="18" y="195">once by the member</text>
+
+<rect class="b" x="8" y="226" width="152" height="66" rx="6"/>
+<text class="h" x="18" y="246">Outgoing calls</text>
+<text class="s" x="18" y="263">never forwarded, incl.</text>
+<text class="s" x="18" y="277">112, 117, 118, 144</text>
+
+<rect class="lane" x="190" y="10" width="348" height="278" rx="8"/>
+<text class="h" x="202" y="30">Telephony platform in Switzerland</text>
+<text class="s" x="202" y="45">back-to-back bridge: it sits between the two legs</text>
+
+<rect class="b" x="200" y="58" width="150" height="62" rx="6"/>
+<text class="h" x="210" y="76">Guard number</text>
+<text class="s" x="210" y="93">one per member, Swiss;</text>
+<text class="s" x="210" y="107">answers the caller leg</text>
+<rect class="b" x="378" y="58" width="150" height="62" rx="6"/>
+<text class="h" x="388" y="76">Call into the app</text>
+<text class="s" x="388" y="93">over mobile data;</text>
+<text class="s" x="388" y="107">one track per speaker</text>
+
+<path class="l2" d="M474,120 V208 H254 V121" marker-end="url(#axm2)"/>
+<path class="l1" d="M222,120 V256 H506 V121" marker-end="url(#axm1)"/>
+
+<rect class="b" x="268" y="132" width="192" height="58" rx="6"/>
+<text class="h" x="278" y="151">Announcement</text>
+<text class="s" x="278" y="168">to the caller while the app</text>
+<text class="s" x="278" y="182">rings; the caller can object</text>
+
+<text class="s" x="268" y="225">member's voice: never analysed</text>
+<text class="s" x="322" y="249">caller's voice</text>
+<circle class="at" cx="300" cy="256" r="4.5"/>
+<text class="s" x="309" y="274">caller track only</text>
+<path class="lt" d="M300,261 V317" marker-end="url(#axmt)"/>
+<path class="lw" d="M430,318 V265" marker-end="url(#axmw)"/>
+<circle class="mix" cx="430" cy="256" r="7.5"/>
+<path class="lw" d="M426,256 H434 M430,252 V260"/>
+<text class="s" x="442" y="274">whisper added</text>
+
+<path class="l1" d="M160,162 H175 V89 H199" marker-end="url(#axm1)"/>
+<path class="l2" d="M528,89 H568"/>
+<rect class="b" x="568" y="36" width="152" height="194" rx="6"/>
+<text class="h" x="578" y="56">Member's phone</text>
+<text class="s" x="578" y="73">TCS app, woken by a</text>
+<text class="s" x="578" y="87">push with the number</text>
+<text class="f" x="578" y="110">Contact or “never</text>
+<text class="f" x="578" y="124">guard” number?</text>
+<text class="s" x="578" y="140">checked on the phone;</text>
+<text class="s" x="578" y="154">no answer in 400 ms</text>
+<text class="s" x="578" y="168">counts as no</text>
+<text class="f" x="578" y="190">No: rings on the call</text>
+<text class="f" x="578" y="204">screen, “Answer with /</text>
+<text class="f" x="578" y="218">without guard”</text>
+<path class="ar" d="M644,230 V247" marker-end="url(#axm0)"/><text class="s" x="652" y="243">yes</text>
+<rect class="b" x="568" y="248" width="152" height="58" rx="6"/>
+<text class="h" x="578" y="266">Straight through</text>
+<text class="s" x="578" y="283">same bridge, but no</text>
+<text class="s" x="578" y="297">announcement, no tap</text>
+
+<rect class="warn" x="8" y="318" width="152" height="82" rx="6"/>
+<text class="h" x="18" y="338">Fails open</text>
+<text class="f" x="18" y="355">platform or speech-to-</text>
+<text class="f" x="18" y="369">text down → the call</text>
+<text class="f" x="18" y="383">connects, no guard</text>
+
+<rect class="b" x="190" y="318" width="160" height="82" rx="6"/>
+<text class="h" x="200" y="338">Speech-to-text</text>
+<text class="s" x="200" y="355">hosted in Switzerland;</text>
+<text class="s" x="200" y="369">audio in memory only,</text>
+<text class="s" x="200" y="383">never stored; 0.4–1.2 s</text>
+<path class="ar" d="M350,359 H377" marker-end="url(#axm0)"/><text class="s" x="363" y="352" text-anchor="middle">text</text>
+<rect class="b" x="378" y="318" width="160" height="82" rx="6"/>
+<text class="h" x="388" y="338">The demo's rules</text>
+<text class="s" x="388" y="355">each final sentence,</text>
+<text class="s" x="388" y="369">under 50 ms → level 0–3</text>
+<text class="s" x="388" y="383">→ pre-recorded whisper</text>
+<path class="ard" d="M538,359 H568"/>
+<rect class="opt" x="568" y="318" width="152" height="82" rx="6"/>
+<text class="h" x="578" y="338">Apertus</text>
+<text class="s" x="578" y="355">in parallel, 3–9 s;</text>
+<text class="s" x="578" y="369">can only raise the</text>
+<text class="s" x="578" y="383">level, never lower it</text>
+
+<g><circle class="nc" cx="175" cy="126" r="8"/><text class="nt" x="175" y="129.5" text-anchor="middle">1</text></g>
+<g><circle class="nc" cx="520" cy="28" r="8"/><text class="nt" x="520" y="31.5" text-anchor="middle">2</text></g>
+<g><circle class="nc" cx="548" cy="89" r="8"/><text class="nt" x="548" y="92.5" text-anchor="middle">3</text></g>
+<g><circle class="nc" cx="300" cy="296" r="8"/><text class="nt" x="300" y="299.5" text-anchor="middle">4</text></g>
+<g><circle class="nc" cx="142" cy="334" r="8"/><text class="nt" x="142" y="337.5" text-anchor="middle">5</text></g>
+</svg>

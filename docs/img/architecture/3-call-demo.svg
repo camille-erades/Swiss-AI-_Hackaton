@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 500" width="728" height="500" role="img" aria-label="Call Guard demo: assets prepared once, live checks in the browser, and the report after the call">
+<title>Call Guard demo: assets prepared once, live checks in the browser, and the report after the call</title>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:11px}
+.b{stroke-width:1}
+.lane{stroke-width:1}
+.opt{stroke-width:1.2;stroke-dasharray:5 3}
+.warn{stroke-width:1.2}
+.bad{stroke-width:1.2}
+.ok{stroke-width:1.4}
+.h{font-size:12.5px;font-weight:700}
+.s{font-size:11px}
+.f{font-size:11px}
+.m{font-size:10.5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.ar{stroke-width:1.4;fill:none}
+.ard{stroke-width:1.3;fill:none;stroke-dasharray:5 3}
+.nt{font-size:10.5px;font-weight:700}
+.seg1{opacity:.28}.seg2{opacity:.38}.seg3{opacity:.28}
+.segl{fill:none}
+.l1{stroke-width:2.4;fill:none;stroke-linejoin:round}
+.l2{stroke-width:2.4;fill:none;stroke-linejoin:round}
+.lt{stroke-width:1.6;fill:none;stroke-dasharray:5 3}
+.lw{stroke-width:2;fill:none}
+.mix{stroke-width:1.6}
+.bg{fill:#f6f7f9}
+text{fill:#141a23}
+.b{fill:#ffffff;stroke:#d3d8e0}
+.lane{fill:#e9ecf1;stroke:#d3d8e0}
+.opt{fill:#ffffff;stroke:#0b6c96}
+.warn{fill:#fbf0dc;stroke:#b3610a}
+.bad{fill:#fbe9e7;stroke:#b3261e}
+.ok{fill:#ffffff;stroke:#1d7a4c}
+.s,.m{fill:#566173}
+.ar{stroke:#566173}
+.ard{stroke:#0b6c96}
+.ah{fill:#566173}
+.nc{fill:#1c4e8f}
+.nt{fill:#ffffff}
+.tg{fill:#e9ecf1;stroke:#d3d8e0}
+.seg1{fill:#2466b8}.seg2{fill:#a23c86}.seg3{fill:#b97a10}
+.segl{stroke:#d3d8e0}
+.l1{stroke:#2466b8}.l2{stroke:#a23c86}.lt{stroke:#0b6c96}.lw{stroke:#b3610a}
+.a1{fill:#2466b8}.a2{fill:#a23c86}.at{fill:#0b6c96}.aw{fill:#b3610a}
+.mix{fill:#ffffff;stroke:#b3610a}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1318}
+text{fill:#e7ebf1}
+.b{fill:#171c24;stroke:#2d3541}
+.lane{fill:#1d232c;stroke:#2d3541}
+.opt{fill:#171c24;stroke:#5fc1e6}
+.warn{fill:#33270f;stroke:#efb14c}
+.bad{fill:#3a1a18;stroke:#f2877e}
+.ok{fill:#171c24;stroke:#5fcb94}
+.s,.m{fill:#9ba6b5}
+.ar{stroke:#9ba6b5}
+.ard{stroke:#5fc1e6}
+.ah{fill:#9ba6b5}
+.nc{fill:#82b2f0}
+.nt{fill:#0b1524}
+.tg{fill:#1d232c;stroke:#2d3541}
+.seg1{fill:#6ea8ef}.seg2{fill:#dc8fcb}.seg3{fill:#e0a94c}
+.segl{stroke:#2d3541}
+.l1{stroke:#6ea8ef}.l2{stroke:#dc8fcb}.lt{stroke:#5fc1e6}.lw{stroke:#efb14c}
+.a1{fill:#6ea8ef}.a2{fill:#dc8fcb}.at{fill:#5fc1e6}.aw{fill:#efb14c}
+.mix{fill:#171c24;stroke:#efb14c}
+}
+</style>
+<rect class="bg" x="0" y="0" width="728" height="500" rx="8" fill="#f6f7f9"/>
+<defs><marker id="axa3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="ah" fill="#566173"/></marker></defs>
+<rect class="lane" x="8" y="8" width="232" height="484" rx="8"/>
+<rect class="lane" x="248" y="8" width="232" height="484" rx="8"/>
+<rect class="lane" x="488" y="8" width="232" height="484" rx="8"/>
+<text class="h" x="20" y="28">Prepared once</text><text class="s" x="20" y="43">before the demo, on a laptop</text>
+<text class="h" x="260" y="28">Live in the browser</text><text class="s" x="260" y="43">during the simulated call</text>
+<text class="h" x="500" y="28">After the call</text><text class="s" x="500" y="43">only if the member taps Report</text>
+
+<rect class="b" x="18" y="56" width="212" height="66" rx="6"/>
+<text class="h" x="28" y="75">Written script</text>
+<text class="m" x="28" y="91">data/calls/*.json</text>
+<text class="s" x="28" y="108">caller, member and guard turns</text>
+
+<rect class="b" x="18" y="142" width="212" height="96" rx="6"/>
+<text class="h" x="28" y="161">Renderer</text>
+<text class="m" x="28" y="177">scripts/voice-call.ts</text>
+<text class="s" x="28" y="194">a text-to-speech service, one</text>
+<text class="s" x="28" y="208">clip per turn; mixed locally;</text>
+<text class="s" x="28" y="222">phone-line filter on the caller</text>
+
+<rect class="b" x="18" y="258" width="212" height="112" rx="6"/>
+<text class="h" x="28" y="277">Static files</text>
+<text class="m" x="28" y="293">public/calls/</text>
+<text class="s" x="28" y="310">• call audio (.mp3)</text>
+<text class="s" x="28" y="324">• timeline: turn texts, times,</text>
+<text class="s" x="37" y="338">whisper slots</text>
+<text class="s" x="28" y="352">• 12 whisper clips (3 × 4 langs)</text>
+
+<rect class="bad" x="18" y="390" width="212" height="88" rx="6"/>
+<text class="h" x="28" y="409">Not in the demo</text>
+<text class="f" x="28" y="426">microphone · phone network ·</text>
+<text class="f" x="28" y="440">speech recognition · any</text>
+<text class="f" x="28" y="454">analysis of the audio itself</text>
+
+<rect class="b" x="258" y="56" width="212" height="82" rx="6"/>
+<text class="h" x="268" y="75">Page plays the audio</text>
+<text class="s" x="268" y="92">and shows the script text in</text>
+<text class="s" x="268" y="106">step with it. The label says:</text>
+<text class="s" x="268" y="120">“transcript replayed”</text>
+
+<rect class="ok" x="258" y="158" width="212" height="96" rx="6"/>
+<text class="h" x="268" y="177">After each caller turn</text>
+<text class="m" x="268" y="193">POST /api/reports</text>
+<text class="s" x="268" y="210">channel “call”, all caller words</text>
+<text class="s" x="268" y="224">so far, share_with_tcs: false;</text>
+<text class="s" x="268" y="238">the member's words stay here</text>
+
+<rect class="ok" x="258" y="274" width="212" height="82" rx="6"/>
+<text class="h" x="268" y="293">Server: rules only</text>
+<text class="s" x="268" y="310">no model, no investigator,</text>
+<text class="s" x="268" y="324">nothing stored; answers in</text>
+<text class="s" x="268" y="338">milliseconds: score + signals</text>
+
+<rect class="ok" x="258" y="376" width="212" height="102" rx="6"/>
+<text class="h" x="268" y="395">Page: risk level 0 → 3</text>
+<text class="m" x="268" y="411">public/call-guard-lib.js</text>
+<text class="s" x="268" y="428">latches, never goes down;</text>
+<text class="s" x="268" y="442">meter, reasons, vibration,</text>
+<text class="s" x="268" y="456">pre-recorded whisper clip</text>
+
+<rect class="b" x="498" y="56" width="212" height="82" rx="6"/>
+<text class="h" x="508" y="75">Share preview</text>
+<text class="s" x="508" y="92">displayed number, claimed</text>
+<text class="s" x="508" y="106">identity, the caller's words</text>
+<text class="s" x="508" y="120">(masked by the server)</text>
+
+<rect class="ok" x="498" y="158" width="212" height="96" rx="6"/>
+<text class="h" x="508" y="177">Report to TCS</text>
+<text class="m" x="508" y="193">share_with_tcs: true</text>
+<text class="s" x="508" y="210">full pipeline, with the AI check</text>
+<text class="s" x="508" y="224">if a model is set (4–12 s);</text>
+<text class="s" x="508" y="238">stored, deleted after 30 days</text>
+
+<rect class="ok" x="498" y="274" width="212" height="82" rx="6"/>
+<text class="h" x="508" y="293">Call campaign</text>
+<text class="s" x="508" y="310">calls with the same displayed</text>
+<text class="s" x="508" y="324">number join one campaign;</text>
+<text class="s" x="508" y="338">the 3rd report → burst alert</text>
+
+<rect class="ok" x="498" y="376" width="212" height="102" rx="6"/>
+<text class="h" x="508" y="395">Analyst adds the type</text>
+<text class="s" x="508" y="412">the reporter sees “Confirmed</text>
+<text class="s" x="508" y="426">by TCS”; all members get a</text>
+<text class="s" x="508" y="440">phone-call warning.</text>
+<text class="s" x="508" y="460">“Don't report” shares nothing.</text>
+
+<path class="ar" d="M124,122 V141" marker-end="url(#axa3)"/><path class="ar" d="M124,238 V257" marker-end="url(#axa3)"/>
+<path class="ar" d="M364,138 V157" marker-end="url(#axa3)"/><path class="ar" d="M364,254 V273" marker-end="url(#axa3)"/><path class="ar" d="M364,356 V375" marker-end="url(#axa3)"/>
+<path class="ar" d="M604,138 V157" marker-end="url(#axa3)"/><path class="ar" d="M604,254 V273" marker-end="url(#axa3)"/><path class="ar" d="M604,356 V375" marker-end="url(#axa3)"/>
+<path class="ar" d="M230,314 H244 V97 H257" marker-end="url(#axa3)"/>
+<path class="ar" d="M470,427 H484 V97 H497" marker-end="url(#axa3)"/>
+</svg>
