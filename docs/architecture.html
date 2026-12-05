@@ -1,0 +1,665 @@
+<!-- Standalone HTML version of this explainer. The Markdown version is docs/ARCHITECTURE.md. -->
+<title>Call Guard Architecture</title>
+<style>
+:root{--background:#f6f7f9;--foreground:#141a23;--muted:#e9ecf1;--muted-foreground:#566173;--card:#ffffff;--border:#d3d8e0;
+--primary:#1c4e8f;--primary-foreground:#ffffff;--success:#1d7a4c;--warning:#b3610a;--warning-surface:#fbf0dc;
+--destructive:#b3261e;--destructive-surface:#fbe9e7;--info:#0b6c96;--chart-1:#2466b8;--chart-2:#a23c86;--chart-3:#b97a10;
+--radius:8px;--font-sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--font-display:"Space Grotesk","Inter",system-ui,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--background:#0f1318;--foreground:#e7ebf1;--muted:#1d232c;--muted-foreground:#9ba6b5;--card:#171c24;--border:#2d3541;
+--primary:#82b2f0;--primary-foreground:#0b1524;--success:#5fcb94;--warning:#efb14c;--warning-surface:#33270f;
+--destructive:#f2877e;--destructive-surface:#3a1a18;--info:#5fc1e6;--chart-1:#6ea8ef;--chart-2:#dc8fcb;--chart-3:#e0a94c;
+color-scheme:dark}}
+:root[data-theme="dark"]{--background:#0f1318;--foreground:#e7ebf1;--muted:#1d232c;--muted-foreground:#9ba6b5;--card:#171c24;--border:#2d3541;
+--primary:#82b2f0;--primary-foreground:#0b1524;--success:#5fcb94;--warning:#efb14c;--warning-surface:#33270f;
+--destructive:#f2877e;--destructive-surface:#3a1a18;--info:#5fc1e6;--chart-1:#6ea8ef;--chart-2:#dc8fcb;--chart-3:#e0a94c;
+color-scheme:dark}
+body{margin:0;background:var(--background);color:var(--foreground)}
+.page{max-width:900px;margin:0 auto;padding-block:40px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+.ax{font-family:var(--font-sans,system-ui,sans-serif);color:var(--foreground);font-size:14px;line-height:1.5;max-width:100%;overflow-wrap:break-word}
+.ax *{box-sizing:border-box}
+.ax h1{font-size:21px;line-height:1.25;margin:0 0 4px;font-weight:650}
+.ax h2{font-size:16px;line-height:1.3;margin:34px 0 8px;font-weight:650}
+.ax h3{font-size:14px;margin:18px 0 6px;font-weight:650}
+.ax p{margin:0 0 10px}
+.ax .meta{color:var(--muted-foreground);font-size:12.5px;margin-bottom:14px}
+.ax .cap{color:var(--muted-foreground);font-size:12.5px;margin:6px 0 0}
+.ax code{font-family:var(--font-mono,ui-monospace,monospace);font-size:.88em;overflow-wrap:anywhere}
+.ax .box{border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:var(--radius,6px);background:var(--card);padding:10px 14px;margin:12px 0}
+.ax .box p:last-child,.ax .box ul:last-child{margin-bottom:0}
+.ax ul,.ax ol{margin:0 0 10px;padding-left:20px}
+.ax li{margin:3px 0}
+.ax svg{display:block;width:100%;height:auto;margin:6px 0 0}
+.ax svg text{font-family:var(--font-sans,system-ui,sans-serif);fill:var(--foreground)}
+.ax .tw{overflow-x:auto;margin:8px 0}
+.ax table{border-collapse:collapse;width:100%;font-size:13px}
+.ax th,.ax td{border-bottom:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top}
+.ax th{font-weight:600;color:var(--muted-foreground);font-size:12px}
+.ax td.nw{white-space:nowrap}
+.ax td.n,.ax th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ax .tag{display:inline-block;font-size:11.5px;line-height:1.5;padding:0 8px;border-radius:999px;border:1px solid var(--border);color:var(--foreground);white-space:nowrap}
+.ax .tag::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--muted-foreground)}
+.ax .tag.built{border-color:var(--success)}.ax .tag.built::before{background:var(--success)}
+.ax .tag.sim{border-color:var(--warning);background:var(--warning-surface,transparent)}.ax .tag.sim::before{background:var(--warning)}
+.ax .tag.pilot{border-color:var(--info);border-style:dashed}.ax .tag.pilot::before{background:var(--info)}
+.ax .tag.scale{background:var(--muted)}
+.ax .tag.no{border-color:var(--destructive);background:var(--destructive-surface,transparent)}.ax .tag.no::before{background:var(--destructive)}
+.ax .legend{display:flex;flex-wrap:wrap;gap:6px 10px;margin:8px 0 0}
+.ax dl.qa{margin:0}
+.ax dl.qa dt{font-weight:600;margin-top:10px}
+.ax dl.qa dd{margin:2px 0 0}
+/* diagram parts */
+.ax .b{fill:var(--card);stroke:var(--border);stroke-width:1}
+.ax .lane{fill:var(--muted);stroke:var(--border);stroke-width:1}
+.ax .opt{fill:var(--card);stroke:var(--info);stroke-width:1.2;stroke-dasharray:5 3}
+.ax .warn{fill:var(--warning-surface,var(--card));stroke:var(--warning);stroke-width:1.2}
+.ax .bad{fill:var(--destructive-surface,var(--card));stroke:var(--destructive);stroke-width:1.2}
+.ax .ok{fill:var(--card);stroke:var(--success);stroke-width:1.4}
+.ax .h{font-size:12.5px;font-weight:650}
+.ax svg .s{font-size:11px;fill:var(--muted-foreground)}
+.ax svg .f{font-size:11px}
+.ax svg .m{font-size:10.5px;font-family:var(--font-mono,ui-monospace,monospace);fill:var(--muted-foreground)}
+.ax .ar{stroke:var(--muted-foreground);stroke-width:1.4;fill:none}
+.ax .ard{stroke:var(--info);stroke-width:1.3;fill:none;stroke-dasharray:5 3}
+.ax .ah{fill:var(--muted-foreground)}
+.ax .nc{fill:var(--primary)}
+.ax svg .nt{font-size:10.5px;font-weight:700;fill:var(--primary-foreground)}
+.ax .tg{fill:var(--muted);stroke:var(--border)}
+.ax .seg1{fill:var(--chart-1);opacity:.28}.ax .seg2{fill:var(--chart-2);opacity:.38}.ax .seg3{fill:var(--chart-3);opacity:.28}
+.ax .segl{fill:none;stroke:var(--border)}
+.ax .dg{overflow-x:auto;max-width:100%}
+.ax .dg svg{min-width:680px}
+.ax .l1{stroke:var(--chart-1);stroke-width:2.4;fill:none;stroke-linejoin:round}
+.ax .l2{stroke:var(--chart-2);stroke-width:2.4;fill:none;stroke-linejoin:round}
+.ax .lt{stroke:var(--info);stroke-width:1.6;fill:none;stroke-dasharray:5 3}
+.ax .lw{stroke:var(--warning);stroke-width:2;fill:none}
+.ax .a1{fill:var(--chart-1)}.ax .a2{fill:var(--chart-2)}.ax .at{fill:var(--info)}.ax .aw{fill:var(--warning)}
+.ax .mix{fill:var(--card);stroke:var(--warning);stroke-width:1.6}
+.ax .key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;font-size:12.5px;color:var(--muted-foreground)}
+.ax .key span{white-space:nowrap}
+.ax .key i{display:inline-block;width:22px;height:0;border-top:3px solid var(--muted-foreground);vertical-align:middle;margin-right:6px}
+.ax .key i.k1{border-color:var(--chart-1)}.ax .key i.k2{border-color:var(--chart-2)}
+.ax .key i.kt{border-top:2px dashed var(--info)}.ax .key i.kw{border-color:var(--warning)}
+
+.ax{font-size:15.5px;line-height:1.6}
+.ax h1{font-family:var(--font-display);font-size:clamp(27px,6vw,38px);line-height:1.12;letter-spacing:-.02em;font-weight:700;margin-bottom:10px;text-wrap:balance}
+.ax h2{font-family:var(--font-display);font-size:22px;letter-spacing:-.01em;font-weight:700;margin:52px 0 12px;padding-top:22px;border-top:1px solid var(--border);text-wrap:balance}
+.ax h3{font-size:16px;margin:24px 0 8px}
+.ax .meta,.ax .cap,.ax .key{font-size:13.5px}
+.ax table{font-size:14.5px}
+.ax>p,.ax>ul,.ax>ol,.ax>dl,.ax>.box{max-width:74ch}
+.ax .box{padding:14px 18px}
+.ax .tag{font-family:var(--font-sans);font-weight:400;letter-spacing:0;vertical-align:middle}
+</style>
+<div class="page">
+<div class="ax">
+
+<h1>TCS Scam Check: architecture, with a close look at calls</h1>
+<p class="meta">Source: public repo, <code>main</code> at commit <code>81c0b54</code>, read on 5 Dec 2026. Every statement is taken from the docs or the code; where they differ, this page follows the code (see the last section).</p>
+
+<h2>1. Summary</h2>
+<p>TCS Scam Check is one Node 24 TypeScript server with no dependencies. A member submits a suspicious message (text, e-mail or screenshot) and gets one of three answers with reasons: likely scam, looks legitimate, or can't tell. Fixed rules always run. An AI wording check (Apertus 8B on our own Hugging Face Space) and an investigator for unclear cases are optional and can only add evidence. Shared reports are masked, grouped into campaigns across languages, and a TCS analyst is alerted only for a new or fast-growing campaign. The analyst decides once (adds a scam type); that type is then recognised automatically, and members get a confirmation and an early warning. Shared reports are deleted after 30 days.</p>
+
+<div class="box">
+<p><strong>The call part in five sentences.</strong> The Call Guard shown today is a simulation: the voices are synthetic and rendered in advance, and the transcript on screen is the written script, replayed in step with the audio. Nothing listens: no microphone, no telephony, no speech recognition. We analyse <strong>words, not sound</strong>: after each caller turn the page sends the caller's words so far to the real engine as a private, rules-only check, and turns the answer into a risk level 0 to 3 with pre-recorded whispers. After the call the member may report it; that report runs through the full pipeline and joins a call campaign grouped by the displayed number. Real calls are a pilot design (SPEC §17.1) and are not built.</p>
+</div>
+
+<h2>2. Whole system and the loop</h2>
+<div class="dg"><svg viewBox="0 0 728 452" role="img" aria-label="System architecture: member page, one Node server with service, detection engine, campaigns and store, analyst console, and optional external models">
+<defs><marker id="axa1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="ah"/></marker></defs>
+<rect class="lane" x="188" y="14" width="352" height="350" rx="8"/>
+<text class="s" x="200" y="32">API server: one Node 24 process, no dependencies</text>
+
+<rect class="b" x="202" y="44" width="324" height="46" rx="6"/>
+<text class="h" x="214" y="62">Service</text><text class="m" x="268" y="62">src/service.ts</text>
+<text class="s" x="214" y="79">drops reporter identity · honours the share switch</text>
+
+<rect class="b" x="202" y="108" width="324" height="92" rx="6"/>
+<text class="h" x="214" y="126">Detection engine</text><text class="m" x="326" y="126">src/engine/</text>
+<text class="s" x="214" y="143">mask personal data → sender and link checks →</text>
+<text class="s" x="214" y="157">wording rules DE/FR/IT/EN (+ call rules) →</text>
+<text class="s" x="214" y="171">optional AI check → known types → verdict →</text>
+<text class="s" x="214" y="185">investigator if the verdict is “can't tell”</text>
+
+<rect class="b" x="202" y="218" width="324" height="62" rx="6"/>
+<text class="h" x="214" y="236">Campaigns and alerts</text><text class="m" x="352" y="236">src/campaigns/</text>
+<text class="s" x="214" y="253">groups similar reports, also across languages;</text>
+<text class="s" x="214" y="267">calls also group by the displayed number</text>
+
+<rect class="b" x="202" y="298" width="324" height="52" rx="6"/>
+<text class="h" x="214" y="316">Store: one JSON file</text><text class="m" x="346" y="316">src/store.ts</text>
+<text class="s" x="214" y="333">shared reports only · deleted after 30 days</text>
+
+<path class="ar" d="M364,90 V107" marker-end="url(#axa1)"/>
+<path class="ar" d="M364,200 V217" marker-end="url(#axa1)"/>
+<path class="ar" d="M364,280 V297" marker-end="url(#axa1)"/>
+
+<rect class="b" x="8" y="58" width="148" height="140" rx="6"/>
+<text class="h" x="18" y="78">Member page</text>
+<text class="s" x="18" y="96">paste text or e-mail,</text>
+<text class="s" x="18" y="110">upload a screenshot,</text>
+<text class="s" x="18" y="124">or use the call panel</text>
+<text class="s" x="18" y="146">gets: verdict + reasons,</text>
+<text class="s" x="18" y="160">“Confirmed by TCS”,</text>
+<text class="s" x="18" y="174">early warnings</text>
+
+<rect class="b" x="572" y="58" width="148" height="140" rx="6"/>
+<text class="h" x="582" y="78">TCS analyst console</text>
+<text class="s" x="582" y="96">sees alerts only for</text>
+<text class="s" x="582" y="110">new or fast-growing</text>
+<text class="s" x="582" y="124">campaigns</text>
+<text class="s" x="582" y="146">decides once: adds a</text>
+<text class="s" x="582" y="160">scam type, or marks</text>
+<text class="s" x="582" y="174">the campaign safe</text>
+
+<path class="ar" d="M156,68 H201" marker-end="url(#axa1)"/>
+<path class="ar" d="M202,150 H157" marker-end="url(#axa1)"/>
+<path class="ar" d="M526,249 H646 V199" marker-end="url(#axa1)"/>
+<path class="ar" d="M572,68 H527" marker-end="url(#axa1)"/>
+<path class="ar" d="M526,80 C546,80 546,126 528,126" marker-end="url(#axa1)"/>
+<path class="ar" d="M202,324 H82 V199" marker-end="url(#axa1)"/>
+
+<g><circle class="nc" cx="179" cy="68" r="8"/><text class="nt" x="179" y="71.5" text-anchor="middle">1</text></g>
+<g><circle class="nc" cx="179" cy="150" r="8"/><text class="nt" x="179" y="153.5" text-anchor="middle">2</text></g>
+<g><circle class="nc" cx="384" cy="209" r="8"/><text class="nt" x="384" y="212.5" text-anchor="middle">3</text></g>
+<g><circle class="nc" cx="590" cy="249" r="8"/><text class="nt" x="590" y="252.5" text-anchor="middle">4</text></g>
+<g><circle class="nc" cx="549" cy="68" r="8"/><text class="nt" x="549" y="71.5" text-anchor="middle">5</text></g>
+<g><circle class="nc" cx="541" cy="103" r="8"/><text class="nt" x="541" y="106.5" text-anchor="middle">6</text></g>
+<g><circle class="nc" cx="140" cy="324" r="8"/><text class="nt" x="140" y="327.5" text-anchor="middle">7</text></g>
+
+<path class="ard" d="M364,364 V376 M94,376 H628 M94,376 V388 M272,376 V388 M450,376 V388 M628,376 V388"/>
+<rect class="opt" x="8" y="388" width="172" height="56" rx="6"/>
+<text class="h" x="18" y="406">Apertus 8B</text>
+<text class="s" x="18" y="421">on our own Hugging Face</text>
+<text class="s" x="18" y="435">Space · AI wording check</text>
+<rect class="opt" x="186" y="388" width="172" height="56" rx="6"/>
+<text class="h" x="196" y="406">Embedding model</text>
+<text class="s" x="196" y="421">cross-language grouping,</text>
+<text class="s" x="196" y="435">laptop demo only</text>
+<rect class="opt" x="364" y="388" width="172" height="56" rx="6"/>
+<text class="h" x="374" y="406">Screenshot reader</text>
+<text class="s" x="374" y="421">a vision model, or on-device</text>
+<text class="s" x="374" y="435">text recognition</text>
+<rect class="opt" x="542" y="388" width="178" height="56" rx="6"/>
+<text class="h" x="552" y="406">Link sandbox</text>
+<text class="s" x="552" y="421">interface only,</text>
+<text class="s" x="552" y="435">not connected</text>
+</svg></div>
+<p class="cap">Dashed boxes are optional. Without them the app runs offline on the rules alone.</p>
+<ol>
+<li><strong>Report.</strong> <code>POST /api/reports</code>. No account, no cookie; a <code>reporter</code> field is dropped.</li>
+<li><strong>Verdict</strong> with reasons, back to the member. With the share switch off, the flow stops here and nothing is stored.</li>
+<li><strong>Campaign.</strong> A shared report joins the most similar campaign (similarity ≥ 0.3) or starts a new one.</li>
+<li><strong>Alert.</strong> The analyst is alerted when an unclear campaign reaches 2 non-legitimate reports (new type) or any untyped campaign reaches 3 (burst). One open alert per campaign.</li>
+<li><strong>Decision.</strong> The analyst adds a scam type (name, signals, keywords, warning text) or marks the campaign safe.</li>
+<li><strong>Loop back into the engine.</strong> The new type becomes a known type. Later variants match it and are handled without a human.</li>
+<li><strong>Loop back to members.</strong> Reporters see “Confirmed by TCS”; all members see the warning in the early-warning feed.</li>
+</ol>
+
+<h2>3. How one report is decided</h2>
+<div class="dg"><svg viewBox="0 0 728 614" role="img" aria-label="Detection pipeline in eight steps with who decides and how long it takes">
+<defs><marker id="axa2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="ah"/></marker></defs>
+<text class="s" x="20" y="16">Step</text><text class="s" x="480" y="16">Who decides</text><text class="s" x="606" y="16">Time</text>
+
+<rect class="b" x="8" y="26" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="46">1 · Read the input, mask personal data</text>
+<text class="s" x="20" y="63">text, raw e-mail, screenshot text, or a caller's words (channel “call”)</text>
+<text class="s" x="20" y="77">names, IBAN, phone, address → placeholders, before storage or any model</text>
+<rect class="tg" x="480" y="46" width="112" height="22" rx="11"/><text class="f" x="536" y="61" text-anchor="middle">rules</text>
+<text class="s" x="606" y="54">screenshot reader</text><text class="s" x="606" y="68">(optional): 0.2–7 s</text>
+
+<rect class="b" x="8" y="100" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="120">2 · Sender and link checks</text>
+<text class="s" x="20" y="137">claimed brand vs real address · links are read as text, never opened</text>
+<text class="s" x="20" y="151">for calls the caller ID is never trusted, so a call is never “legitimate”</text>
+<rect class="tg" x="480" y="120" width="112" height="22" rx="11"/><text class="f" x="536" y="135" text-anchor="middle">rules</text>
+
+<rect class="b" x="8" y="174" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="194">3 · Wording rules in DE / FR / IT / EN</text>
+<text class="s" x="20" y="211">always run · each hit is a signal with a weight and a plain reason</text>
+<text class="s" x="20" y="225">11 extra call signals, used only for channel “call”</text>
+<rect class="tg" x="480" y="194" width="112" height="22" rx="11"/><text class="f" x="536" y="209" text-anchor="middle">rules</text>
+<text class="s" x="606" y="202">steps 1–3 together:</text><text class="s" x="606" y="216">under 1 s</text>
+
+<rect class="opt" x="8" y="248" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="268">4 · AI wording check: Apertus 8B on our own Hugging Face Space</text>
+<text class="s" x="20" y="285">reads the masked copy · its signals count ×0.75, total capped at +3</text>
+<text class="s" x="20" y="299">timeout, error or no model configured → the rules answer alone</text>
+<rect class="opt" x="480" y="268" width="112" height="22" rx="11"/><text class="f" x="536" y="283" text-anchor="middle">AI, optional</text>
+<text class="s" x="606" y="276">about 3–9 s</text><text class="s" x="606" y="290">(timeout 15 s)</text>
+
+<rect class="b" x="8" y="322" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="342">5 · Known types added by TCS analysts</text>
+<text class="s" x="20" y="359">match with an analyst's type (≥ 0.3) → “scam” plus that type's warning</text>
+<text class="s" x="20" y="373">the loop-back: one analyst decision is reused for every later variant</text>
+<rect class="tg" x="480" y="342" width="112" height="22" rx="11"/><text class="f" x="536" y="357" text-anchor="middle">rules</text>
+
+<rect class="b" x="8" y="396" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="416">6 · Verdict</text>
+<text class="s" x="20" y="433">score = sum of signal weights · 3 or more: scam · else “can't tell”</text>
+<text class="s" x="20" y="447">“legitimate” needs a verified sender, score ≤ 0.5, no sensitive request</text>
+<rect class="tg" x="480" y="416" width="112" height="22" rx="11"/><text class="f" x="536" y="431" text-anchor="middle">rules</text>
+
+<rect class="opt" x="8" y="470" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="490">7 · Investigator, only when the verdict is “can't tell”</text>
+<text class="s" x="20" y="507">at most 4 tool steps · a model picks the next tool, else a fixed order</text>
+<text class="s" x="20" y="521">can raise to “scam”, never to “legitimate” · default off, on in the demo</text>
+<rect class="opt" x="480" y="490" width="112" height="22" rx="11"/><text class="f" x="536" y="505" text-anchor="middle">agent, optional</text>
+
+<rect class="b" x="8" y="544" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="564">8 · Shared reports only: campaign and alert</text>
+<text class="s" x="20" y="581">joins the most similar campaign (≥ 0.3) or starts one · calls: by number</text>
+<text class="s" x="20" y="595">analyst alert at 2 similar unclear reports (new type) or 3 (burst)</text>
+<rect class="warn" x="480" y="564" width="112" height="22" rx="11"/><text class="f" x="536" y="579" text-anchor="middle">rules → analyst</text>
+
+<path class="ar" d="M238,88 V99" marker-end="url(#axa2)"/><path class="ar" d="M238,162 V173" marker-end="url(#axa2)"/>
+<path class="ar" d="M238,236 V247" marker-end="url(#axa2)"/><path class="ar" d="M238,310 V321" marker-end="url(#axa2)"/>
+<path class="ar" d="M238,384 V395" marker-end="url(#axa2)"/><path class="ar" d="M238,458 V469" marker-end="url(#axa2)"/>
+<path class="ar" d="M238,532 V543" marker-end="url(#axa2)"/>
+</svg></div>
+<p class="cap">The model can add evidence but never removes a rule hit. A scam verdict needs several independent signals or a known type. Times are from SPEC §12 and DEMO.md, on synthetic data.</p>
+
+<h2>4. Call Guard today: the demo</h2>
+<p>Three separate things happen at three different times. Only the middle column runs during the call, and it works on text.</p>
+<div class="dg"><svg viewBox="0 0 728 500" role="img" aria-label="Call Guard demo: assets prepared once, live checks in the browser, and the report after the call">
+<defs><marker id="axa3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="ah"/></marker></defs>
+<rect class="lane" x="8" y="8" width="232" height="484" rx="8"/>
+<rect class="lane" x="248" y="8" width="232" height="484" rx="8"/>
+<rect class="lane" x="488" y="8" width="232" height="484" rx="8"/>
+<text class="h" x="20" y="28">Prepared once</text><text class="s" x="20" y="43">before the demo, on a laptop</text>
+<text class="h" x="260" y="28">Live in the browser</text><text class="s" x="260" y="43">during the simulated call</text>
+<text class="h" x="500" y="28">After the call</text><text class="s" x="500" y="43">only if the member taps Report</text>
+
+<rect class="b" x="18" y="56" width="212" height="66" rx="6"/>
+<text class="h" x="28" y="75">Written script</text>
+<text class="m" x="28" y="91">data/calls/*.json</text>
+<text class="s" x="28" y="108">caller, member and guard turns</text>
+
+<rect class="b" x="18" y="142" width="212" height="96" rx="6"/>
+<text class="h" x="28" y="161">Renderer</text>
+<text class="m" x="28" y="177">scripts/voice-call.ts</text>
+<text class="s" x="28" y="194">a text-to-speech service, one</text>
+<text class="s" x="28" y="208">clip per turn; mixed locally;</text>
+<text class="s" x="28" y="222">phone-line filter on the caller</text>
+
+<rect class="b" x="18" y="258" width="212" height="112" rx="6"/>
+<text class="h" x="28" y="277">Static files</text>
+<text class="m" x="28" y="293">public/calls/</text>
+<text class="s" x="28" y="310">• call audio (.mp3)</text>
+<text class="s" x="28" y="324">• timeline: turn texts, times,</text>
+<text class="s" x="37" y="338">whisper slots</text>
+<text class="s" x="28" y="352">• 12 whisper clips (3 × 4 langs)</text>
+
+<rect class="bad" x="18" y="390" width="212" height="88" rx="6"/>
+<text class="h" x="28" y="409">Not in the demo</text>
+<text class="f" x="28" y="426">microphone · phone network ·</text>
+<text class="f" x="28" y="440">speech recognition · any</text>
+<text class="f" x="28" y="454">analysis of the audio itself</text>
+
+<rect class="b" x="258" y="56" width="212" height="82" rx="6"/>
+<text class="h" x="268" y="75">Page plays the audio</text>
+<text class="s" x="268" y="92">and shows the script text in</text>
+<text class="s" x="268" y="106">step with it. The label says:</text>
+<text class="s" x="268" y="120">“transcript replayed”</text>
+
+<rect class="ok" x="258" y="158" width="212" height="96" rx="6"/>
+<text class="h" x="268" y="177">After each caller turn</text>
+<text class="m" x="268" y="193">POST /api/reports</text>
+<text class="s" x="268" y="210">channel “call”, all caller words</text>
+<text class="s" x="268" y="224">so far, share_with_tcs: false;</text>
+<text class="s" x="268" y="238">the member's words stay here</text>
+
+<rect class="ok" x="258" y="274" width="212" height="82" rx="6"/>
+<text class="h" x="268" y="293">Server: rules only</text>
+<text class="s" x="268" y="310">no model, no investigator,</text>
+<text class="s" x="268" y="324">nothing stored; answers in</text>
+<text class="s" x="268" y="338">milliseconds: score + signals</text>
+
+<rect class="ok" x="258" y="376" width="212" height="102" rx="6"/>
+<text class="h" x="268" y="395">Page: risk level 0 → 3</text>
+<text class="m" x="268" y="411">public/call-guard-lib.js</text>
+<text class="s" x="268" y="428">latches, never goes down;</text>
+<text class="s" x="268" y="442">meter, reasons, vibration,</text>
+<text class="s" x="268" y="456">pre-recorded whisper clip</text>
+
+<rect class="b" x="498" y="56" width="212" height="82" rx="6"/>
+<text class="h" x="508" y="75">Share preview</text>
+<text class="s" x="508" y="92">displayed number, claimed</text>
+<text class="s" x="508" y="106">identity, the caller's words</text>
+<text class="s" x="508" y="120">(masked by the server)</text>
+
+<rect class="ok" x="498" y="158" width="212" height="96" rx="6"/>
+<text class="h" x="508" y="177">Report to TCS</text>
+<text class="m" x="508" y="193">share_with_tcs: true</text>
+<text class="s" x="508" y="210">full pipeline, with the AI check</text>
+<text class="s" x="508" y="224">if a model is set (4–12 s);</text>
+<text class="s" x="508" y="238">stored, deleted after 30 days</text>
+
+<rect class="ok" x="498" y="274" width="212" height="82" rx="6"/>
+<text class="h" x="508" y="293">Call campaign</text>
+<text class="s" x="508" y="310">calls with the same displayed</text>
+<text class="s" x="508" y="324">number join one campaign;</text>
+<text class="s" x="508" y="338">the 3rd report → burst alert</text>
+
+<rect class="ok" x="498" y="376" width="212" height="102" rx="6"/>
+<text class="h" x="508" y="395">Analyst adds the type</text>
+<text class="s" x="508" y="412">the reporter sees “Confirmed</text>
+<text class="s" x="508" y="426">by TCS”; all members get a</text>
+<text class="s" x="508" y="440">phone-call warning.</text>
+<text class="s" x="508" y="460">“Don't report” shares nothing.</text>
+
+<path class="ar" d="M124,122 V141" marker-end="url(#axa3)"/><path class="ar" d="M124,238 V257" marker-end="url(#axa3)"/>
+<path class="ar" d="M364,138 V157" marker-end="url(#axa3)"/><path class="ar" d="M364,254 V273" marker-end="url(#axa3)"/><path class="ar" d="M364,356 V375" marker-end="url(#axa3)"/>
+<path class="ar" d="M604,138 V157" marker-end="url(#axa3)"/><path class="ar" d="M604,254 V273" marker-end="url(#axa3)"/><path class="ar" d="M604,356 V375" marker-end="url(#axa3)"/>
+<path class="ar" d="M230,314 H244 V97 H257" marker-end="url(#axa3)"/>
+<path class="ar" d="M470,427 H484 V97 H497" marker-end="url(#axa3)"/>
+</svg></div>
+<p class="cap">Green outline = real code that runs in the demo. The red box lists what does not exist. In the hall, the “whisper” is simply a second clip played by the page while the call audio is turned down to 25 %.</p>
+<p><strong>Turn, not sentence.</strong> In the demo the check runs once after each caller turn, and a turn may hold several sentences. PITCH.md says “each caller sentence”. A check per finished sentence exists only in the pilot design, where speech-to-text delivers the sentences.</p>
+
+<h3>What the engine reads in a call</h3>
+<p>Only text: the caller's turns, joined line by line, plus the claimed identity and the displayed number. Cues are fixed phrase lists in DE (with a few Swiss German spellings), FR, IT and EN.</p>
+<div class="tw"><table>
+<tr><th>Group</th><th>Call signals (weight)</th></tr>
+<tr><td>Context</td><td>authority claim: police, prosecutor, “fraud department” (1)</td></tr>
+<tr><td>Pressure (7)</td><td>secrecy (2) · “don't hang up” (1.5) · “look at your display” (2) · “someone at your bank is involved” (2) · move to a messaging app (1) · shock story about a relative, bail (1.5) · displayed number is an emergency number such as 117 (3)</td></tr>
+<tr><td>Critical (3 call signals)</td><td>cash or valuables pick-up (3) · “safe account” (3) · read out a code or PIN (2.5). Seven general signals also count as critical for calls, e.g. fake authority asks for money, remote access, gift cards, a money transfer.</td></tr>
+</table></div>
+
+<h3>From verdict to level</h3>
+<div class="tw"><table>
+<tr><th>Level</th><th>Rule (<code>rawLevel</code> in <code>call-guard-lib.js</code>)</th><th>Member gets</th></tr>
+<tr><td class="nw">3 alarm</td><td>verdict is scam <em>and</em> a critical signal or a known type</td><td>red card, End call button, whisper “handover” or “alarm”</td></tr>
+<tr><td class="nw">2 warning</td><td>verdict is scam, <em>or</em> two or more pressure signals</td><td>orange card, vibration, whisper “pressure”</td></tr>
+<tr><td class="nw">1 notice</td><td>score ≥ 1, <em>or</em> one pressure signal</td><td>amber step, one reason, a tip</td></tr>
+<tr><td class="nw">0 listening</td><td>otherwise</td><td>shield “Call Guard active”</td></tr>
+</table></div>
+
+<h3>The stage call, turn by turn</h3>
+<p>English stage cut, 47.9 s (<code>fake-police.en.stage</code>). We replayed its timeline through the offline engine to confirm the numbers; they match the <code>expect</code> levels 1, 2, 3 in the file.</p>
+<div class="tw"><table>
+<tr><th class="n">Turn ends</th><th>Caller says (short)</th><th>New signals</th><th class="n">Score</th><th>Level</th></tr>
+<tr><td class="n">11.5 s</td><td>“Sergeant Keller, Zurich cantonal police.”</td><td>authority claim</td><td class="n">1</td><td>1 notice (verdict: can't tell)</td></tr>
+<tr><td class="n">21.0 s</td><td>“Tell no one, not even your bank. And don't hang up.”</td><td>secrecy, don't hang up</td><td class="n">4.5</td><td>2 warning (scam); whisper “pressure” at 21.1 s</td></tr>
+<tr><td class="n">32.5 s</td><td>“A plain-clothes colleague will collect your cash and jewellery tonight.”</td><td>cash pick-up, urgency</td><td class="n">8.25</td><td>3 alarm; whisper “handover” at 32.7 s</td></tr>
+</table></div>
+<p class="cap">In our replay each rules-only check took under 20 ms inside the server process (no network). The repo also ships German and French stage cuts and longer English (95 s) and German (82 s) calls; all reach levels 1, 2, 3 in the same replay.</p>
+
+<h2>5. Call Guard pilot design: real calls <span class="tag pilot">not built</span></h2>
+<p>A normal app cannot hear a phone call on iPhone or Android. So the call must pass through something TCS controls. This is the design in SPEC §17.1. No part of it exists in code.</p>
+<div class="dg"><svg viewBox="0 0 728 536" role="img" aria-label="Pilot design: call forwarding to a TCS guard number, contact check, announcement, speech-to-text, rules, and private warning, with a latency budget">
+<defs><marker id="axa4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="ah"/></marker></defs>
+<rect class="b" x="8" y="14" width="120" height="56" rx="6"/>
+<text class="h" x="18" y="34">Caller</text><text class="s" x="18" y="52">phone network</text>
+<rect class="b" x="160" y="14" width="160" height="56" rx="6"/>
+<text class="h" x="170" y="34">Member's number</text><text class="s" x="170" y="52">forwards calls, set once</text>
+<rect class="b" x="352" y="14" width="160" height="56" rx="6"/>
+<text class="h" x="362" y="34">TCS guard number</text><text class="s" x="362" y="52">one per member, Swiss</text>
+<rect class="b" x="544" y="14" width="176" height="56" rx="6"/>
+<text class="h" x="554" y="34">TCS app, by push</text><text class="s" x="554" y="52">gets the displayed number</text>
+<path class="ar" d="M128,42 H159" marker-end="url(#axa4)"/><path class="ar" d="M320,42 H351" marker-end="url(#axa4)"/><path class="ar" d="M512,42 H543" marker-end="url(#axa4)"/>
+<path class="ar" d="M632,70 V86 H173 V99" marker-end="url(#axa4)"/>
+
+<rect class="b" x="8" y="100" width="330" height="60" rx="6"/>
+<text class="h" x="18" y="121">Contact, or on the “never guard” list?</text>
+<text class="s" x="18" y="139">checked on the phone · no reply in 400 ms = no</text>
+<rect class="b" x="390" y="100" width="330" height="60" rx="6"/>
+<text class="h" x="400" y="121">Connect straight through</text>
+<text class="s" x="400" y="139">no announcement, no listening</text>
+<path class="ar" d="M338,130 H389" marker-end="url(#axa4)"/><text class="s" x="364" y="124" text-anchor="middle">yes</text>
+<path class="ar" d="M122,160 V187" marker-end="url(#axa4)"/><text class="s" x="130" y="178">no → guard</text>
+
+<rect class="b" x="8" y="188" width="228" height="82" rx="6"/>
+<text class="h" x="18" y="207">1 · Announcement</text>
+<text class="s" x="18" y="224">the caller hears it while the</text>
+<text class="s" x="18" y="238">member's phone rings; if the</text>
+<text class="s" x="18" y="252">caller objects, the guard leaves</text>
+<rect class="b" x="250" y="188" width="228" height="82" rx="6"/>
+<text class="h" x="260" y="207">2 · Member answers with guard</text>
+<text class="s" x="260" y="224">the call reaches the app over</text>
+<text class="s" x="260" y="238">mobile data; one track per</text>
+<text class="s" x="260" y="252">speaker, in memory only</text>
+<rect class="b" x="492" y="188" width="228" height="82" rx="6"/>
+<text class="h" x="502" y="207">3 · Speech-to-text</text>
+<text class="s" x="502" y="224">hosted in Switzerland; only the</text>
+<text class="s" x="502" y="238">caller's words are analysed;</text>
+<text class="s" x="502" y="252">no audio is stored</text>
+<path class="ar" d="M236,229 H249" marker-end="url(#axa4)"/><path class="ar" d="M478,229 H491" marker-end="url(#axa4)"/>
+<path class="ar" d="M606,270 V284 H122 V297" marker-end="url(#axa4)"/>
+
+<rect class="b" x="8" y="298" width="228" height="82" rx="6"/>
+<text class="h" x="18" y="317">4 · The same rules as today</text>
+<text class="s" x="18" y="334">on every finished caller sentence;</text>
+<text class="s" x="18" y="348">the level only goes up</text>
+<rect class="b" x="250" y="298" width="228" height="82" rx="6"/>
+<text class="h" x="260" y="317">5 · Warning, member only</text>
+<text class="s" x="260" y="334">screen, vibration, whisper on</text>
+<text class="s" x="260" y="348">the member's leg; the caller</text>
+<text class="s" x="260" y="362">hears nothing after step 1</text>
+<rect class="opt" x="492" y="298" width="228" height="82" rx="6"/>
+<text class="h" x="502" y="317">Apertus, beside the rules</text>
+<text class="s" x="502" y="334">3–9 s per answer; can only</text>
+<text class="s" x="502" y="348">raise the level, never lower it</text>
+<path class="ar" d="M236,339 H249" marker-end="url(#axa4)"/>
+<path class="ard" d="M492,339 H480"/>
+
+<text class="h" x="8" y="408">Latency budget: end of a caller sentence → warning</text>
+<rect class="seg1" x="8" y="418" width="440" height="30"/><rect class="seg2" x="448" y="418" width="110" height="30"/><rect class="seg3" x="558" y="418" width="162" height="30"/>
+<rect class="segl" x="8" y="418" width="712" height="30"/><path class="segl" d="M448,418 V448 M558,418 V448"/>
+<text class="f" x="228" y="437" text-anchor="middle">speech-to-text 0.4–1.2 s</text>
+<text class="f" x="503" y="437" text-anchor="middle">rules &lt; 50 ms</text>
+<text class="f" x="639" y="437" text-anchor="middle">pre-recorded whisper</text>
+<text class="s" x="8" y="466">Total about 1–1.6 s. A design estimate from SPEC §17.1, not measured: no speech-to-text is connected.</text>
+
+<rect class="warn" x="8" y="482" width="350" height="46" rx="6"/>
+<text class="h" x="18" y="501">Fails open, never blocks</text>
+<text class="f" x="18" y="517">guard or speech-to-text down → a normal call</text>
+<rect class="ok" x="370" y="482" width="350" height="46" rx="6"/>
+<text class="h" x="380" y="501">After the call: Report to TCS</text>
+<text class="f" x="380" y="517">the same loop as today (this part is built)</text>
+</svg></div>
+<p class="cap">This is the order of events. The next section shows the connections: where the two halves of the call meet and where the audio is copied.</p>
+
+<h2>6. How the AI gets the call audio <span class="tag pilot">pilot design, not built</span></h2>
+<p><strong>Today there is no connection at all.</strong> The demo uses no telephony, no microphone and no speech-to-text. In the pilot design the app does not open an extra connection to the AI either. iPhone and Android do not let a third-party app hear a normal phone call, so the phone cannot add a listener. Instead the whole call is routed through a telephony platform that TCS controls. The AI listens there, not on the phone.</p>
+<div class="box"><p><strong>What comes from where.</strong> The steps, numbers and weak points below are from SPEC §17.1–17.3. The spec does not say how the platform joins the two halves of the call or where the audio is copied. The bridge and the audio tap in the diagram are our technical reading of it.</p></div>
+<div class="dg"><svg viewBox="0 0 728 408" role="img" aria-label="Pilot call path: the caller's leg arrives over the phone network at a telephony platform in Switzerland, which bridges it to the member's leg over mobile data. A copy of the caller's audio only goes to speech-to-text and the rules; the whisper is added on the member's leg only. Contacts are connected straight through.">
+<defs>
+<marker id="axm1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="a1"/></marker>
+<marker id="axm2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="a2"/></marker>
+<marker id="axmt" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="at"/></marker>
+<marker id="axmw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="aw"/></marker>
+<marker id="axm0" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="ah"/></marker>
+</defs>
+
+<text class="s" x="8" y="20">Caller leg: phone network</text>
+<path class="l1" d="M8,27 H160"/>
+<text class="s" x="568" y="20">Member leg: mobile data</text>
+<path class="l2" d="M568,27 H720"/>
+
+<rect class="b" x="8" y="36" width="152" height="50" rx="6"/>
+<text class="h" x="18" y="56">Caller</text>
+<text class="s" x="18" y="73">any phone or network</text>
+<path class="l1" d="M84,86 V115" marker-end="url(#axm1)"/>
+
+<rect class="b" x="8" y="116" width="152" height="92" rx="6"/>
+<text class="h" x="18" y="136">Member's number</text>
+<text class="s" x="18" y="153">at the member's own</text>
+<text class="s" x="18" y="167">carrier: forwards all</text>
+<text class="s" x="18" y="181">incoming calls, set</text>
+<text class="s" x="18" y="195">once by the member</text>
+
+<rect class="b" x="8" y="226" width="152" height="66" rx="6"/>
+<text class="h" x="18" y="246">Outgoing calls</text>
+<text class="s" x="18" y="263">never forwarded, incl.</text>
+<text class="s" x="18" y="277">112, 117, 118, 144</text>
+
+<rect class="lane" x="190" y="10" width="348" height="278" rx="8"/>
+<text class="h" x="202" y="30">Telephony platform in Switzerland</text>
+<text class="s" x="202" y="45">back-to-back bridge: it sits between the two legs</text>
+
+<rect class="b" x="200" y="58" width="150" height="62" rx="6"/>
+<text class="h" x="210" y="76">Guard number</text>
+<text class="s" x="210" y="93">one per member, Swiss;</text>
+<text class="s" x="210" y="107">answers the caller leg</text>
+<rect class="b" x="378" y="58" width="150" height="62" rx="6"/>
+<text class="h" x="388" y="76">Call into the app</text>
+<text class="s" x="388" y="93">over mobile data;</text>
+<text class="s" x="388" y="107">one track per speaker</text>
+
+<path class="l2" d="M474,120 V208 H254 V121" marker-end="url(#axm2)"/>
+<path class="l1" d="M222,120 V256 H506 V121" marker-end="url(#axm1)"/>
+
+<rect class="b" x="268" y="132" width="192" height="58" rx="6"/>
+<text class="h" x="278" y="151">Announcement</text>
+<text class="s" x="278" y="168">to the caller while the app</text>
+<text class="s" x="278" y="182">rings; the caller can object</text>
+
+<text class="s" x="268" y="225">member's voice: never analysed</text>
+<text class="s" x="322" y="249">caller's voice</text>
+<circle class="at" cx="300" cy="256" r="4.5"/>
+<text class="s" x="309" y="274">caller track only</text>
+<path class="lt" d="M300,261 V317" marker-end="url(#axmt)"/>
+<path class="lw" d="M430,318 V265" marker-end="url(#axmw)"/>
+<circle class="mix" cx="430" cy="256" r="7.5"/>
+<path class="lw" d="M426,256 H434 M430,252 V260"/>
+<text class="s" x="442" y="274">whisper added</text>
+
+<path class="l1" d="M160,162 H175 V89 H199" marker-end="url(#axm1)"/>
+<path class="l2" d="M528,89 H568"/>
+<rect class="b" x="568" y="36" width="152" height="194" rx="6"/>
+<text class="h" x="578" y="56">Member's phone</text>
+<text class="s" x="578" y="73">TCS app, woken by a</text>
+<text class="s" x="578" y="87">push with the number</text>
+<text class="f" x="578" y="110">Contact or “never</text>
+<text class="f" x="578" y="124">guard” number?</text>
+<text class="s" x="578" y="140">checked on the phone;</text>
+<text class="s" x="578" y="154">no answer in 400 ms</text>
+<text class="s" x="578" y="168">counts as no</text>
+<text class="f" x="578" y="190">No: rings on the call</text>
+<text class="f" x="578" y="204">screen, “Answer with /</text>
+<text class="f" x="578" y="218">without guard”</text>
+<path class="ar" d="M644,230 V247" marker-end="url(#axm0)"/><text class="s" x="652" y="243">yes</text>
+<rect class="b" x="568" y="248" width="152" height="58" rx="6"/>
+<text class="h" x="578" y="266">Straight through</text>
+<text class="s" x="578" y="283">same bridge, but no</text>
+<text class="s" x="578" y="297">announcement, no tap</text>
+
+<rect class="warn" x="8" y="318" width="152" height="82" rx="6"/>
+<text class="h" x="18" y="338">Fails open</text>
+<text class="f" x="18" y="355">platform or speech-to-</text>
+<text class="f" x="18" y="369">text down → the call</text>
+<text class="f" x="18" y="383">connects, no guard</text>
+
+<rect class="b" x="190" y="318" width="160" height="82" rx="6"/>
+<text class="h" x="200" y="338">Speech-to-text</text>
+<text class="s" x="200" y="355">hosted in Switzerland;</text>
+<text class="s" x="200" y="369">audio in memory only,</text>
+<text class="s" x="200" y="383">never stored; 0.4–1.2 s</text>
+<path class="ar" d="M350,359 H377" marker-end="url(#axm0)"/><text class="s" x="363" y="352" text-anchor="middle">text</text>
+<rect class="b" x="378" y="318" width="160" height="82" rx="6"/>
+<text class="h" x="388" y="338">The demo's rules</text>
+<text class="s" x="388" y="355">each final sentence,</text>
+<text class="s" x="388" y="369">under 50 ms → level 0–3</text>
+<text class="s" x="388" y="383">→ pre-recorded whisper</text>
+<path class="ard" d="M538,359 H568"/>
+<rect class="opt" x="568" y="318" width="152" height="82" rx="6"/>
+<text class="h" x="578" y="338">Apertus</text>
+<text class="s" x="578" y="355">in parallel, 3–9 s;</text>
+<text class="s" x="578" y="369">can only raise the</text>
+<text class="s" x="578" y="383">level, never lower it</text>
+
+<g><circle class="nc" cx="175" cy="126" r="8"/><text class="nt" x="175" y="129.5" text-anchor="middle">1</text></g>
+<g><circle class="nc" cx="520" cy="28" r="8"/><text class="nt" x="520" y="31.5" text-anchor="middle">2</text></g>
+<g><circle class="nc" cx="548" cy="89" r="8"/><text class="nt" x="548" y="92.5" text-anchor="middle">3</text></g>
+<g><circle class="nc" cx="300" cy="296" r="8"/><text class="nt" x="300" y="299.5" text-anchor="middle">4</text></g>
+<g><circle class="nc" cx="142" cy="334" r="8"/><text class="nt" x="142" y="337.5" text-anchor="middle">5</text></g>
+</svg></div>
+<div class="key"><span><i class="k1"></i>caller's leg and voice (phone network)</span><span><i class="k2"></i>member's leg and voice (mobile data)</span><span><i class="kt"></i>copy of the caller's audio</span><span><i class="kw"></i>whisper, member only</span></div>
+<p class="cap">The numbers match the steps below. The member's voice crosses the bridge to the caller and goes nowhere else.</p>
+<ol>
+<li><strong>Forwarding, set once.</strong> The member switches on unconditional call forwarding at their own carrier. Every incoming call to the member's normal number then goes to the member's personal TCS guard number. There is one Swiss number per member, so the platform knows whose call it is even when the forwarding information is lost on the way.</li>
+<li><strong>The platform sits in the middle.</strong> A telephony platform in Switzerland answers the caller's leg, opens a second leg to the member, and passes the audio between them (a back-to-back bridge). This is the “AI as a third party in a conference call” idea, with one difference: the AI is not a voice in a shared conference. It reads a copy of the audio that flows between the two legs. While the member's phone rings, the caller hears the announcement and can object. All legs start in Switzerland; a foreign bridge showing a Swiss number would itself look spoofed.</li>
+<li><strong>The member's leg runs over mobile data into the TCS app.</strong> A push wakes the app with the displayed number. The app checks the contacts and the “never guard” numbers on the phone; those calls are connected straight through, unheard. No answer from the app within 400 ms means: guard. The phone then rings on the normal call screen with “Answer with guard” and “Answer without guard”. Data is used, not a second phone call, for three reasons: a call to the member's own number would be forwarded back to the guard number in a loop; the platform gets one audio track per speaker, so it never has to tell voices apart by sound; and the app leg is a private path for whispers the caller cannot hear.</li>
+<li><strong>Only the caller's track goes to speech-to-text.</strong> The platform streams it, in memory and never stored, to speech-to-text hosted in Switzerland (0.4–1.2 s). Each finished sentence goes through the same rules as in the demo (under 50 ms) and gives a level. A pre-recorded whisper is then added on the member's leg only, with the screen card and vibration. Apertus runs in parallel (3–9 s) and can only raise the level. Budget: about 1–1.6 s from the end of a caller sentence to the warning. This is an estimate, not a measurement.</li>
+<li><strong>Fails open.</strong> If the guard on the platform or the speech-to-text fails, the call connects without the guard (a full platform outage is the first weak point below). The guard never blocks a call and never hangs up. Outgoing calls, including 112, 117, 118 and 144, are untouched, because forwarding applies to incoming calls only.</li>
+</ol>
+<h3>Weak points of this path</h3>
+<ul>
+<li><strong>Platform down while forwarding is on:</strong> the member cannot be reached. This needs a failover at the carrier.</li>
+<li><strong>No mobile data:</strong> the call goes to a guard mailbox and the member gets an SMS. The spec also prices a bridge to a second mobile number in place of the app leg: about 20 Rp. per minute, against 2–4 Rp. with the app leg (estimates).</li>
+<li><strong>Cost for the member:</strong> the forwarded leg may be charged, more when roaming.</li>
+<li><strong>Telecom law:</strong> bridging calls may make TCS a telecom service provider. To ask OFCOM.</li>
+<li><strong>Messaging-app calls:</strong> WhatsApp, Signal, Telegram and FaceTime calls never pass the phone network, so they never reach the platform.</li>
+</ul>
+<p><strong>At scale</strong> (1.6 million members, landlines) the listening point moves into a Swiss carrier's network, like the carriers' existing call filters: no forwarding, no guard number per member and no app in the audio path.</p>
+
+<h2>7. Voice analysis: what is real</h2>
+<div class="legend"><span class="tag built">built</span><span class="tag sim">simulated</span><span class="tag pilot">pilot design</span><span class="tag scale">at scale</span><span class="tag no">not planned</span></div>
+<div class="tw"><table>
+<tr><th style="width:40%">Capability</th><th style="width:19%">Status</th><th>Note</th></tr>
+<tr><td>Rules on the caller's words: 11 call signals plus the general ones, DE/FR/IT/EN</td><td><span class="tag built">built</span></td><td><code>src/engine/patterns-call.ts</code>; run only for channel “call”</td></tr>
+<tr><td>Caller ID never counts as proof; a call is never “legitimate”</td><td><span class="tag built">built</span></td><td>official-sender hits are removed for calls; an emergency number as caller ID is itself a signal</td></tr>
+<tr><td>Private check per caller turn</td><td><span class="tag built">built</span></td><td>rules only, nothing stored, id starts with <code>private-</code></td></tr>
+<tr><td>Risk level 0–3 that only goes up; choice of whisper</td><td><span class="tag built">built</span></td><td>in the page, <code>call-guard-lib.js</code></td></tr>
+<tr><td>After-call report: masking, full pipeline, campaign by displayed number, analyst type, “Confirmed by TCS”</td><td><span class="tag built">built</span></td><td>only if the member taps Report; 30-day retention</td></tr>
+<tr><td>The call audio and the voices</td><td><span class="tag sim">simulated</span></td><td>synthetic, rendered once from the script by a text-to-speech service</td></tr>
+<tr><td>The transcript</td><td><span class="tag sim">simulated</span></td><td>the script text, shown in step with the audio (<code>transcript_source: "script"</code>)</td></tr>
+<tr><td>Announcement to the caller; whisper heard by the member only</td><td><span class="tag sim">simulated</span></td><td>the announcement is part of the audio file; whispers are clips played by the page</td></tr>
+<tr><td>Hearing a real call: microphone, telephony, live speech-to-text</td><td><span class="tag pilot">pilot design</span></td><td>forwarding to a per-member Swiss guard number; app leg over data</td></tr>
+<tr><td>Contacts skipped, opt-outs, fail open, announcement on a real line</td><td><span class="tag pilot">pilot design</span></td><td>SPEC §17.1–17.2</td></tr>
+<tr><td>AI model during the call</td><td><span class="tag pilot">pilot design</span></td><td>Apertus beside the rules, can only raise the level. Today the model sees a call only in the after-call report.</td></tr>
+<tr><td>“Caller hung up at the announcement” as a signal per number</td><td><span class="tag pilot">pilot design</span></td><td>an idea in SPEC §17.1; needs no call content</td></tr>
+<tr><td>Guard inside the carrier network; landlines</td><td><span class="tag scale">at scale</span></td><td>carrier partnership</td></tr>
+<tr><td>Analysis of the voice itself: cloned or deepfake voice, stress or tone, speaker identity</td><td><span class="tag no">not planned</span></td><td>not built and not mentioned in SPEC, PITCH, DEMO or README. The design looks at what the caller asks for, not how the voice sounds.</td></tr>
+<tr><td>WhatsApp, Signal, Telegram, FaceTime calls</td><td><span class="tag no">not coverable</span></td><td>they never pass the phone network; the rules only warn when a caller asks to switch</td></tr>
+</table></div>
+
+<h3>Main open risks</h3>
+<ul>
+<li><strong>No real-call evaluation.</strong> There is no call test set. The only call tests are our own scripts, a few benign calls and two seed calls. Call accuracy and false alarms are unknown.</li>
+<li><strong>The rules have only read clean script text.</strong> They are fixed phrase lists. They have never seen speech-to-text output, with its errors and missing punctuation.</li>
+<li><strong>Swiss German is untested.</strong> The design counts on speech-to-text writing Standard German; only a few dialect spellings are in the lists.</li>
+<li><strong>Legal.</strong> Swiss Criminal Code Art. 179bis needs the consent of everyone on the call. The caller is told first and can object, and nothing is recorded. Whether an announcement counts as consent is unsettled. Open too: telecom-provider status of a TCS bridge, and a data-protection impact assessment. A lawyer must review before any pilot. We never say “compliant”.</li>
+<li><strong>Availability.</strong> If the guard platform is down while forwarding is on, the member cannot be reached (needs carrier failover). Forwarding may cost the member, more when roaming.</li>
+<li><strong>Gaps by design.</strong> A spoofed contact number skips the guard. Messaging-app calls cannot be covered.</li>
+<li><strong>Known rule gaps.</strong> The French formal “Pouvez-vous me virer …” does not match the transfer cue (SPEC §17.5). In the English stage cut, “someone at your bank is helping them” does not fire the bank-distrust signal (our replay).</li>
+<li><strong>Cost figures</strong> (2–4 Rp. per guarded minute, about CHF 1 per member and month) are estimates from public list prices, not re-checked.</li>
+</ul>
+
+<h2>8. Likely jury questions on the call part</h2>
+<dl class="qa">
+<dt>Is that a real call? Is the microphone on?</dt>
+<dd>No. It is a simulated call: synthetic voices made in advance, transcript replayed from the script. The screen says so. The check after each caller turn is the real engine.</dd>
+<dt>How does the AI get to hear a real call?</dt>
+<dd>Not through the phone: no app may listen to a normal call. In the pilot design the member forwards incoming calls to a personal TCS number. A telephony platform in Switzerland connects caller and member and passes a copy of the caller's audio to speech-to-text. None of this is built.</dd>
+<dt>Does “private check” mean everything stays on my phone?</dt>
+<dd>No. In the demo the caller's words go to our server for each check. The server stores and counts nothing. Only an explicit report enters the shared store. The member's own words never leave the page.</dd>
+<dt>What exactly do you analyse in a call?</dt>
+<dd>The caller's words as text, and the displayed number. We look for requests and pressure: secrecy, “don't hang up”, cash pick-up, “safe account”, reading out a code. Nothing about the sound of the voice.</dd>
+<dt>Can you detect a cloned or deepfake voice?</dt>
+<dd>No. It is not built and not planned. The checks look at what the caller asks for, and that stays the same whoever's voice it is.</dd>
+<dt>Does the AI model listen during the call?</dt>
+<dd>No. During the call only fixed rules run, so the answer is fast and nothing is stored. Apertus sees a call only if the member reports it afterwards, and then only the masked copy of the report.</dd>
+<dt>How accurate is it on real calls?</dt>
+<dd>We don't know. There is no call evaluation set yet; the tests are our own scripts. That is the first thing a pilot must measure.</dd>
+<dt>How fast would a warning be on a real call?</dt>
+<dd>The design estimate is about 1–1.6 s after the caller finishes a sentence. Most of it is speech-to-text; the rules take under 50 ms. It is not measured.</dd>
+<dt>Does it work in Swiss German?</dt>
+<dd>Untested. The rules read Standard German and a few dialect spellings. A pilot would have to test speech-to-text on dialect first.</dd>
+<dt>Is it legal to listen to a call?</dt>
+<dd>Art. 179bis of the Criminal Code protects a call unless everyone consents. So the caller is always told first and can object, and nothing is recorded. Whether that is enough is unsettled: legal review before any pilot.</dd>
+</dl>
+
+<h2>9. Where the docs and the code differ</h2>
+<ul>
+<li><strong>Level 2 in the stage call.</strong> DEMO.md lists “secrecy, bank distrust, don't hang up”. The engine fires secrecy and don't hang up (score 4.5); bank distrust does not match this wording. The level is still 2.</li>
+<li><strong>Announcement text.</strong> SPEC §17.2 gives a longer text with “Nothing is recorded”. The rendered stage call says: “This call is accompanied by TCS Call Guard: an AI is listening. If you do not agree, please say so now.”</li>
+<li><strong>Whisper limit.</strong> SPEC §17.2 says at most 3 whispers, 8 s apart. In code this limit applies to the level-2 whisper only; the alarm whisper is always allowed, and a whisper is spoken only inside a slot of the timeline.</li>
+<li><strong>New-type alert.</strong> SPEC §5.3 and §8.6 say one unclear report in a new campaign raises it. The code needs 2 reports (<code>NEW_TYPE_MIN_REPORTS = 2</code>), as SPEC PS-12 says.</li>
+<li><strong>Call selector.</strong> DEMO.md says the German full call is in the selector. The selector has four calls; the German full call opens only by URL (<code>?call=fake-police.de.full</code>).</li>
+<li><strong>Test count.</strong> SPEC NFR-6 says 17 test files; the repo has 45.</li>
+</ul>
+
+</div>
+</div>

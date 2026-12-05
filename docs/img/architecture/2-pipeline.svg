@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 614" width="728" height="614" role="img" aria-label="Detection pipeline in eight steps with who decides and how long it takes">
+<title>Detection pipeline in eight steps with who decides and how long it takes</title>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:11px}
+.b{stroke-width:1}
+.lane{stroke-width:1}
+.opt{stroke-width:1.2;stroke-dasharray:5 3}
+.warn{stroke-width:1.2}
+.bad{stroke-width:1.2}
+.ok{stroke-width:1.4}
+.h{font-size:12.5px;font-weight:700}
+.s{font-size:11px}
+.f{font-size:11px}
+.m{font-size:10.5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.ar{stroke-width:1.4;fill:none}
+.ard{stroke-width:1.3;fill:none;stroke-dasharray:5 3}
+.nt{font-size:10.5px;font-weight:700}
+.seg1{opacity:.28}.seg2{opacity:.38}.seg3{opacity:.28}
+.segl{fill:none}
+.l1{stroke-width:2.4;fill:none;stroke-linejoin:round}
+.l2{stroke-width:2.4;fill:none;stroke-linejoin:round}
+.lt{stroke-width:1.6;fill:none;stroke-dasharray:5 3}
+.lw{stroke-width:2;fill:none}
+.mix{stroke-width:1.6}
+.bg{fill:#f6f7f9}
+text{fill:#141a23}
+.b{fill:#ffffff;stroke:#d3d8e0}
+.lane{fill:#e9ecf1;stroke:#d3d8e0}
+.opt{fill:#ffffff;stroke:#0b6c96}
+.warn{fill:#fbf0dc;stroke:#b3610a}
+.bad{fill:#fbe9e7;stroke:#b3261e}
+.ok{fill:#ffffff;stroke:#1d7a4c}
+.s,.m{fill:#566173}
+.ar{stroke:#566173}
+.ard{stroke:#0b6c96}
+.ah{fill:#566173}
+.nc{fill:#1c4e8f}
+.nt{fill:#ffffff}
+.tg{fill:#e9ecf1;stroke:#d3d8e0}
+.seg1{fill:#2466b8}.seg2{fill:#a23c86}.seg3{fill:#b97a10}
+.segl{stroke:#d3d8e0}
+.l1{stroke:#2466b8}.l2{stroke:#a23c86}.lt{stroke:#0b6c96}.lw{stroke:#b3610a}
+.a1{fill:#2466b8}.a2{fill:#a23c86}.at{fill:#0b6c96}.aw{fill:#b3610a}
+.mix{fill:#ffffff;stroke:#b3610a}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1318}
+text{fill:#e7ebf1}
+.b{fill:#171c24;stroke:#2d3541}
+.lane{fill:#1d232c;stroke:#2d3541}
+.opt{fill:#171c24;stroke:#5fc1e6}
+.warn{fill:#33270f;stroke:#efb14c}
+.bad{fill:#3a1a18;stroke:#f2877e}
+.ok{fill:#171c24;stroke:#5fcb94}
+.s,.m{fill:#9ba6b5}
+.ar{stroke:#9ba6b5}
+.ard{stroke:#5fc1e6}
+.ah{fill:#9ba6b5}
+.nc{fill:#82b2f0}
+.nt{fill:#0b1524}
+.tg{fill:#1d232c;stroke:#2d3541}
+.seg1{fill:#6ea8ef}.seg2{fill:#dc8fcb}.seg3{fill:#e0a94c}
+.segl{stroke:#2d3541}
+.l1{stroke:#6ea8ef}.l2{stroke:#dc8fcb}.lt{stroke:#5fc1e6}.lw{stroke:#efb14c}
+.a1{fill:#6ea8ef}.a2{fill:#dc8fcb}.at{fill:#5fc1e6}.aw{fill:#efb14c}
+.mix{fill:#171c24;stroke:#efb14c}
+}
+</style>
+<rect class="bg" x="0" y="0" width="728" height="614" rx="8" fill="#f6f7f9"/>
+<defs><marker id="axa2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="ah" fill="#566173"/></marker></defs>
+<text class="s" x="20" y="16">Step</text><text class="s" x="480" y="16">Who decides</text><text class="s" x="606" y="16">Time</text>
+
+<rect class="b" x="8" y="26" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="46">1 · Read the input, mask personal data</text>
+<text class="s" x="20" y="63">text, raw e-mail, screenshot text, or a caller's words (channel “call”)</text>
+<text class="s" x="20" y="77">names, IBAN, phone, address → placeholders, before storage or any model</text>
+<rect class="tg" x="480" y="46" width="112" height="22" rx="11"/><text class="f" x="536" y="61" text-anchor="middle">rules</text>
+<text class="s" x="606" y="54">screenshot reader</text><text class="s" x="606" y="68">(optional): 0.2–7 s</text>
+
+<rect class="b" x="8" y="100" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="120">2 · Sender and link checks</text>
+<text class="s" x="20" y="137">claimed brand vs real address · links are read as text, never opened</text>
+<text class="s" x="20" y="151">for calls the caller ID is never trusted, so a call is never “legitimate”</text>
+<rect class="tg" x="480" y="120" width="112" height="22" rx="11"/><text class="f" x="536" y="135" text-anchor="middle">rules</text>
+
+<rect class="b" x="8" y="174" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="194">3 · Wording rules in DE / FR / IT / EN</text>
+<text class="s" x="20" y="211">always run · each hit is a signal with a weight and a plain reason</text>
+<text class="s" x="20" y="225">11 extra call signals, used only for channel “call”</text>
+<rect class="tg" x="480" y="194" width="112" height="22" rx="11"/><text class="f" x="536" y="209" text-anchor="middle">rules</text>
+<text class="s" x="606" y="202">steps 1–3 together:</text><text class="s" x="606" y="216">under 1 s</text>
+
+<rect class="opt" x="8" y="248" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="268">4 · AI wording check: Apertus 8B on our own Hugging Face Space</text>
+<text class="s" x="20" y="285">reads the masked copy · its signals count ×0.75, total capped at +3</text>
+<text class="s" x="20" y="299">timeout, error or no model configured → the rules answer alone</text>
+<rect class="opt" x="480" y="268" width="112" height="22" rx="11"/><text class="f" x="536" y="283" text-anchor="middle">AI, optional</text>
+<text class="s" x="606" y="276">about 3–9 s</text><text class="s" x="606" y="290">(timeout 15 s)</text>
+
+<rect class="b" x="8" y="322" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="342">5 · Known types added by TCS analysts</text>
+<text class="s" x="20" y="359">match with an analyst's type (≥ 0.3) → “scam” plus that type's warning</text>
+<text class="s" x="20" y="373">the loop-back: one analyst decision is reused for every later variant</text>
+<rect class="tg" x="480" y="342" width="112" height="22" rx="11"/><text class="f" x="536" y="357" text-anchor="middle">rules</text>
+
+<rect class="b" x="8" y="396" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="416">6 · Verdict</text>
+<text class="s" x="20" y="433">score = sum of signal weights · 3 or more: scam · else “can't tell”</text>
+<text class="s" x="20" y="447">“legitimate” needs a verified sender, score ≤ 0.5, no sensitive request</text>
+<rect class="tg" x="480" y="416" width="112" height="22" rx="11"/><text class="f" x="536" y="431" text-anchor="middle">rules</text>
+
+<rect class="opt" x="8" y="470" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="490">7 · Investigator, only when the verdict is “can't tell”</text>
+<text class="s" x="20" y="507">at most 4 tool steps · a model picks the next tool, else a fixed order</text>
+<text class="s" x="20" y="521">can raise to “scam”, never to “legitimate” · default off, on in the demo</text>
+<rect class="opt" x="480" y="490" width="112" height="22" rx="11"/><text class="f" x="536" y="505" text-anchor="middle">agent, optional</text>
+
+<rect class="b" x="8" y="544" width="460" height="62" rx="6"/>
+<text class="h" x="20" y="564">8 · Shared reports only: campaign and alert</text>
+<text class="s" x="20" y="581">joins the most similar campaign (≥ 0.3) or starts one · calls: by number</text>
+<text class="s" x="20" y="595">analyst alert at 2 similar unclear reports (new type) or 3 (burst)</text>
+<rect class="warn" x="480" y="564" width="112" height="22" rx="11"/><text class="f" x="536" y="579" text-anchor="middle">rules → analyst</text>
+
+<path class="ar" d="M238,88 V99" marker-end="url(#axa2)"/><path class="ar" d="M238,162 V173" marker-end="url(#axa2)"/>
+<path class="ar" d="M238,236 V247" marker-end="url(#axa2)"/><path class="ar" d="M238,310 V321" marker-end="url(#axa2)"/>
+<path class="ar" d="M238,384 V395" marker-end="url(#axa2)"/><path class="ar" d="M238,458 V469" marker-end="url(#axa2)"/>
+<path class="ar" d="M238,532 V543" marker-end="url(#axa2)"/>
+</svg>
