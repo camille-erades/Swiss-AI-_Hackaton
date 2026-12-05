@@ -154,3 +154,46 @@ h2 { font-size: 18px; margin: 0 0 8px; }
 
 .error-card { background: var(--unsure-bg); border: 1px solid var(--unsure); font-size: 16px; }
 .foot { font-size: 13px; text-align: center; padding: 4px 8px; line-height: 1.4; }
+
+/* ---------- Lighter member flow: A (one message box) → B (the answer first) → C ("already did it?") ---------- */
+/* Larger type and targets for members who are not at ease with computers. */
+.lang-bar { justify-content: flex-end; }
+.intro h1 { font-size: 26px; line-height: 1.2; }
+.intro p { font-size: 17px; }
+.share-hint { background: transparent; padding: 0; font-size: 15px; color: var(--muted); }
+.field, .field select, .field input, .field textarea { font-size: 17px; }
+#m-text { min-height: 150px; }
+.primary { min-height: 56px; font-size: 19px; border-radius: 14px; }
+.secondary { min-height: 52px; font-size: 17px; font-weight: 600; border: 2px solid var(--navy); color: var(--navy); border-radius: 14px; }
+.more, .share-more, .more-details { margin: 2px 0 8px; }
+.tabs[hidden] { display: none; }
+.more > summary, .share-more > summary, .more-details > summary { cursor: pointer; display: list-item; padding: 10px 0; font-weight: 700; color: var(--navy); }
+.more[open] > summary { margin-bottom: 6px; }
+.linkish { display: block; background: none; border: 0; padding: 0; min-height: 44px; font: inherit; font-size: 16px; font-weight: 600; color: var(--navy); text-decoration: underline; cursor: pointer; text-align: left; }
+.linkish.back { margin-bottom: 6px; }
+#form:not([data-tab="message"]) .shot-btn { display: none; }
+.result-mode .intro, .result-mode #form { display: none; }
+.status-row { display: flex; justify-content: center; margin: 0 0 8px; }
+
+.v-title { font-size: 26px; }
+.v-conf { font-size: 16px; }
+.v-summary { margin: 12px 0 0; font-size: 18px; line-height: 1.4; font-weight: 600; }
+.verdict .listen { width: auto; margin-top: 12px; padding: 9px 16px; }
+.reasons, .todo { font-size: 17px; }
+.verdict .after { background: #fff; border: 2px solid var(--navy); border-radius: 14px; padding: 14px; }
+.verdict .after h3 { font-size: 19px; line-height: 1.3; color: var(--navy); }
+.after-choice { display: flex; flex-direction: column; gap: 8px; }
+.after-choice .primary, .after-choice .secondary { margin-top: 0; }
+.after-choice[hidden], .after-ok[hidden], .after-list[hidden] { display: none; }
+.after-ok { margin: 10px 0 0; font-size: 17px; font-weight: 600; color: var(--legit); }
+.after-intro { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+.after-progress { margin: 0 0 8px; font-weight: 700; color: var(--navy); }
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.checklist li { border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.checklist li.done { border-color: var(--legit); background: var(--legit-bg); }
+.checklist label { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-size: 17px; line-height: 1.45; }
+.checklist input { width: 26px; height: 26px; flex: none; margin: 1px 0 0; accent-color: var(--legit); }
+
+/* Call demo at the bottom of the page, as one big button. */
+#cg-entry { margin-top: 8px; }
+#cg-answer { min-height: 60px; font-size: 19px; background: #1b6e33; }

@@ -79,7 +79,7 @@ The analyst is deliberately not in the loop for every report. Everything that ma
 | `uncertain`, shared (lone report, status `watching`) | **Can't tell yet** | "We'll let you know if TCS confirms it." |
 | `uncertain`, not shared | **Can't tell yet** | "Turn on 'Share with TCS' so an analyst can check it." |
 
-"Can't tell" is a valid answer, not a failure. For "likely scam" and "can't tell" the card advises: don't click links or scan QR codes, don't reply or call back, never share codes or passwords, delete and block, and call the bank if already paid. For "looks legitimate" it reminds the member that TCS never asks for codes, passwords or card details by message.
+"Can't tell" is a valid answer, not a failure. For "likely scam" and "can't tell" the card advises: don't click links or scan QR codes, don't reply or call back, never share codes or passwords, delete and block, and call the bank if already paid. When the message asked for something (remote-access app, code, password, card or payment, personal data), an extra block "Already did what the message asked?" asks Yes / No; Yes opens a checklist with the matching steps, in order: disconnect and uninstall the app, secure the account, change the password, block the card and report to the police, watch for identity misuse (`afterSteps()` in `public/member.js`). For "looks legitimate" it reminds the member that TCS never asks for codes, passwords or card details by message.
 
 ### 3.3 Member: confirmation and early warning
 
@@ -675,7 +675,7 @@ Screenshots ([OCR-RESULTS.md](../prototype/eval/OCR-RESULTS.md)): median body ch
 | SMS | "SMS / calls out of scope" | `sms` channel, SMS sender ids and number checks exist; SMS is pasted or sent as a screenshot | SMS treated as text, in scope; calls out of scope |
 | `wording_engine` | — | `types.ts` comment says `llm:<model>`, but the code writes `llm+offline-rules` and never names the model | The code's behaviour |
 | `LLM_TIMEOUT_MS` | — | Code default 15 000 ms; `.env.example` shows 8000, prototype README example 20000 | The code default |
-| `/` route | — | Serves the engine dev page until a `public/index.html` exists; the analyst console's "Member page" link opens `/member.html` | Member page is `/member.html` (making `/` serve it is a proposed change) |
+| `/` route | — | Serves the member page (`/member.html`) until a `public/index.html` exists; the dev page stays at `/dev.html`, behind the analyst password in public mode | `/` and `/member.html` both open the member page |
 | Endpoints | Six REST endpoints | Those six plus health, report list, campaigns, insight, signals, stats, simulator and demo reset | All of them (section 7) |
 | Calls | "SMS / calls out of scope" | Channel `call` with call-only signals, a simulated call in the member page and call campaigns (section 17) | Simulated call in scope for the demo; real call routing is the pilot design (section 17.1) |
 

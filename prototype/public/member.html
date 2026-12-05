@@ -14,9 +14,6 @@
       <div class="wordmark"><span class="wm-tcs">TCS</span> Scam Check <span class="wm-proto" data-i18n="proto">(prototype)</span></div>
     </header>
     <div class="lang-bar">
-      <div class="status-pill" id="health" title="Connection and AI check status" data-i18n-title="healthTitle">
-        <span class="dot"></span><span id="health-text" data-i18n="connecting">Connecting…</span>
-      </div>
       <div class="lang-btns" role="group" aria-label="Language" data-i18n-aria="langLabel">
         <button type="button" class="lang-btn" data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="false">DE</button>
         <button type="button" class="lang-btn" data-lang="fr" lang="fr" aria-label="Français" aria-pressed="false">FR</button>
@@ -28,20 +25,6 @@
     <div class="scroll" id="scroll">
       <div id="banners" aria-live="polite"></div>
 
-      <section class="card cg-entry" id="cg-entry" aria-labelledby="cg-entry-title">
-        <div class="cg-entry-head"><span class="cg-ring-dot" aria-hidden="true"></span><h2 id="cg-entry-title" data-call-i18n="launchTitle">Incoming call (demo)</h2></div>
-        <p class="muted" data-call-i18n="launchText">Unknown number. Call Guard joins automatically, tells the caller, and warns you during the call.</p>
-        <label class="field"><span data-call-i18n="pickLabel">Call</span>
-          <select id="cg-pick">
-            <option value="fake-police.en.stage" data-call-i18n="pickEnglish">Fake police, English, short</option>
-            <option value="fake-police.en.full" data-call-i18n="pickFull">Fake police, English, full</option>
-            <option value="fake-police.de.stage" data-call-i18n="pickStage">Fake police, German, short</option>
-            <option value="fake-police.fr.stage" data-call-i18n="pickFrench">Fake police, French, short</option>
-          </select>
-        </label>
-        <button type="button" class="primary" id="cg-answer" data-call-i18n="answerGuard">Answer with Call Guard</button>
-        <button type="button" class="cg-german" id="cg-german" data-call-i18n="playGerman">Or play the German call</button>
-      </section>
 
       <section class="card intro">
         <h1 data-i18n="introTitle">Is this message a scam?</h1>
@@ -50,30 +33,35 @@
       </section>
 
       <form class="card" id="form" novalidate>
-        <div class="tabs" role="tablist">
+        <div class="tabs" role="tablist" hidden>
           <button type="button" role="tab" class="tab active" data-tab="message" aria-selected="true" data-i18n="tabMessage">Paste message</button>
           <button type="button" role="tab" class="tab" data-tab="email" aria-selected="false" data-i18n="tabEmail">Paste e-mail</button>
           <button type="button" role="tab" class="tab" data-tab="screenshot" aria-selected="false" data-i18n="tabScreenshot">Screenshot</button>
         </div>
 
         <div class="pane" data-pane="message">
-          <label class="field"><span data-i18n="whereFrom">Where did you get it?</span>
-            <select id="m-channel">
-              <option value="whatsapp">WhatsApp</option>
-              <option value="sms">SMS</option>
-              <option value="email" data-i18n="channelEmail">E-mail</option>
-              <option value="instagram">Instagram</option>
-            </select>
-          </label>
           <label class="field"><span data-i18n="messageLabel">Message</span>
             <textarea id="m-text" rows="6" placeholder="Paste the message text here" data-i18n-ph="messagePh"></textarea>
           </label>
-          <label class="field"><span data-i18n="senderLabel">Sender name or number</span> <span class="opt" data-i18n="optional">(optional)</span>
-            <input id="m-sender" type="text" autocomplete="off" placeholder="e.g. +41 79 000 00 00 or TCS Service" data-i18n-ph="senderPh">
-          </label>
+          <details class="more">
+            <summary data-i18n="moreOptions">More options</summary>
+            <label class="field"><span data-i18n="whereFrom">Where did you get it?</span>
+              <select id="m-channel">
+                <option value="whatsapp">WhatsApp</option>
+                <option value="sms">SMS</option>
+                <option value="email" data-i18n="channelEmail">E-mail</option>
+                <option value="instagram">Instagram</option>
+              </select>
+            </label>
+            <label class="field"><span data-i18n="senderLabel">Sender name or number</span> <span class="opt" data-i18n="optional">(optional)</span>
+              <input id="m-sender" type="text" autocomplete="off" placeholder="e.g. +41 79 000 00 00 or TCS Service" data-i18n-ph="senderPh">
+            </label>
+            <button type="button" class="linkish" data-switch-tab="email" data-i18n="useRawEmail">Paste a full e-mail (with headers)</button>
+          </details>
         </div>
 
         <div class="pane" data-pane="email" hidden>
+          <button type="button" class="linkish back" data-switch-tab="message" data-i18n="backToMessage">← Paste a message instead</button>
           <label class="field"><span data-i18n="rawEmailLabel">Raw e-mail with headers</span>
             <textarea id="e-raw" rows="9" class="mono" placeholder="In your mail app choose &quot;Show original&quot; / &quot;View source&quot; and paste everything here (From:, Reply-To:, …)" data-i18n-ph="rawEmailPh"></textarea>
           </label>
@@ -81,6 +69,7 @@
         </div>
 
         <div class="pane" data-pane="screenshot" hidden>
+          <button type="button" class="linkish back" data-switch-tab="message" data-i18n="backToMessage">← Paste a message instead</button>
           <label class="field"><span data-i18n="whereFrom">Where did you get it?</span>
             <select id="s-channel">
               <option value="whatsapp">WhatsApp</option>
@@ -103,11 +92,14 @@
             <span class="slider" aria-hidden="true"></span>
             <span class="share-label" data-i18n="shareLabel">Share with TCS (anonymous)</span>
           </label>
+          <details class="share-more"><summary data-i18n="learnMore">Learn more</summary>
           <p class="hint" data-i18n="shareNote">Helps TCS warn other members. We don't ask who you are. Personal details like names, numbers and IBANs are removed before anything is stored or sent to an AI check.</p>
+          </details>
         </div>
 
         <p class="form-error" id="form-error" role="alert" hidden></p>
         <button type="submit" class="primary" id="submit">Check message</button>
+        <button type="button" class="secondary shot-btn" data-switch-tab="screenshot" data-i18n="useScreenshot">Send a screenshot instead</button>
       </form>
 
       <section id="result" aria-live="polite"></section>
@@ -117,6 +109,26 @@
         <ul id="feed" class="feed-list"><li class="muted" data-i18n="noWarnings">No warnings yet.</li></ul>
         <p class="hint" id="feed-counter"></p>
       </section>
+
+      <section class="card cg-entry" id="cg-entry" aria-labelledby="cg-entry-title">
+        <div class="cg-entry-head"><span class="cg-ring-dot" aria-hidden="true"></span><h2 id="cg-entry-title" data-call-i18n="launchTitle">Incoming call (demo)</h2></div>
+        <p class="muted" data-call-i18n="launchText">Unknown number. Call Guard joins automatically, tells the caller, and warns you during the call.</p>
+        <label class="field"><span data-call-i18n="pickLabel">Call</span>
+          <select id="cg-pick">
+            <option value="fake-police.en.stage" data-call-i18n="pickEnglish">Fake police, English, short</option>
+            <option value="fake-police.en.full" data-call-i18n="pickFull">Fake police, English, full</option>
+            <option value="fake-police.de.stage" data-call-i18n="pickStage">Fake police, German, short</option>
+            <option value="fake-police.fr.stage" data-call-i18n="pickFrench">Fake police, French, short</option>
+          </select>
+        </label>
+        <button type="button" class="primary" id="cg-answer" data-call-i18n="answerGuard">Answer with Call Guard</button>
+        <button type="button" class="cg-german" id="cg-german" data-call-i18n="playGerman">Or play the German call</button>
+      </section>
+      <div class="status-row">
+        <div class="status-pill" id="health" title="Connection and AI check status" data-i18n-title="healthTitle">
+          <span class="dot"></span><span id="health-text" data-i18n="connecting">Connecting…</span>
+        </div>
+      </div>
 
       <footer class="foot muted" data-i18n="footer">Prototype for the Swiss {ai} Weeks hackathon. Not an official TCS service. Links in messages are never opened.</footer>
     </div>

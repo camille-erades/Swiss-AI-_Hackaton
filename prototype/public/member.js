@@ -173,6 +173,17 @@ for (const btn of document.querySelectorAll('.tab')) {
   });
 }
 
+// The tab bar stays in the page but is hidden: the message box comes first, and the e-mail and
+// screenshot panes open from buttons (data-switch-tab) that click the hidden tabs.
+for (const b of document.querySelectorAll('[data-switch-tab]')) {
+  b.addEventListener('click', () => {
+    const tab = document.querySelector(`.tab[data-tab="${b.dataset.switchTab}"]`);
+    if (tab) tab.click();
+  });
+}
+for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => { $('#form').dataset.tab = activeTab; });
+$('#form').dataset.tab = activeTab;
+
 let checking = false;
 function updateSubmitLabel() {
   $('#submit').textContent = checking ? t('checking')
@@ -301,6 +312,7 @@ $('#form').addEventListener('submit', async (e) => {
 
 function renderError(err) {
   current = null;
+  setResultMode(false);
   const box = $('#result');
   box.replaceChildren();
   const card = el('div', 'card error-card');
@@ -345,33 +357,102 @@ function statusLine(r) {
   return '';
 }
 
+// ---------- "already did it?" steps ----------
+
+/** What the message asked for (engine request signals) and the step to take if the member already did it. */
+const AFTER_STEPS = [
+  ['remote_access_request', 'nsAfterRemote'],
+  ['verification_code_request', 'nsAfterCode'],
+  ['credential_request', 'nsAfterPassword'],
+  ['payment_card_request', 'nsAfterPaid'],
+  ['money_transfer_request', 'nsAfterPaid'],
+  ['payment_request_link', 'nsAfterPaid'],
+  ['small_fee_request', 'nsAfterPaid'],
+  ['advance_fee', 'nsAfterPaid'],
+  ['personal_data_request', 'nsAfterData'],
+  ['advance_fee_reply', 'nsAfterData'],
+];
+
+/**
+ * Steps for a member who already did what the message asked (paid, sent a code, logged in...).
+ * Empty on a legitimate verdict, or when the message asked for nothing sensitive.
+ * The general "already paid?" step (ns5) moves here unless the payment step already covers it.
+ */
+function afterSteps(r) {
+  const keys = requestKeys(r);
+  if (keys.length && !keys.includes('nsAfterPaid')) keys.push('ns5');
+  return keys.map((k) => t(k));
+}
+
+/** The "already did it?" keys for what the message asked for, in AFTER_STEPS order; none on a legit verdict. */
+function requestKeys(r) {
+  const label = r.status === 'confirmed_safe' ? 'legit' : r.verdict.verdict;
+  if (label === 'legit') return [];
+  const signals = new Set(r.verdict.signals || []);
+  const keys = [];
+  for (const [id, key] of AFTER_STEPS) if (signals.has(id) && !keys.includes(key)) keys.push(key);
+  return keys;
+}
+
+/** One plain sentence under the verdict: what the message asks you for (built from the request signals only). */
+const SUMMARY_OF = { nsAfterRemote: 'sumRemote', nsAfterCode: 'sumCode', nsAfterPassword: 'sumPassword', nsAfterPaid: 'sumPay', nsAfterData: 'sumData' };
+function summaryLine(r) {
+  const items = requestKeys(r).map((k) => t(SUMMARY_OF[k]));
+  return items.length ? t('sumAsks', { items: items.join(', ') }) : '';
+}
+
 function nextSteps(r) {
   const label = r.status === 'confirmed_safe' ? 'legit' : r.verdict.verdict;
   if (label === 'legit') return [t('nsLegit1'), t('nsLegit2')];
-  const steps = ['ns1', 'ns2', 'ns3', 'ns4', 'ns5'].map((k) => t(k));
+  const keys = ['ns1', 'ns2', 'ns3', 'ns4'];
+  if (!afterSteps(r).length) keys.push('ns5');
+  const steps = keys.map((k) => t(k));
   if (label === 'uncertain') steps.unshift(t('nsUnsure'));
   return steps;
+}
+
+/** Result screen: once a verdict is shown, the intro and the form step aside (B); "Check another" brings them back. */
+function setResultMode(on) {
+  $('#scroll').classList.toggle('result-mode', on);
+}
+
+// ---------- read aloud (browser speech, optional) ----------
+
+const VOICE_LANG = { de: 'de-CH', fr: 'fr-CH', it: 'it-CH', en: 'en-GB' };
+const canSpeak = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance === 'function';
+function stopSpeaking() {
+  if (canSpeak()) speechSynthesis.cancel();
+}
+function speak(text, btn) {
+  if (speechSynthesis.speaking) { stopSpeaking(); btn.textContent = t('listen'); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = VOICE_LANG[lang] || 'en-GB';
+  u.rate = 0.95;
+  u.onend = () => { btn.textContent = t('listen'); };
+  btn.textContent = t('stopListening');
+  speechSynthesis.speak(u);
 }
 
 function renderResult(r, scroll = true) {
   const box = $('#result');
   box.replaceChildren();
+  stopSpeaking();
+  setResultMode(true);
   const v = r.verdict;
   const view = verdictView(r);
   const card = el('div', `verdict ${view.cls}`);
   card.dataset.verdict = view.cls;
 
+  // 1. The answer in words: verdict, how sure (words, no percentage), what the message asks for.
   const head = el('div', 'v-head');
   head.append(el('div', 'v-icon', view.icon));
   const ht = el('div');
   ht.append(el('div', 'v-title', view.title));
-  if (r.status !== 'confirmed_safe' && r.status !== 'confirmed_scam') {
-    const conf = el('div', 'v-conf', confidenceWords(v.confidence) + ' ');
-    conf.append(el('small', '', `(${Math.round(v.confidence * 100)} %)`));
-    ht.append(conf);
-  }
+  if (r.status !== 'confirmed_safe' && r.status !== 'confirmed_scam') ht.append(el('div', 'v-conf', confidenceWords(v.confidence)));
   head.append(ht);
   card.append(head);
+  const summary = summaryLine(r);
+  if (summary) card.append(el('p', 'v-summary', summary));
 
   if (v.type_name) {
     const vt = el('div', 'v-type');
@@ -383,52 +464,118 @@ function renderResult(r, scroll = true) {
   const st = statusLine(r);
   if (st) card.append(el('div', 'v-status', st));
 
-  // Reasons (plain language). Biggest contributions first. Risk points that did not decide the verdict
-  // (decisive: false, only on "legit") go under their own neutral heading, never as warnings.
+  // 2. What to do now.
+  const steps = nextSteps(r);
+  const ns = el('div', 'v-section');
+  ns.append(el('h3', '', t('todoTitle')));
+  const tu = el('ul', 'todo');
+  for (const s of steps) tu.append(el('li', '', s));
+  ns.append(tu);
+  card.append(ns);
+
+  // 3. "Already did what the message asked?" Yes opens a checklist, in order; No reassures.
+  const after = afterSteps(r);
+  if (after.length) {
+    const as = el('div', 'v-section after');
+    as.append(el('h3', '', t('nsAfterTitle')));
+    const choice = el('div', 'after-choice');
+    const yes = el('button', 'primary', t('nsAfterYes'));
+    yes.type = 'button';
+    const no = el('button', 'secondary', t('nsAfterNo'));
+    no.type = 'button';
+    choice.append(yes, no);
+    const ok = el('p', 'after-ok', t('nsAfterNoText'));
+    ok.hidden = true;
+    const list = el('div', 'after-list');
+    list.hidden = true;
+    list.append(el('p', 'after-intro', t('nsAfterIntro')));
+    const progress = el('p', 'after-progress');
+    const ol = el('ol', 'checklist');
+    const boxes = [];
+    const updateProgress = () => {
+      progress.textContent = t('nsAfterProgress', { n: boxes.filter((x) => x.checked).length, total: boxes.length });
+    };
+    for (const s of after) {
+      const li = el('li');
+      const label = el('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.addEventListener('change', () => { li.classList.toggle('done', cb.checked); updateProgress(); });
+      label.append(cb, el('span', '', s));
+      li.append(label);
+      ol.append(li);
+      boxes.push(cb);
+    }
+    updateProgress();
+    list.append(progress, ol);
+    yes.addEventListener('click', () => { choice.hidden = true; ok.hidden = true; list.hidden = false; scrollToCard(as); });
+    no.addEventListener('click', () => { ok.hidden = false; });
+    as.append(choice, ok, list);
+    card.append(as);
+  }
+
+  // 4. Why: the two strongest reasons stay visible; the rest, the links and the investigation fold away.
   const shown = (v.reasons || []).filter((x) => x.weight !== 0 || v.verdict === 'uncertain');
   const minor = shown.filter((x) => x.decisive === false).slice(0, 3);
   const reasons = shown.filter((x) => x.decisive !== false)
     .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight)).slice(0, 6);
+  const reasonLi = (x, cls) => el('li', cls ?? (x.weight < 0 ? 'good' : x.weight === 0 ? 'neutral' : ''), defangText(reasonText(x)));
   const rs = el('div', 'v-section');
   rs.append(el('h3', '', t('why')));
   const ul = el('ul', 'reasons');
   if (!reasons.length) ul.append(el('li', 'neutral', t('noSigns')));
-  for (const x of reasons) ul.append(el('li', x.weight < 0 ? 'good' : x.weight === 0 ? 'neutral' : '', defangText(reasonText(x))));
+  for (const x of reasons.slice(0, 2)) ul.append(reasonLi(x));
   rs.append(ul);
-  if (minor.length) {
-    rs.append(el('h3', 'minor', t('alsoNoticed')));
-    const mu = el('ul', 'reasons minor');
-    for (const x of minor) mu.append(el('li', 'neutral', defangText(reasonText(x))));
-    rs.append(mu);
+  const hasLinks = Boolean(r.links && r.links.length);
+  const hasTrace = Boolean(v.investigation && v.investigation.steps && v.investigation.steps.length);
+  if (reasons.length > 2 || minor.length || hasLinks || hasTrace) {
+    const more = document.createElement('details');
+    more.className = 'more-details';
+    more.append(el('summary', '', t('whyMore')));
+    if (reasons.length > 2) {
+      const ru = el('ul', 'reasons');
+      for (const x of reasons.slice(2)) ru.append(reasonLi(x));
+      more.append(ru);
+    }
+    if (minor.length) {
+      more.append(el('h3', 'minor', t('alsoNoticed')));
+      const mu = el('ul', 'reasons minor');
+      for (const x of minor) mu.append(reasonLi(x, 'neutral'));
+      more.append(mu);
+    }
+    if (hasTrace) more.append(investigationTrace(v.investigation));
+    // Links: plain text only, defanged, never clickable.
+    if (hasLinks) {
+      const ls = el('div', 'v-section');
+      ls.append(el('h3', '', t('linksTitle')));
+      const lu = el('ul', 'links');
+      for (const l of r.links.slice(0, 5)) {
+        const li = el('li', '', defang(l.href || l.text));
+        if (l.source === 'qr-image') li.append(el('span', 'note', t('inQr')));
+        lu.append(li);
+      }
+      ls.append(lu);
+      more.append(ls);
+    }
+    rs.append(more);
   }
   card.append(rs);
-  if (v.investigation && v.investigation.steps && v.investigation.steps.length) card.append(investigationTrace(v.investigation));
 
-  // Links: plain text only, defanged, never clickable.
-  if (r.links && r.links.length) {
-    const ls = el('div', 'v-section');
-    ls.append(el('h3', '', t('linksTitle')));
-    const lu = el('ul', 'links');
-    for (const l of r.links.slice(0, 5)) {
-      const li = el('li', '', defang(l.href || l.text));
-      if (l.source === 'qr-image') li.append(el('span', 'note', t('inQr')));
-      lu.append(li);
-    }
-    ls.append(lu);
-    card.append(ls);
+  // Read the answer aloud (verdict, summary, steps), when the browser can.
+  if (canSpeak()) {
+    const listen = el('button', 'secondary listen', t('listen'));
+    listen.type = 'button';
+    const spoken = [view.title, summary, t('todoTitle'), ...steps].filter(Boolean).join('. ');
+    listen.addEventListener('click', () => speak(spoken, listen));
+    card.insertBefore(listen, ns);
   }
-
-  const ns = el('div', 'v-section');
-  ns.append(el('h3', '', t('todoTitle')));
-  const tu = el('ul', 'todo');
-  for (const s of nextSteps(r)) tu.append(el('li', '', s));
-  ns.append(tu);
-  card.append(ns);
 
   const again = el('button', 'secondary', t('again'));
   again.type = 'button';
   again.addEventListener('click', () => {
     current = null;
+    stopSpeaking();
+    setResultMode(false);
     $('#m-text').value = '';
     $('#m-sender').value = '';
     $('#e-raw').value = '';
