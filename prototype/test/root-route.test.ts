@@ -35,6 +35,9 @@ test('the dev page itself stays behind the analyst password in public mode', asy
   const srv = await start({ ANALYST_PASSWORD: 'pw-for-test' });
   try {
     assert.equal((await fetch(srv.base + '/dev.html')).status, 401);
+    // Same check whatever the OS the server runs on (Windows file paths use backslashes).
+    assert.equal((await fetch(srv.base + '/%5Cdev.html')).status, 401);
+    assert.equal((await fetch(srv.base + '/%5Canalyst.html')).status, 401);
   } finally {
     await srv.close();
   }

@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { extname, join, normalize, resolve, dirname } from 'node:path';
+import { extname, join, normalize, posix, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './store.ts';
 import { createService, HttpError } from './service.ts';
@@ -177,7 +177,10 @@ export function createApp(svc: Service, opts: { env?: NodeJS.ProcessEnv } = {}):
         return send(res, 404, { error: 'unknown API route' });
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method not allowed' });
-      const blockedPage = guard.check(req, normalize(decodeURIComponent(url.pathname)).toLowerCase());
+      // A URL path, not a file path: posix rules on every OS. On Windows normalize() turns "/dev.html" into
+      // "\dev.html", which the analyst-page check never matched; backslashes count as "/" for the same reason.
+      const pagePath = posix.normalize(decodeURIComponent(url.pathname).replace(/\\/g, '/')).toLowerCase();
+      const blockedPage = guard.check(req, pagePath);
       if (blockedPage) return sendBlocked(res, blockedPage);
       return serveStatic(req, res, url.pathname);
     } catch (err) {
