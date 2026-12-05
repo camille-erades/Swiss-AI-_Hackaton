@@ -345,10 +345,43 @@ function statusLine(r) {
   return '';
 }
 
+// ---------- "already did it?" steps ----------
+
+/** What the message asked for (engine request signals) and the step to take if the member already did it. */
+const AFTER_STEPS = [
+  ['remote_access_request', 'nsAfterRemote'],
+  ['verification_code_request', 'nsAfterCode'],
+  ['credential_request', 'nsAfterPassword'],
+  ['payment_card_request', 'nsAfterPaid'],
+  ['money_transfer_request', 'nsAfterPaid'],
+  ['payment_request_link', 'nsAfterPaid'],
+  ['small_fee_request', 'nsAfterPaid'],
+  ['advance_fee', 'nsAfterPaid'],
+  ['personal_data_request', 'nsAfterData'],
+  ['advance_fee_reply', 'nsAfterData'],
+];
+
+/**
+ * Steps for a member who already did what the message asked (paid, sent a code, logged in...).
+ * Empty on a legitimate verdict, or when the message asked for nothing sensitive.
+ * The general "already paid?" step (ns5) moves here unless the payment step already covers it.
+ */
+function afterSteps(r) {
+  const label = r.status === 'confirmed_safe' ? 'legit' : r.verdict.verdict;
+  if (label === 'legit') return [];
+  const signals = new Set(r.verdict.signals || []);
+  const keys = [];
+  for (const [id, key] of AFTER_STEPS) if (signals.has(id) && !keys.includes(key)) keys.push(key);
+  if (keys.length && !keys.includes('nsAfterPaid')) keys.push('ns5');
+  return keys.map((k) => t(k));
+}
+
 function nextSteps(r) {
   const label = r.status === 'confirmed_safe' ? 'legit' : r.verdict.verdict;
   if (label === 'legit') return [t('nsLegit1'), t('nsLegit2')];
-  const steps = ['ns1', 'ns2', 'ns3', 'ns4', 'ns5'].map((k) => t(k));
+  const keys = ['ns1', 'ns2', 'ns3', 'ns4'];
+  if (!afterSteps(r).length) keys.push('ns5');
+  const steps = keys.map((k) => t(k));
   if (label === 'uncertain') steps.unshift(t('nsUnsure'));
   return steps;
 }
@@ -424,6 +457,16 @@ function renderResult(r, scroll = true) {
   for (const s of nextSteps(r)) tu.append(el('li', '', s));
   ns.append(tu);
   card.append(ns);
+
+  const after = afterSteps(r);
+  if (after.length) {
+    const as = el('div', 'v-section after');
+    as.append(el('h3', '', t('nsAfterTitle')));
+    const au = el('ul', 'todo');
+    for (const s of after) au.append(el('li', '', s));
+    as.append(au);
+    card.append(as);
+  }
 
   const again = el('button', 'secondary', t('again'));
   again.type = 'button';

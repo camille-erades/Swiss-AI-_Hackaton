@@ -472,7 +472,6 @@ Details: [`prototype/eval/RESULTS.md`](../prototype/eval/RESULTS.md),
 
 ## Suggested changes (need a teammate's approval; not done)
 
-- Make `/` serve the member page (today it serves the engine dev page).
 - Offline name suggestion in the analyst console: use the Demo-control suggestion or the most
   frequent reason instead of the first words of the message.
 

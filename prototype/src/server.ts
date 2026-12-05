@@ -110,8 +110,8 @@ async function readReportInput(req: IncomingMessage): Promise<ReportInput> {
 async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   let rel = decodeURIComponent(pathname);
   if (rel.endsWith('/')) rel += 'index.html';
-  // Until the member UI (public/index.html) exists, "/" shows the dev page.
-  if (rel === '/index.html' && !existsSync(join(PUBLIC_DIR, 'index.html'))) rel = '/dev.html';
+  // "/" opens the member page (the dev page stays at /dev.html, behind the analyst password in public mode).
+  if (rel === '/index.html' && !existsSync(join(PUBLIC_DIR, 'index.html'))) rel = '/member.html';
   const file = normalize(join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, { error: 'forbidden' });
   try {
