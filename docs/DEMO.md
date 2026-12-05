@@ -57,7 +57,7 @@ Open three browser windows (zoom 125 % or more so the back row can read):
 
 | Window | URL | Who looks at it |
 |---|---|---|
-| Member page | `http://localhost:3000/member.html?lang=en` | jury (projector), in **English** (the hackathon language). Note: `/` is still the engine dev page. |
+| Member page | `http://localhost:3000/member.html?lang=en` | jury (projector), in **English** (the hackathon language). `/` opens the same page. The member flow: one message box, then the answer on its own screen (B), then "Already did what the message asked?" (C); the call card is at the bottom of the page. |
 | Analyst console | `http://localhost:3000/analyst.html` | operator, shown on the projector at 1:00 |
 | Demo control | `http://localhost:3000/demo-control.html` | operator only |
 

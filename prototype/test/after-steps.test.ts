@@ -9,24 +9,30 @@ import { SIGNALS } from '../src/engine/signals.ts';
 type Report = { status?: string; verdict: { verdict: string; signals?: string[] } };
 type Steps = {
   AFTER_STEPS: [string, string][];
+  SUMMARY_OF: Record<string, string>;
   afterSteps: (r: Report) => string[];
   nextSteps: (r: Report) => string[];
+  requestKeys: (r: Report) => string[];
+  summaryLine: (r: Report) => string;
 };
 
-/** Evaluate the step functions of member.js with t() returning the key itself. */
+/** Evaluate the step functions of member.js with t() returning the key itself (plus its variables, if any). */
 function load(): Steps {
   const src = readFileSync(new URL('../public/member.js', import.meta.url), 'utf8');
   const start = src.indexOf('const AFTER_STEPS');
   const end = src.indexOf('function renderResult(');
   assert.ok(start > 0 && end > start, 'member.js has AFTER_STEPS, afterSteps and nextSteps before renderResult');
-  const ctx: Record<string, unknown> = { t: (k: string) => k };
-  runInNewContext(src.slice(start, end) + '\nthis.out = { AFTER_STEPS, afterSteps, nextSteps };', ctx);
+  const ctx: Record<string, unknown> = { t: (k: string, vars?: object) => (vars ? `${k}${JSON.stringify(vars)}` : k) };
+  runInNewContext(src.slice(start, end) + '\nthis.out = { AFTER_STEPS, SUMMARY_OF, afterSteps, nextSteps, requestKeys, summaryLine };', ctx);
   const out = ctx.out as Steps;
   // Arrays made inside the vm context have another Array prototype: copy them for deepEqual.
   return {
     AFTER_STEPS: out.AFTER_STEPS,
+    SUMMARY_OF: out.SUMMARY_OF,
     afterSteps: (r) => Array.from(out.afterSteps(r)),
     nextSteps: (r) => Array.from(out.nextSteps(r)),
+    requestKeys: (r) => Array.from(out.requestKeys(r)),
+    summaryLine: (r) => out.summaryLine(r),
   };
 }
 
@@ -73,4 +79,12 @@ test('no "already did it?" block on a legitimate verdict or after TCS marked the
   const { afterSteps } = load();
   assert.deepEqual(afterSteps(report('legit', ['credential_request'])), []);
   assert.deepEqual(afterSteps(report('scam', ['credential_request'], 'confirmed_safe')), []);
+});
+
+test('the summary line names what the message asks for, from the request signals only', () => {
+  const { summaryLine, SUMMARY_OF, AFTER_STEPS } = load();
+  for (const [, key] of AFTER_STEPS) assert.ok(key in SUMMARY_OF, `no summary item for ${key}`);
+  assert.equal(summaryLine(report('scam', ['credential_request', 'payment_card_request', 'urgency'])), 'sumAsks{"items":"sumPassword, sumPay"}');
+  assert.equal(summaryLine(report('scam', ['url_shortener', 'urgency'])), '');
+  assert.equal(summaryLine(report('legit', ['credential_request'])), '');
 });
